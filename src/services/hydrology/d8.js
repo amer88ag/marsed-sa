@@ -92,8 +92,12 @@
   function routeD8(conditioned, cellSizeX, cellSizeY) {
     const dem = conditioned.elevation || conditioned;
     const shape = validateGrid(dem), rows = shape.rows, cols = shape.cols;
-    const dx = Number.isFinite(cellSizeX) && cellSizeX > 0 ? cellSizeX : 90;
-    const dy = Number.isFinite(cellSizeY) && cellSizeY > 0 ? cellSizeY : dx;
+    if (cellSizeX !== undefined && (!Number.isFinite(cellSizeX) || cellSizeX <= 0))
+      throw new RangeError("cellSizeX must be a finite positive number");
+    if (cellSizeY !== undefined && (!Number.isFinite(cellSizeY) || cellSizeY <= 0))
+      throw new RangeError("cellSizeY must be a finite positive number");
+    const dx = cellSizeX === undefined ? 90 : cellSizeX;
+    const dy = cellSizeY === undefined ? dx : cellSizeY;
     const direction = Array.from({ length: rows }, () => Array(cols).fill(NODATA));
     const valid = dem.map(row => row.map(Number.isFinite));
     const downstream = Array(rows * cols).fill(-1);
@@ -116,7 +120,14 @@
   }
 
   function accumulateFlow(routing, dem) {
+    if (!routing || !Number.isInteger(routing.rows) || !Number.isInteger(routing.cols) ||
+        routing.rows < 3 || routing.cols < 3 ||
+        !Array.isArray(routing.downstream) || routing.downstream.length !== routing.rows * routing.cols)
+      throw new TypeError("routing result is malformed");
     const rows = routing.rows, cols = routing.cols, n = rows * cols;
+    if (dem && (!Array.isArray(dem) || dem.length !== rows ||
+        !dem.every(row => Array.isArray(row) && row.length === cols)))
+      throw new TypeError("DEM shape does not match routing grid");
     const valid = dem || null, indegree = new Int32Array(n), accumulation = new Float64Array(n);
     const upstream = Array.from({ length: n }, () => []);
     let validCount = 0;
@@ -146,6 +157,10 @@
   }
 
   function delineateWatershed(routing, accumulationResult, row, col) {
+    if (!routing || !Array.isArray(routing.valid) || !accumulationResult ||
+        !Array.isArray(accumulationResult.upstream) ||
+        accumulationResult.upstream.length !== routing.rows * routing.cols)
+      throw new TypeError("routing or accumulation result is malformed");
     const rows = routing.rows, cols = routing.cols;
     if (!Number.isInteger(row) || !Number.isInteger(col) || !inBounds(row, col, rows, cols))
       throw new RangeError("pour point is outside the DEM grid");
