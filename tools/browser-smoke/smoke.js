@@ -29,6 +29,12 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
     }
     if (url.hostname === "unpkg.com") { const f = path.join(leafletDir, url.pathname.includes("/images/") ? "images/"+path.basename(url.pathname) : path.basename(url.pathname)); if (!fs.existsSync(f)) return route.abort(); return route.fulfill({ status: 200, contentType: f.endsWith(".css") ? "text/css" : "application/javascript", body: fs.readFileSync(f) }); }
     if (url.hostname === "api.open-meteo.com" && url.pathname === "/v1/elevation") { const k = (url.searchParams.get("latitude") || "").split(",").length; return route.fulfill({ json: { elevation: k === 1 ? [2210] : Array.from({ length: k }, (_, i) => 2210 + (4 - Math.floor(i / 5)) * 9) } }); }
+    if (url.hostname === "air-quality-api.open-meteo.com") {
+      const n = 72, t0 = Date.now() - 2 * 3600e3, h = { time: [] };
+      for (let i = 0; i < n; i++) h.time.push(new Date(t0 + 3 * 3600e3 + i * 3600e3).toISOString().slice(0, 13) + ":00");
+      h.dust = h.time.map((_, i) => (i === 30 ? 420 : 60)); h.pm10 = h.time.map(() => 90); h.pm2_5 = h.time.map(() => 12); h.us_aqi = h.time.map(() => 72); h.aerosol_optical_depth = h.time.map(() => 0.4);
+      return route.fulfill({ json: { hourly: h, current: { time: h.time[0], us_aqi: 72, pm10: 90, pm2_5: 12, dust: 60 } } });
+    }
     if (url.hostname === "api.open-meteo.com" && url.searchParams.get("models")) {
       // Multi-model mock: suffixed keys per model; GFS deliberately empty to exercise "unavailable".
       const ids = url.searchParams.get("models").split(","), vars = url.searchParams.get("hourly").split(","), n = 72, t0 = Date.now() - 2 * 3600e3, h = { time: [] };
@@ -97,6 +103,10 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
       await p.route("**/api.open-meteo.com/**", r => r.abort()); await p.selectOption("#place", "riyadh"); await p.click("#load"); await p.waitForTimeout(1500);
       const down = await p.textContent("#status"); await p.selectOption("#place", "abha"); await p.click("#load"); await p.waitForTimeout(1500);
       return ok + " || bad: " + bad + " || point: " + pt + " || asir: " + asirOpts + " || outage-new: " + down + " || outage-cached: " + (await p.textContent("#status")) + " state=" + (await p.getAttribute("#dataState", "data-state")); }],
+    ["air", "http://local.test/air/index.html", async p => { await p.click("#load"); await p.waitForFunction(() => !document.getElementById("nowPanel").hidden, null, { timeout: 15000 });
+      const ok = (await p.textContent("#aqi")) + " | " + (await p.textContent("#aqiText")) + " | " + (await p.textContent("#nowCards"));
+      await p.route("**/air-quality-api.open-meteo.com/**", r => r.abort()); await p.selectOption("#place", "riyadh"); await p.click("#load"); await p.waitForTimeout(1500);
+      return ok + " || outage: " + (await p.textContent("#status")); }],
     ["admin", "http://local.test/admin/index.html", async p => { await p.waitForTimeout(1200); return (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").slice(0, 300); }]
   ]) {
     const page = await ctx.newPage(); const errors = [];
