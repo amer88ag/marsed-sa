@@ -124,7 +124,8 @@ test('registry separates active, research and planned services', () => {
   const registry = require('../src/platform/registry/registry.js');
   assert.ok(registry.getServices(services, { statuses: ['active'] }).some(item => item.id === 'weather'));
   assert.ok(registry.getServices(services, { statuses: ['research'] }).some(item => item.id === 'precipitation'));
-  assert.ok(registry.getServices(services, { statuses: ['planned'] }).some(item => item.id === 'air-quality'));
+  assert.ok(registry.getServices(services, { statuses: ['planned'] }).some(item => item.id === 'water'));
+  assert.ok(registry.getServices(services, { statuses: ['research'] }).some(item => item.id === 'air-quality'));
 });
 
 test('provider registry does not treat unapproved sources as ready for public display', () => {

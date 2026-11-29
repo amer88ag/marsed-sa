@@ -22,8 +22,9 @@
 @media(max-width:700px){.pair{grid-template-columns:1fr}.memMap{height:44vh;min-height:260px}}
 </style>
 <link rel="stylesheet" href="../assets/css/observatory-ui.css">
+<link rel="stylesheet" href="../assets/css/app-skin.css">
 </head>
-<body>
+<body class="app-skin">
 <header class="top"><div class="brand"><div><h1>ذاكرة الأرض</h1><p>قارن أي مكان بين تاريخين من أرشيف صور الأقمار الصناعية اليومي</p></div><span id="sourceState" class="tag">NASA GIBS</span></div></header>
 <main class="wrap">
 <nav class="global-nav" aria-label="التنقل الرئيسي"><a href="../index.html">الرئيسية</a><a href="../app/">الطقس الآن</a><a href="../index.html#weather">الطقس والأمطار</a><a href="../models/">مقارنة النماذج</a><a href="../air/">جودة الهواء</a><a href="../layers/">خريطة الطبقات</a><a href="../seasons/">المواسم والزراعة</a><a href="../satellite/">الأقمار الصناعية</a><a href="../earth-memory/" aria-current="page">ذاكرة الأرض</a><a href="../flights/">رادار الطيران</a><a href="../sat-radar/">رادار الأقمار</a><a href="../elevation/">قياس الارتفاع</a><a href="../geo/">المساحة الجغرافية</a><a href="../admin/">المصادر والإدارة</a></nav>
@@ -151,5 +152,6 @@ $("swap").addEventListener("click",function(){var t=$("dateA").value;$("dateA").
 loadAvailability();
 })();
 </script>
+<script src="../assets/js/app-shell.js"></script>
 </body>
 </html>

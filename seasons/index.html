@@ -21,8 +21,9 @@ main{max-width:1120px;margin:auto;padding:18px 14px 36px}.hero,.panel{background
 @media(max-width:620px){.climate-grid,.crop-grid{grid-template-columns:1fr}.seasonal-block{padding:12px}}
 </style>
 <link rel="stylesheet" href="../assets/css/observatory-ui.css">
+<link rel="stylesheet" href="../assets/css/app-skin.css">
 </head>
-<body>
+<body class="app-skin">
 <header><a href="../">← العودة إلى مرصد السعودية</a><h1>مواسم السنة والأنواء</h1><p>الفصول الفلكية والمناخية والتقويم النجمي والشعبي ومواسم الزراعة في السعودية</p></header>
 <nav class="global-nav" aria-label="التنقل الرئيسي"><a href="../index.html">الرئيسية</a><a href="../app/">الطقس الآن</a><a href="../index.html#weather">الطقس والأمطار</a><a href="../models/">مقارنة النماذج</a><a href="../air/">جودة الهواء</a><a href="../layers/">خريطة الطبقات</a><a href="../seasons/" aria-current="page">المواسم والزراعة</a><a href="../satellite/">الأقمار الصناعية</a><a href="../earth-memory/">ذاكرة الأرض</a><a href="../flights/">رادار الطيران</a><a href="../sat-radar/">رادار الأقمار</a><a href="../elevation/">قياس الارتفاع</a><a href="../geo/">المساحة الجغرافية</a><a href="../admin/">المصادر والإدارة</a></nav>
 <main>
@@ -405,5 +406,6 @@ $("plantSearch").addEventListener("input",render);
 $("plantCategory").addEventListener("change",render);
 })();
 </script>
+<script src="../assets/js/app-shell.js"></script>
 </body>
 </html>

@@ -34,8 +34,9 @@ details.about{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;ba
 .big p{margin:0;font-size:14px;line-height:1.8}
 </style>
 <link rel="stylesheet" href="../assets/css/observatory-ui.css">
+<link rel="stylesheet" href="../assets/css/app-skin.css">
 </head>
-<body>
+<body class="app-skin">
 <header class="top"><div class="brand"><div><h1>جودة الهواء والغبار</h1><p>الجسيمات العالقة والغبار ومؤشر جودة الهواء للساعات والأيام القادمة</p></div><span id="dataState" class="state" data-state="not_loaded">لم يتم جلبها بعد</span></div></header>
 <main class="wrap">
 <nav class="global-nav" aria-label="التنقل الرئيسي"><a href="../index.html">الرئيسية</a><a href="../app/">الطقس الآن</a><a href="../index.html#weather">الطقس والأمطار</a><a href="../models/">مقارنة النماذج</a><a href="../air/" aria-current="page">جودة الهواء</a><a href="../layers/">خريطة الطبقات</a><a href="../seasons/">المواسم والزراعة</a><a href="../satellite/">الأقمار الصناعية</a><a href="../earth-memory/">ذاكرة الأرض</a><a href="../flights/">رادار الطيران</a><a href="../sat-radar/">رادار الأقمار</a><a href="../elevation/">قياس الارتفاع</a><a href="../geo/">المساحة الجغرافية</a><a href="../admin/">المصادر والإدارة</a></nav>
@@ -138,5 +139,6 @@ async function load(){
 $("load").addEventListener("click",load);
 })();
 </script>
+<script src="../assets/js/app-shell.js"></script>
 </body>
 </html>

@@ -26,6 +26,8 @@
     city_overview: { reuse_max_minutes: 6 * 60, basis: "طبقة المدن: مثل الطقس الحالي" },
     orchard_forecast: { reuse_max_minutes: 24 * 60, basis: "توقع: يبقى مفيداً بوسم واضح حتى 24 ساعة" },
     orchard_reanalysis: { reuse_max_minutes: 72 * 60, basis: "إعادة تحليل لأيام سابقة: تتغير ببطء" },
+    usgs_quakes: { reuse_max_minutes: 6 * 60, basis: "قائمة الزلازل: تُعرض المحفوظة بوسم واضح حتى 6 ساعات" },
+    nasa_eonet: { reuse_max_minutes: 24 * 60, basis: "أحداث ناسا تُحدَّث يومياً تقريباً؛ تُعرض المحفوظة بوسم واضح حتى 24 ساعة" },
     today_view: { reuse_max_minutes: 3 * 60, basis: "واجهة الطقس الآن: تُعرض المحفوظة بوسم واضح حتى 3 ساعات" },
     air_quality: { reuse_max_minutes: 6 * 60, basis: "جودة الهواء تتغير خلال ساعات؛ تُعرض المحفوظة بوسم واضح حتى 6 ساعات" },
     model_comparison: { reuse_max_minutes: 24 * 60, basis: "مقارنة نماذج: توقع يبقى مفيداً بوسم واضح حتى 24 ساعة" },
