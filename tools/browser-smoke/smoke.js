@@ -35,6 +35,12 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
       h.dust = h.time.map((_, i) => (i === 30 ? 420 : 60)); h.pm10 = h.time.map(() => 90); h.pm2_5 = h.time.map(() => 12); h.us_aqi = h.time.map(() => 72); h.aerosol_optical_depth = h.time.map(() => 0.4);
       return route.fulfill({ json: { hourly: h, current: { time: h.time[0], us_aqi: 72, pm10: 90, pm2_5: 12, dust: 60 } } });
     }
+    if (url.hostname === "api.open-meteo.com" && url.pathname === "/v1/forecast" && (url.searchParams.get("latitude") || "").includes(",")) {
+      // Multi-location grid mock: rain only in the south-west quarter; one batch per call.
+      const lats = url.searchParams.get("latitude").split(",").map(Number), lons = url.searchParams.get("longitude").split(",").map(Number), n = 48, t0 = Date.now() - 2 * 3600e3, time = [];
+      for (let i = 0; i < n; i++) time.push(new Date(t0 + 3 * 3600e3 + i * 3600e3).toISOString().slice(0, 13) + ":00");
+      return route.fulfill({ json: lats.map((la, k) => ({ latitude: la, longitude: lons[k], hourly: { time, precipitation: time.map(() => (la < 21 && lons[k] < 45 ? 2 : 0)), wind_speed_10m: time.map(() => 18), wind_direction_10m: time.map(() => 315), cloud_cover: time.map(() => 40), temperature_2m: time.map(() => 30 - (la - 16)) } })) });
+    }
     if (url.hostname === "api.open-meteo.com" && url.searchParams.get("models")) {
       // Multi-model mock: suffixed keys per model; GFS deliberately empty to exercise "unavailable".
       const ids = url.searchParams.get("models").split(","), vars = url.searchParams.get("hourly").split(","), n = 72, t0 = Date.now() - 2 * 3600e3, h = { time: [] };
@@ -107,6 +113,10 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
       const ok = (await p.textContent("#aqi")) + " | " + (await p.textContent("#aqiText")) + " | " + (await p.textContent("#nowCards"));
       await p.route("**/air-quality-api.open-meteo.com/**", r => r.abort()); await p.selectOption("#place", "riyadh"); await p.click("#load"); await p.waitForTimeout(1500);
       return ok + " || outage: " + (await p.textContent("#status")); }],
+    ["layers", "http://local.test/layers/index.html", async p => { await p.waitForFunction(() => !document.getElementById("hour").disabled, null, { timeout: 20000 });
+      const rain = await p.$$eval(".leaflet-interactive", e => e.length); const st1 = await p.textContent("#status");
+      await p.click('[data-l="temperature_2m"]'); const temp = await p.$$eval(".leaflet-interactive", e => e.length);
+      return "rain circles=" + rain + " | " + st1 + " | temp circles=" + temp + " | arrows=" + (await p.$$eval(".arrow", e => e.length)) + " | state=" + (await p.getAttribute("#dataState", "data-state")); }],
     ["admin", "http://local.test/admin/index.html", async p => { await p.waitForTimeout(1200); return (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").slice(0, 300); }]
   ]) {
     const page = await ctx.newPage(); const errors = [];
