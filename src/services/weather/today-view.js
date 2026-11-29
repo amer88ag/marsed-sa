@@ -1,0 +1,134 @@
+// Data shaping for the mobile "today" interface (app/).
+// Source: Open-Meteo Forecast API (model output, not station observation).
+// Every label here is derived from a stated rule; nothing is filled in when a
+// value is missing — callers render "—" for null.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.TodayView = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  const CURRENT = ["temperature_2m", "apparent_temperature", "relative_humidity_2m", "is_day", "precipitation", "weather_code", "cloud_cover", "pressure_msl", "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "dew_point_2m", "uv_index"];
+  const DAILY = ["weather_code", "temperature_2m_max", "temperature_2m_min", "precipitation_sum", "precipitation_probability_max", "wind_speed_10m_max", "wind_direction_10m_dominant", "sunrise", "sunset", "uv_index_max"];
+  const HOURLY = ["temperature_2m", "precipitation_probability", "precipitation", "weather_code", "pressure_msl", "is_day"];
+
+  function isNum(v) { return typeof v === "number" && Number.isFinite(v); }
+  function num(v) { return isNum(v) ? v : null; }
+
+  function buildUrl(loc) {
+    if (!loc || !isNum(loc.lat) || !isNum(loc.lon)) throw new TypeError("A location with finite lat/lon is required");
+    const q = new URLSearchParams({ latitude: String(loc.lat), longitude: String(loc.lon), current: CURRENT.join(","), daily: DAILY.join(","), hourly: HOURLY.join(","), forecast_days: "7", timezone: "Asia/Riyadh" });
+    return "https://api.open-meteo.com/v1/forecast?" + q.toString();
+  }
+
+  // WMO weather codes (Open-Meteo documentation) → Arabic text + icon key.
+  function condition(code, isDay) {
+    const c = Number(code), night = isDay === 0;
+    if (code === null || code === undefined || !Number.isFinite(c)) return { text: "غير متاح", icon: "na" };
+    if (c === 0) return { text: night ? "صافٍ" : "مشمس", icon: night ? "moon" : "sun" };
+    if (c === 1 || c === 2) return { text: "غائم جزئياً", icon: night ? "moon-cloud" : "sun-cloud" };
+    if (c === 3) return { text: "غائم", icon: "cloud" };
+    if (c === 45 || c === 48) return { text: "ضباب", icon: "fog" };
+    if ([51, 53, 55, 56, 57].includes(c)) return { text: "رذاذ", icon: "drizzle" };
+    if ([61, 63, 65, 66, 67, 80, 81, 82].includes(c)) return { text: c === 65 || c === 82 ? "أمطار غزيرة" : "أمطار", icon: "rain" };
+    if ([71, 73, 75, 77, 85, 86].includes(c)) return { text: "ثلوج", icon: "snow" };
+    if ([95, 96, 99].includes(c)) return { text: "عواصف رعدية", icon: "storm" };
+    return { text: "حالة غير محددة", icon: "na" };
+  }
+
+  const DIRS = ["ش", "ش ق", "ق", "ج ق", "ج", "ج غ", "غ", "ش غ"];
+  const DIRS_LONG = ["شمالية", "شمالية شرقية", "شرقية", "جنوبية شرقية", "جنوبية", "جنوبية غربية", "غربية", "شمالية غربية"];
+  function windFrom(deg) {
+    if (!isNum(deg)) return null;
+    const i = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
+    return { short: DIRS[i], long: DIRS_LONG[i], deg: deg };
+  }
+
+  // WHO / WMO UV index categories.
+  function uvCategory(v) {
+    if (!isNum(v) || v < 0) return null;
+    if (v < 3) return { id: "low", label: "منخفض" };
+    if (v < 6) return { id: "moderate", label: "متوسط" };
+    if (v < 8) return { id: "high", label: "مرتفع" };
+    if (v < 11) return { id: "very_high", label: "مرتفع جداً" };
+    return { id: "extreme", label: "شديد" };
+  }
+
+  // 3-hour pressure tendency (rule of thumb used in synoptic practice:
+  // change of 1 hPa or more in 3 h counts as rising/falling).
+  function pressureTrend(hourly, at) {
+    if (!hourly || at < 3) return null;
+    const a = hourly.pressure_msl[at - 3], b = hourly.pressure_msl[at];
+    if (!isNum(a) || !isNum(b)) return null;
+    const d = b - a;
+    return { delta: d, label: d >= 1 ? "يرتفع" : d <= -1 ? "ينخفض" : "مستقر" };
+  }
+
+  // Moon illumination and phase from the mean synodic month, referenced to
+  // the new moon of 2000-01-06 18:14 UTC. Accuracy ~±1 day for the phase name.
+  const SYNODIC = 29.530588853, REF = Date.UTC(2000, 0, 6, 18, 14);
+  function moon(date) {
+    const days = (date.getTime() - REF) / 86400000;
+    const age = ((days % SYNODIC) + SYNODIC) % SYNODIC;
+    const frac = (1 - Math.cos(2 * Math.PI * age / SYNODIC)) / 2;
+    const names = ["محاق", "هلال متزايد", "تربيع أول", "أحدب متزايد", "بدر", "أحدب متناقص", "تربيع أخير", "هلال متناقص"];
+    const idx = Math.floor(((age / SYNODIC) * 8) + 0.5) % 8;
+    return { age_days: age, illumination: frac, name: names[idx], waxing: age < SYNODIC / 2 };
+  }
+
+  function hourIndex(times, nowLocal) {
+    const key = String(nowLocal).slice(0, 13);
+    const i = (times || []).findIndex(function (t) { return String(t).slice(0, 13) === key; });
+    return i;
+  }
+
+  // One honest sentence built only from today's forecast numbers.
+  function summary(day) {
+    if (!day) return null;
+    const parts = [];
+    if (isNum(day.precip_prob) && day.precip_prob >= 60) parts.push("فرصة مطر مرتفعة اليوم (" + Math.round(day.precip_prob) + "٪)");
+    else if (isNum(day.precip_sum) && day.precip_sum >= 1) parts.push("أمطار متوقعة اليوم بنحو " + day.precip_sum.toFixed(1) + " ملم");
+    else if (isNum(day.precip_prob) && day.precip_prob >= 30) parts.push("احتمال مطر خفيف اليوم");
+    else parts.push("لا مطر يُذكر اليوم");
+    if (isNum(day.wind_max) && day.wind_max >= 40) parts.push("ورياح نشطة تصل " + Math.round(day.wind_max) + " كم/س");
+    if (isNum(day.tmax) && day.tmax >= 43) parts.push("وحرارة عالية جداً");
+    else if (isNum(day.tmin) && day.tmin <= 3) parts.push("وبرودة شديدة ليلاً");
+    return parts.join(" ") + ".";
+  }
+
+  function shape(payload, nowLocal) {
+    if (!payload || !payload.current || !payload.daily || !Array.isArray(payload.daily.time)) throw new TypeError("Forecast response lacks current/daily blocks");
+    const c = payload.current, d = payload.daily, h = payload.hourly || { time: [] };
+    const days = d.time.map(function (t, i) {
+      return {
+        date: t, cond: condition(d.weather_code && d.weather_code[i], 1),
+        tmax: num(d.temperature_2m_max && d.temperature_2m_max[i]), tmin: num(d.temperature_2m_min && d.temperature_2m_min[i]),
+        precip_sum: num(d.precipitation_sum && d.precipitation_sum[i]), precip_prob: num(d.precipitation_probability_max && d.precipitation_probability_max[i]),
+        wind_max: num(d.wind_speed_10m_max && d.wind_speed_10m_max[i]), wind_dir: windFrom(num(d.wind_direction_10m_dominant && d.wind_direction_10m_dominant[i])),
+        sunrise: d.sunrise ? d.sunrise[i] : null, sunset: d.sunset ? d.sunset[i] : null, uv_max: num(d.uv_index_max && d.uv_index_max[i])
+      };
+    });
+    const at = hourIndex(h.time, nowLocal || c.time);
+    const hours = at < 0 ? [] : h.time.slice(at, at + 24).map(function (t, k) {
+      const i = at + k;
+      return { time: t, temp: num(h.temperature_2m && h.temperature_2m[i]), prob: num(h.precipitation_probability && h.precipitation_probability[i]), cond: condition(h.weather_code && h.weather_code[i], h.is_day ? h.is_day[i] : 1) };
+    });
+    const temps = days.map(function (x) { return [x.tmin, x.tmax]; }).flat().filter(isNum);
+    return {
+      time: c.time || null,
+      now: {
+        temp: num(c.temperature_2m), feels: num(c.apparent_temperature), humidity: num(c.relative_humidity_2m),
+        is_day: num(c.is_day), cond: condition(c.weather_code, num(c.is_day)), cloud: num(c.cloud_cover),
+        pressure: num(c.pressure_msl), wind: num(c.wind_speed_10m), gusts: num(c.wind_gusts_10m), wind_dir: windFrom(num(c.wind_direction_10m)),
+        dew: num(c.dew_point_2m), uv: num(c.uv_index), uv_cat: uvCategory(num(c.uv_index)), precip: num(c.precipitation)
+      },
+      pressure_trend: pressureTrend(h, at),
+      days: days, hours: hours,
+      week_range: temps.length ? { min: Math.min.apply(null, temps), max: Math.max.apply(null, temps) } : null,
+      summary: summary(days[0])
+    };
+  }
+
+  return { CURRENT, DAILY, HOURLY, buildUrl, condition, windFrom, uvCategory, pressureTrend, moon, hourIndex, summary, shape };
+});
