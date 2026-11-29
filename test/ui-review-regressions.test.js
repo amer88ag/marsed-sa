@@ -114,7 +114,9 @@ test("app page: advice comes from hourly data, and rain labels are distinct", ()
   const html = fs.readFileSync("app/index.html", "utf8");
   assert.match(html, /TodayView\.advice\(v\)/);
   assert.doesNotMatch(html, /\$\("note"\)\.textContent=v\.summary/);
-  for (const label of ["الهطول الآن", "آخر 15 دقيقة", "المتوقع خلال 12 ساعة", "مجموع اليوم كاملاً", "من 00:00 إلى 24:00"]) assert.ok(html.includes(label), label);
+  for (const label of ["الهطول الآن", "المتوقع خلال 12 ساعة", "مجموع اليوم كاملاً", "من 00:00 إلى 24:00"]) assert.ok(html.includes(label), label);
+  assert.ok(!html.includes("آخر 15 دقيقة"), "the current-rain window is read from the response, not hard-coded");
+  assert.match(html, /ri\.now_window_min/);
   assert.ok(!html.includes(">فرصة المطر<"), "ambiguous 'فرصة المطر' label removed");
 });
 
@@ -170,4 +172,14 @@ test("every page with the dock opts into the iPhone safe area", () => {
     assert.match(html, /app-shell\.js/, p);
     assert.match(html, /viewport-fit=cover/, p);
   }
+});
+
+test("current-rain window comes from the response's interval field", () => {
+  const base = { current: { time: "2026-11-30T01:00", precipitation: 0.2 }, daily: { time: ["2026-11-30"] }, hourly: { time: [] } };
+  const withI = TV.shape({ ...base, current: { ...base.current, interval: 900 } }, "2026-11-30T01:05");
+  assert.equal(TV.rainInfo(withI).now_window_min, 15);
+  assert.equal(TV.rainInfo(withI).now_mm, 0.2);
+  const noI = TV.shape(base, "2026-11-30T01:05");
+  assert.equal(TV.rainInfo(noI).now_window_min, null);
+  assert.equal(TV.rainInfo(TV.shape({ ...base, current: { ...base.current, interval: 0 } }, "2026-11-30T01:05")).now_window_min, null);
 });

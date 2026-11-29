@@ -73,7 +73,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <section class="card" id="daysCard" hidden><div class="sec"><span>توقعات 7 أيام</span><span>مجموع المطر ملم · الحرارة °م · أقصى رياح كم/س</span></div><div id="days"></div></section>
 
 <div class="grid" id="tiles" hidden>
-<section class="card tile wide" id="rainTile"><h3><span>☂</span>المطر</h3><div class="rain3"><div><small>الهطول الآن</small><b id="rNow">—</b><em>ملم · آخر 15 دقيقة (نموذج)</em></div><div><small>المتوقع خلال 12 ساعة</small><b id="rNext">—</b><em id="rNextSub">أعلى احتمال ساعي · المجموع</em></div><div><small>مجموع اليوم كاملاً</small><b id="rDay">—</b><em>ملم · من 00:00 إلى 24:00 (الماضي + المتوقع)</em></div></div></section>
+<section class="card tile wide" id="rainTile"><h3><span>☂</span>المطر</h3><div class="rain3"><div><small>الهطول الآن</small><b id="rNow">—</b><em id="rNowSub">ملم · ناتج نموذج</em></div><div><small>المتوقع خلال 12 ساعة</small><b id="rNext">—</b><em id="rNextSub">أعلى احتمال ساعي · المجموع</em></div><div><small>مجموع اليوم كاملاً</small><b id="rDay">—</b><em>ملم · من 00:00 إلى 24:00 (الماضي + المتوقع)</em></div></div></section>
 <section class="card tile"><h3><span>⌀</span>الضغط</h3><div class="sub">معدَّل إلى مستوى سطح البحر (MSL)</div><div class="v" id="pV">—<small>hPa</small></div><div class="s" id="pS">—</div><svg id="pG" width="150" height="86" viewBox="0 0 150 86"></svg></section>
 <section class="card tile"><h3><span>☁</span>الغيوم</h3><div class="v" id="cV">—<small>٪</small></div><div class="s" id="cS">—</div><svg id="cG" width="96" height="96" viewBox="0 0 96 96"></svg></section>
 <section class="card tile"><h3><span>➤</span>الرياح</h3><div class="v" id="wV">—<small>كم/س</small></div><div class="s" id="wS" style="--c:#f0a35b">—</div><svg id="wG" width="96" height="96" viewBox="0 0 96 96"></svg></section>
@@ -137,6 +137,7 @@ function render(v,aq,nowLocal){
  var ri=TodayView.rainInfo(v),mm=function(x){return x===null||x===undefined?"—":(x>0&&x<0.1?"<0.1":x.toFixed(1))};
  $("rainp").textContent=ri.next12_max_prob===null?"—":r(ri.next12_max_prob)+"٪";
  $("rNow").textContent=mm(ri.now_mm);
+ $("rNowSub").textContent="ملم · "+(ri.now_window_min?"آخر "+ri.now_window_min+" دقيقة حسب المصدر":"فترة الجمع غير مذكورة في رد المصدر")+" (نموذج)";
  $("rNext").textContent=ri.next12_max_prob===null?"—":r(ri.next12_max_prob)+"٪";
  $("rNextSub").textContent=(ri.next12_max_at?"أعلى احتمال قرابة "+hm(ri.next12_max_at):"أعلى احتمال ساعي")+" · المجموع "+mm(ri.next12_mm)+" ملم";
  $("rDay").textContent=mm(ri.today_mm);

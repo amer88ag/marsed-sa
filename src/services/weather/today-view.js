@@ -121,7 +121,9 @@
         temp: num(c.temperature_2m), feels: num(c.apparent_temperature), humidity: num(c.relative_humidity_2m),
         is_day: num(c.is_day), cond: condition(c.weather_code, num(c.is_day)), cloud: num(c.cloud_cover),
         pressure: num(c.pressure_msl), wind: num(c.wind_speed_10m), gusts: num(c.wind_gusts_10m), wind_dir: windFrom(num(c.wind_direction_10m)),
-        dew: num(c.dew_point_2m), uv: num(c.uv_index), uv_cat: uvCategory(num(c.uv_index)), precip: num(c.precipitation)
+        dew: num(c.dew_point_2m), uv: num(c.uv_index), uv_cat: uvCategory(num(c.uv_index)), precip: num(c.precipitation),
+        // Length of the backward-looking window for current sums, as sent by the API (seconds).
+        interval_s: isNum(c.interval) && c.interval > 0 ? c.interval : null
       },
       pressure_trend: pressureTrend(h, at),
       days: days, hours: hours,
@@ -168,7 +170,8 @@
   }
 
   // ---- Rain: three different quantities, never mixed --------------------
-  // now_mm   : current.precipitation (model, preceding 15 minutes)
+  // now_mm   : current.precipitation, summed over the preceding current.interval
+  //            seconds (Open-Meteo docs: 15 minutes); the label is read from the response.
   // next12   : hourly probability / amount for the coming 12 hours
   // today_mm : daily precipitation_sum = the whole calendar day 00:00–24:00
   //            (hours already past + hours still to come), not "from now".
@@ -181,6 +184,7 @@
     });
     return {
       now_mm: v && v.now ? v.now.precip : null,
+      now_window_min: v && v.now && isNum(v.now.interval_s) ? Math.round(v.now.interval_s / 60) : null,
       next12_max_prob: maxProb, next12_max_at: maxAt, next12_prob_hours: haveProb,
       next12_mm: haveAmt ? sum : null, next12_amount_hours: haveAmt, hours: hours.length,
       today_mm: today ? today.precip_sum : null, today_prob_max: today ? today.precip_prob : null
