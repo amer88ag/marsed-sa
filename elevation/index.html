@@ -23,8 +23,9 @@ button,input{font:inherit}button{border:1px solid var(--line);background:#fff;bo
 .results.terrain{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:0}.results.terrain .metric:first-child{grid-column:auto}
 </style>
 <link rel="stylesheet" href="../assets/css/observatory-ui.css">
+<link rel="stylesheet" href="../assets/css/app-skin.css">
 </head>
-<body>
+<body class="app-skin">
 <header><a href="../">← العودة إلى مرصد السعودية</a><h1>قياس الارتفاع عن سطح البحر</h1><p>اختر أي نقطة على الخريطة لمعرفة ارتفاع تضاريسها بالمتر</p></header>
 <nav class="global-nav" aria-label="التنقل الرئيسي"><a href="../index.html">الرئيسية</a><a href="../app/">الطقس الآن</a><a href="../index.html#weather">الطقس والأمطار</a><a href="../models/">مقارنة النماذج</a><a href="../air/">جودة الهواء</a><a href="../layers/">خريطة الطبقات</a><a href="../seasons/">المواسم والزراعة</a><a href="../satellite/">الأقمار الصناعية</a><a href="../earth-memory/">ذاكرة الأرض</a><a href="../flights/">رادار الطيران</a><a href="../sat-radar/">رادار الأقمار</a><a href="../elevation/" aria-current="page">قياس الارتفاع</a><a href="../geo/">المساحة الجغرافية</a><a href="../admin/">المصادر والإدارة</a></nav>
 <main>
@@ -139,5 +140,6 @@ var params=new URLSearchParams(location.search),lat=Number(params.get("lat")),lo
 if(params.has("lat")&&params.has("lon")&&Number.isFinite(lat)&&Number.isFinite(lon))measure(lat,lon); 
 })();
 </script>
+<script src="../assets/js/app-shell.js"></script>
 </body>
 </html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b46">
+<meta name="description" content="الأحداث الطبيعية — الزلازل والعواصف الترابية والحرائق والفيضانات في المملكة وما حولها من مصادر رسمية مفتوحة.">
+<title>الأحداث الطبيعية | مرصد السعودية</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{--navy:#102b46;--blue:#1769aa;--ink:#182635;--muted:#687789;--line:#dce4eb;--bg:#f4f7fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif}
+.top{background:linear-gradient(120deg,#102b46,#174d76);color:white;padding:22px max(16px,calc((100% - 1280px)/2))}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand h1{font-size:clamp(22px,3vw,30px);margin:0}.brand p{color:#c6d8e7;margin:7px 0 0;font-size:13px}
+.wrap{max-width:1280px;margin:auto;padding:18px 16px 42px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.panel h2{font-size:16px;margin:0;padding:13px 14px;border-bottom:1px solid var(--line)}
+.controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:13px}.controls label{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0;flex:1 1 160px}.controls select,.controls input{width:100%;min-width:0}.controls button{flex:1 1 140px}
+select,button,input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:white;color:var(--ink);max-width:100%}
+button.primary{background:var(--blue);color:white;border-color:var(--blue);cursor:pointer}
+.status{padding:10px 14px;font-size:13px;color:var(--muted)}.status.error{color:#a12a1d}
+.state{font-size:12px;padding:3px 9px;border-radius:12px;background:#eef6fc;color:#285b80;white-space:nowrap}.state[data-state="cached"],.state[data-state="stale"],.state[data-state="partial"]{background:#fff4e5;color:#8a5700}.state[data-state="unavailable"],.state[data-state="source_error"]{background:#fdecea;color:#a12a1d}
+.verdict{padding:14px;font-size:15px;line-height:1.8}.verdict strong{color:var(--navy)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px 14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}.card b{display:block;margin-bottom:4px}
+.lvl{display:inline-block;font-size:12px;border-radius:10px;padding:2px 8px}.lvl.high{background:#e6f6ec;color:#16653a}.lvl.medium{background:#fff4e5;color:#8a5700}.lvl.low{background:#fdecea;color:#a12a1d}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}th{color:var(--muted);font-weight:600;background:#fafcfd}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px}.tabs button{font-size:12px;border-radius:16px;padding:5px 11px;cursor:pointer}.tabs button[aria-pressed="true"]{background:var(--blue);color:white;border-color:var(--blue)}
+#chart{width:100%;height:auto;display:block}.legend{display:flex;flex-wrap:wrap;gap:12px;padding:4px 14px 12px;font-size:12px}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-inline-end:5px}
+details.about{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:white}details.about summary{cursor:pointer;padding:12px 14px;font-weight:700;color:#285b80;font-size:13px}
+.note{padding:0 14px 12px;font-size:13px;line-height:1.9;color:#33475b}
+@media(max-width:700px){.wrap{padding:13px 10px 32px}.top{padding:18px 14px}}
+.big{display:flex;align-items:center;gap:14px;padding:14px;flex-wrap:wrap}.aqi{font-size:38px;font-weight:800;min-width:84px;text-align:center;border-radius:14px;padding:8px 12px;background:#eef6fc}
+.aqi[data-c="good"]{background:#e6f6ec;color:#16653a}.aqi[data-c="moderate"]{background:#fff8dc;color:#7a5d00}.aqi[data-c="sensitive"]{background:#fff0e0;color:#9a4b00}.aqi[data-c="unhealthy"],.aqi[data-c="very_unhealthy"],.aqi[data-c="hazardous"]{background:#fdecea;color:#a12a1d}
+.big p{margin:0;font-size:14px;line-height:1.8}
+#map{height:62vh;min-height:380px}.leaflet-container{font:inherit}
+.time{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}.time input{flex:1;min-width:180px}.time output{font-weight:700;min-width:120px}
+.scale{display:flex;flex-wrap:wrap;gap:4px 10px;padding:4px 14px 12px;font-size:12px}.scale span{display:inline-flex;align-items:center;gap:4px}.scale i{width:14px;height:10px;border-radius:2px;display:inline-block;border:1px solid #ccd}
+.arrow{color:#0e3d5c;font-size:16px;line-height:16px;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px 14px}
+.sum .card b{display:block;font-size:26px;margin-top:4px}.sum .card small{display:block}
+.ev{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.ev:first-child{border-top:0}.ev .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;font-weight:800;color:#0b1a3d}
+.ev .t{font-size:14px;line-height:1.6}.ev .t small{display:block}.ev .d{font-size:12px;text-align:left;white-space:nowrap}
+.badge{display:inline-block;font-size:11px;border-radius:10px;padding:1px 7px;margin-inline-start:6px;background:#3d8fe0;color:#fff}
+.links{display:grid;gap:10px;padding:12px 14px}.links a{display:flex;justify-content:space-between;gap:10px;align-items:center;text-decoration:none;padding:12px 14px;border-radius:14px;border:1px solid var(--line)}
+.links a span{font-size:12px}
+.qdot{border-radius:50%;border:2px solid rgba(255,255,255,.8)}
+</style>
+<link rel="stylesheet" href="../assets/css/observatory-ui.css">
+<link rel="stylesheet" href="../assets/css/app-skin.css">
+</head>
+<body class="app-skin">
+<header class="top"><div class="brand"><div><h1>الأحداث الطبيعية</h1><p>الزلازل والعواصف الترابية والحرائق والفيضانات في المملكة وما حولها</p></div><span id="dataState" class="state" data-state="not_loaded">لم يتم جلبها بعد</span></div></header>
+<main class="wrap">
+<nav class="global-nav" aria-label="التنقل الرئيسي"><a href="../index.html">الرئيسية</a><a href="../app/">الطقس الآن</a><a href="../events/" aria-current="page">الأحداث الطبيعية</a></nav>
+<section class="panel">
+<div class="controls">
+<label for="days">الفترة<select id="days"><option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يوماً</option><option value="90">آخر 90 يوماً</option></select></label>
+<label for="minMag">أدنى قوة للزلازل<select id="minMag"><option value="2.5" selected>2.5 فأكثر</option><option value="3.5">3.5 فأكثر</option><option value="4.5">4.5 فأكثر</option></select></label>
+<button type="button" class="primary" id="load">تحديث</button>
+</div>
+<div class="tabs" id="kindTabs" role="group" aria-label="النوع">
+<button type="button" data-k="all" aria-pressed="true">الكل</button><button type="button" data-k="quake" aria-pressed="false">الزلازل</button><button type="button" data-k="dustHaze" aria-pressed="false">الغبار</button><button type="button" data-k="wildfires" aria-pressed="false">الحرائق</button><button type="button" data-k="wet" aria-pressed="false">العواصف والفيضانات</button>
+</div>
+<div class="status" id="status" role="status">جارٍ التحضير…</div>
+</section>
+<section class="panel" id="sumPanel" hidden><div class="sum" id="sum"></div></section>
+<section class="panel"><div id="map" role="application" aria-label="خريطة الأحداث"></div></section>
+<section class="panel" id="listPanel" hidden><h2>الأحدث أولاً</h2><div id="list"></div></section>
+<section class="panel"><h2>مواقع خارجية مفيدة</h2><div class="links">
+<a href="https://www.lightningmaps.org/" target="_blank" rel="noopener">⚡ خريطة البرق المباشرة<span>LightningMaps.org · بيانات Blitzortung.org (للاطلاع فقط)</span></a>
+<a href="https://www.windy.com/?24.000,45.000,5" target="_blank" rel="noopener">🌬 خريطة الرياح والعواصف<span>Windy.com</span></a>
+<a href="https://zoom.earth/" target="_blank" rel="noopener">🛰 صور الأقمار شبه المباشرة<span>Zoom Earth</span></a>
+</div><p class="note" style="padding:0 14px 12px;margin:0">روابط تفتح في مواقعها؛ لا يجلب المرصد منها أي بيانات، وشروطها تمنع إعادة نشر بياناتها هنا.</p></section>
+<details class="about"><summary>المصادر وحدود هذه الصفحة</summary>
+<p class="note">الزلازل: خدمة أحداث هيئة المسح الجيولوجي الأمريكية (USGS FDSN) — ملكية عامة. تغطي المنطقة بين خطي العرض 10° و36° شمالاً والطول 32° و62° شرقاً. قد تسجّل الشبكات الوطنية (مثل هيئة المساحة الجيولوجية السعودية) هزات أصغر لا تظهر هنا.</p>
+<p class="note">الغبار والحرائق والعواصف والفيضانات: متتبع الأحداث الطبيعية من ناسا (EONET v3) — بيانات مفتوحة. يضم أحداثاً منتقاة يرصدها مختصون من صور الأقمار، فغياب حدث لا يعني عدم وقوعه.</p>
+<p class="note">تصنيف قوة الزلزال وصفي تقريبي (ضعيف جداً أقل من 3، ضعيف 3–3.9، خفيف 4–4.9، متوسط 5–5.9، قوي 6–6.9، كبير 7–7.9، هائل 8+). المسافة محسوبة على سطح الأرض من موقعك المختار في «الطقس الآن» (أو أبها).</p>
+</details>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="../src/platform/http/client.js"></script>
+<script src="../src/platform/time/saudi-time.js"></script>
+<script src="../src/platform/data/source-state.js"></script>
+<script src="../src/platform/geo/cities.js"></script>
+<script src="../src/platform/geo/map-frame.js"></script>
+<script src="../src/services/weather/field-grid.js"></script>
+<script src="../src/services/hazards/natural-events.js"></script>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function status(t,e){$("status").textContent=t;$("status").classList.toggle("error",!!e)}
+function setState(s,l){$("dataState").setAttribute("data-state",s);$("dataState").textContent=l}
+var DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+function when(ms){if(ms==null||!isFinite(ms))return "—";var d=new Date(ms),day=SaudiTime.saudiDate(d),w=SaudiTime.saudiWeekday(day);return (w===null?"":DAYS[w]+" ")+day.slice(5).replace("-","/")+" "+SaudiTime.saudiClock(d)}
+var places=Object.assign({},CityRegistry.placesFor("asir"),CityRegistry.placesFor("dashboard")),home=null;
+try{var k=localStorage.getItem("marsed.app.place");if(k&&places[k])home=places[k]}catch(e){}
+home=home||places.abha||{name:"أبها",lat:18.2164,lon:42.5053};
+var map=L.map("map").setView([22,45],4),layer=L.layerGroup().addTo(map),items=[],kind="all",ksa=null,tracker=HttpClient.createLatestTracker();
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:10,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+if(typeof SaudiMapFrame!=="undefined")SaudiMapFrame.frame(map,L,{url:"../data/geo/saudi_boundary.geojson"});
+L.circleMarker([home.lat,home.lon],{radius:6,color:"#fff",weight:2,fillColor:"#3d8fe0",fillOpacity:1}).bindTooltip(home.name).addTo(map);
+HttpClient.request("../data/geo/saudi_boundary.geojson",{timeoutMs:15000}).then(function(gj){ksa=gj.features?gj.features[0].geometry:gj.geometry;render()}).catch(function(){});
+var QCOL={micro:"#9fd3c7",minor:"#e8d84a",light:"#f0a35b",moderate:"#ef6a4a",strong:"#d0304a",major:"#a01e5a",great:"#6a0f3a"};
+function inKsa(e){return ksa?FieldGrid.pointInGeometry(e.lon,e.lat,ksa):false}
+function match(e){if(kind==="all")return true;if(kind==="quake")return e.kind==="quake";if(kind==="wet")return e.category==="severeStorms"||e.category==="floods";return e.category===kind}
+function render(){
+ layer.clearLayers();var shown=items.filter(match).sort(function(a,b){return (b.time||0)-(a.time||0)});
+ shown.forEach(function(e){
+  var col=e.kind==="quake"?QCOL[(e.mag_class||{}).id]||"#f0a35b":e.color,r=e.kind==="quake"?Math.max(5,(e.mag||2)*3):9;
+  var tip=e.kind==="quake"?"زلزال "+(e.mag==null?"":e.mag.toFixed(1))+" — "+(e.place||""):e.icon+" "+e.category_label+": "+e.title;
+  L.circleMarker([e.lat,e.lon],{radius:r,color:"rgba(255,255,255,.85)",weight:1.5,fillColor:col,fillOpacity:.8}).bindTooltip(esc(tip)+"<br>"+esc(when(e.time))).addTo(layer);
+ });
+ var quakes=items.filter(function(e){return e.kind==="quake"}),evs=items.filter(function(e){return e.kind==="event"});
+ var strongest=quakes.slice().sort(function(a,b){return (b.mag||0)-(a.mag||0)})[0],inside=quakes.filter(inKsa).length;
+ var byCat={};evs.forEach(function(e){byCat[e.category_label]=(byCat[e.category_label]||0)+1});
+ var near=items.map(function(e){return {e:e,d:NaturalEvents.distanceKm(home,e)}}).sort(function(a,b){return a.d-b.d})[0];
+ $("sum").innerHTML='<div class="card"><small>زلازل في المنطقة</small><b>'+quakes.length+'</b><small>'+(ksa?inside+" داخل المملكة":"")+'</small></div>'+
+  '<div class="card"><small>الأقوى</small><b>'+(strongest&&strongest.mag!=null?strongest.mag.toFixed(1):"—")+'</b><small>'+esc(strongest?(strongest.place||""):"لا زلازل")+'</small></div>'+
+  '<div class="card"><small>أحداث ناسا (غبار/حرائق/عواصف)</small><b>'+evs.length+'</b><small>'+esc(Object.keys(byCat).map(function(k){return k+" "+byCat[k]}).join(" · ")||"لا أحداث مسجلة")+'</small></div>'+
+  '<div class="card"><small>الأقرب إلى '+esc(home.name)+'</small><b>'+(near?Math.round(near.d)+" كم":"—")+'</b><small>'+esc(near?(near.e.kind==="quake"?"زلزال "+(near.e.mag==null?"":near.e.mag.toFixed(1)):near.e.category_label):"")+'</small></div>';
+ $("sumPanel").hidden=false;
+ $("list").innerHTML=shown.slice(0,60).map(function(e){
+  var q=e.kind==="quake",col=q?QCOL[(e.mag_class||{}).id]||"#f0a35b":e.color,d=Math.round(NaturalEvents.distanceKm(home,e));
+  var title=q?"زلزال بقوة "+(e.mag==null?"غير معروفة":e.mag.toFixed(1))+(e.mag_class?" ("+e.mag_class.label+")":""):e.category_label+": "+e.title;
+  var sub=q?(e.place||"")+(e.depth_km!=null?" · عمق "+Math.round(e.depth_km)+" كم":"")+(e.tsunami?" · تنبيه تسونامي":""):"مصدر: "+(e.sources.map(function(s){return s.id}).join("، ")||"EONET")+(e.closed?" · منتهٍ":" · مستمر");
+  var link=q?e.url:(e.sources[0]&&e.sources[0].url);
+  return '<div class="ev"><div class="ic" style="background:'+col+'">'+(q?(e.mag==null?"?":e.mag.toFixed(1)):e.icon)+'</div><div class="t">'+(link?'<a class="ext" data-u="'+esc(link)+'" target="_blank" rel="noopener">'+esc(title)+'</a>':esc(title))+(inKsa(e)?'<span class="badge">داخل المملكة</span>':"")+'<small>'+esc(sub)+'</small></div><div class="d">'+esc(when(e.time))+'<br><small>'+d+' كم</small></div></div>';
+ }).join("")||'<p class="note" style="padding:14px;margin:0">لا أحداث من هذا النوع في الفترة المختارة.</p>';
+ Array.prototype.forEach.call($("list").querySelectorAll("a.ext"),function(a){var u=a.getAttribute("data-u");if(/^https:\/\//.test(u))a.setAttribute("href",u)});
+ $("listPanel").hidden=false;
+}
+Array.prototype.forEach.call($("kindTabs").querySelectorAll("button"),function(b){b.addEventListener("click",function(){kind=b.getAttribute("data-k");Array.prototype.forEach.call($("kindTabs").querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",String(x===b))});render()})});
+async function load(){
+ var days=Number($("days").value),mm=Number($("minMag").value),tok=tracker.start(),id=days+":"+mm;
+ status("جارٍ جلب الزلازل من USGS والأحداث من ناسا…");setState("not_loaded","جارٍ الجلب");
+ var r=await Promise.allSettled([HttpClient.request(NaturalEvents.quakeUrl({days:days,minMagnitude:mm}),{signal:tok.signal,timeoutMs:20000}),HttpClient.request(NaturalEvents.eonetUrl({days:days}),{signal:tok.signal,timeoutMs:20000})]);
+ if(!tok.isCurrent())return;
+ var notes=[],fails=0;items=[];
+ if(r[0].status==="fulfilled"){try{items=items.concat(NaturalEvents.normalizeQuakes(r[0].value));SourceState.remember("usgs_quakes",id,r[0].value)}catch(e){fails++;notes.push("رد الزلازل غير صالح")}}
+ else{var f0=SourceState.onFailure("usgs_quakes",id,r[0].reason);if(f0.payload){items=items.concat(NaturalEvents.normalizeQuakes(f0.payload));notes.push("الزلازل من نسخة محفوظة (عمرها: "+SaudiTime.ageText(f0.age_minutes)+")")}else{fails++;notes.push("تعذّر جلب الزلازل: "+HttpClient.describeError(r[0].reason))}}
+ if(r[1].status==="fulfilled"){try{items=items.concat(NaturalEvents.normalizeEonet(r[1].value));SourceState.remember("nasa_eonet",String(days),r[1].value)}catch(e){fails++;notes.push("رد أحداث ناسا غير صالح")}}
+ else{var f1=SourceState.onFailure("nasa_eonet",String(days),r[1].reason);if(f1.payload){items=items.concat(NaturalEvents.normalizeEonet(f1.payload));notes.push("أحداث ناسا من نسخة محفوظة (عمرها: "+SaudiTime.ageText(f1.age_minutes)+")")}else{fails++;notes.push("تعذّر جلب أحداث ناسا: "+HttpClient.describeError(r[1].reason))}}
+ if(fails===2){setState("unavailable","غير متاحة");status(notes.join(" · ")+". لم تُعرض أي بيانات بديلة.",true);render();return}
+ var st=SourceState.onSuccess({issues:fails+(notes.length?1:0)});setState(st.state,st.label);
+ status((notes.length?notes.join(" · ")+" · ":"")+"آخر "+days+" يوماً · المسافات من "+home.name+".",fails>0);render();
+}
+$("load").addEventListener("click",load);$("days").addEventListener("change",load);$("minMag").addEventListener("change",load);
+load();
+})();
+</script>
+<script src="../assets/js/app-shell.js"></script>
+</body>
+</html>

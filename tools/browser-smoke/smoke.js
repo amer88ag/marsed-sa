@@ -29,6 +29,17 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
     }
     if (url.hostname === "unpkg.com") { const f = path.join(leafletDir, url.pathname.includes("/images/") ? "images/"+path.basename(url.pathname) : path.basename(url.pathname)); if (!fs.existsSync(f)) return route.abort(); return route.fulfill({ status: 200, contentType: f.endsWith(".css") ? "text/css" : "application/javascript", body: fs.readFileSync(f) }); }
     if (url.hostname === "api.open-meteo.com" && url.pathname === "/v1/elevation") { const k = (url.searchParams.get("latitude") || "").split(",").length; return route.fulfill({ json: { elevation: k === 1 ? [2210] : Array.from({ length: k }, (_, i) => 2210 + (4 - Math.floor(i / 5)) * 9) } }); }
+    if (url.hostname === "earthquake.usgs.gov") {
+      const t = Date.now();
+      return route.fulfill({ json: { type: "FeatureCollection", features: [
+        { id: "us_a", properties: { mag: 4.6, place: "Red Sea", time: t - 3 * 864e5, tsunami: 0, url: "https://earthquake.usgs.gov/earthquakes/eventpage/us_a" }, geometry: { type: "Point", coordinates: [39.8, 18.9, 10] } },
+        { id: "us_b", properties: { mag: 2.9, place: "Harrat Lunayyir, Saudi Arabia", time: t - 864e5, tsunami: 0, url: "https://earthquake.usgs.gov/earthquakes/eventpage/us_b" }, geometry: { type: "Point", coordinates: [37.7, 25.2, 5] } }
+      ] } });
+    }
+    if (url.hostname === "eonet.gsfc.nasa.gov") {
+      const d = new Date(Date.now() - 2 * 864e5).toISOString();
+      return route.fulfill({ json: { events: [ { id: "EONET_1", title: "Dust storm, Rub al Khali", closed: null, categories: [{ id: "dustHaze", title: "Dust and Haze" }], sources: [{ id: "EO", url: "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_1" }], geometry: [{ date: d, type: "Point", coordinates: [50.5, 20.5] }] } ] } });
+    }
     if (url.hostname === "api.open-meteo.com" && url.pathname === "/v1/forecast" && (url.searchParams.get("daily") || "").includes("sunrise")) {
       // "Today" interface mock (app/): current + 7 days + hourly in Saudi local time.
       const pad = n => String(n).padStart(2, "0"), sa = new Date(Date.now() + 3 * 3600e3), d0 = sa.toISOString().slice(0, 10), hr = sa.getUTCHours();
@@ -130,6 +141,9 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
       return "rain circles=" + rain + " | " + st1 + " | temp circles=" + temp + " | arrows=" + (await p.$$eval(".arrow", e => e.length)) + " | state=" + (await p.getAttribute("#dataState", "data-state")); }],
     ["app", "http://local.test/app/index.html", async p => { await p.waitForFunction(() => !document.getElementById("tiles").hidden, null, { timeout: 15000 });
       return (await p.textContent("#temp")) + " | " + (await p.textContent("#cond")) + " | days=" + (await p.$$eval(".day-row", e => e.length)) + " hours=" + (await p.$$eval(".hour", e => e.length)) + " | aqi=" + (await p.textContent("#aV")) + " | " + (await p.textContent("#status")); }],
+    ["events", "http://local.test/events/index.html", async p => { await p.waitForFunction(() => !document.getElementById("listPanel").hidden, null, { timeout: 20000 });
+      const a = (await p.$$eval(".ev", e => e.length)) + " items | " + (await p.textContent("#sum")); await p.click('[data-k="dustHaze"]');
+      return a + " | dust filter=" + (await p.$$eval(".ev", e => e.length)) + " | dock=" + (await p.$$eval(".app-dock a", e => e.length)) + " active=" + (await p.textContent(".app-dock a[aria-current=page]")) + " | " + (await p.textContent("#status")); }],
     ["admin", "http://local.test/admin/index.html", async p => { await p.waitForTimeout(1200); return (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").slice(0, 300); }]
   ]) {
     const page = await ctx.newPage(); const errors = [];

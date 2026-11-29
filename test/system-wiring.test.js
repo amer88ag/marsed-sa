@@ -10,7 +10,7 @@ const Registry = require("../src/platform/registry/registry.js");
 const services = require("../config/services.json");
 const providers = require("../config/providers.json");
 
-const PAGES = ["index.html", "seasons/index.html", "elevation/index.html", "satellite/index.html", "satellite/coverage.html", "admin/index.html", "earth-memory/index.html", "flights/index.html", "sat-radar/index.html"];
+const PAGES = ["index.html", "seasons/index.html", "elevation/index.html", "satellite/index.html", "satellite/coverage.html", "admin/index.html", "earth-memory/index.html", "flights/index.html", "sat-radar/index.html", "models/index.html", "air/index.html", "layers/index.html", "app/index.html", "events/index.html"];
 
 function walk(dir, out) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -57,7 +57,8 @@ const DATA_HOSTS = {
   "api.open-meteo.com": "open-meteo", "archive-api.open-meteo.com": "open-meteo", "air-quality-api.open-meteo.com": "open-meteo",
   "gibs.earthdata.nasa.gov": "nasa-gibs", "router.project-osrm.org": "osrm-demo",
   "tile.openstreetmap.org": "openstreetmap", "data.chc.ucsb.edu": "chirps-v3",
-  "api.adsb.lol": "adsb-lol", "api.airplanes.live": "airplanes-live", "celestrak.org": "celestrak"
+  "api.adsb.lol": "adsb-lol", "api.airplanes.live": "airplanes-live", "celestrak.org": "celestrak",
+  "earthquake.usgs.gov": "usgs-earthquakes", "eonet.gsfc.nasa.gov": "nasa-eonet"
 };
 // Hosts that are not data sources. Every entry needs a reason, must actually occur
 // in the scanned files (no stale entries), and may not overlap DATA_HOSTS.
@@ -90,7 +91,10 @@ const NON_DATA_HOSTS = {
   "globe.adsb.lol": "outbound link to the free ADSB.lol live map (no data fetched)",
   "globe.airplanes.live": "outbound link to the free airplanes.live live map (no data fetched)",
   "globe.adsb.fi": "outbound link to the free adsb.fi live map (no data fetched)",
-  "globe.adsbexchange.com": "outbound link to the free ADS-B Exchange live map (no data fetched)"
+  "globe.adsbexchange.com": "outbound link to the free ADS-B Exchange live map (no data fetched)",
+  "www.lightningmaps.org": "outbound link to the LightningMaps live map (no data fetched; Blitzortung data not redistributed)",
+  "www.windy.com": "outbound link to Windy (no embed, no data fetched)",
+  "zoom.earth": "outbound link to Zoom Earth (no data fetched)"
 };
 // Test-only hosts: local servers and placeholders used by tools/browser-smoke.
 const TOOL_ONLY_HOSTS = {

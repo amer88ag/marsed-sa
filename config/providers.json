@@ -221,6 +221,40 @@
       "rate_limit": "New GP data checked once every 2 hours; re-download only if the local copy is older; limits enforced on large sets (Active, Starlink) with HTTP errors",
       "health_status": "not_monitored",
       "notes": "Positions are computed with SGP4 (satellite.js 6.0.1, vendored), not observed. Group names, live access and browser CORS not yet verified."
+    },
+    {
+      "id": "usgs-earthquakes",
+      "name": "USGS Earthquake Hazards Program (FDSN event service)",
+      "official_url": "https://earthquake.usgs.gov/fdsnws/event/1/",
+      "domain": "hazards",
+      "products": [
+        "fdsnws-event-geojson"
+      ],
+      "auth_mode": "none",
+      "license_status": "research_reviewed",
+      "license": "U.S. Government work — public domain",
+      "attribution": "U.S. Geological Survey",
+      "coverage": "Global catalogue; queried for 10–36°N, 32–62°E",
+      "rate_limit": "Follow USGS feed/service guidance",
+      "health_status": "not_monitored",
+      "notes": "Used by events/. National networks may list smaller local events not in the USGS catalogue."
+    },
+    {
+      "id": "nasa-eonet",
+      "name": "NASA Earth Observatory Natural Event Tracker (EONET v3)",
+      "official_url": "https://eonet.gsfc.nasa.gov/",
+      "domain": "hazards",
+      "products": [
+        "events"
+      ],
+      "auth_mode": "none",
+      "license_status": "research_reviewed",
+      "license": "NASA open data; attribution expected, no endorsement implied",
+      "attribution": "NASA EONET",
+      "coverage": "Curated global natural events (dust/haze, wildfires, severe storms, floods, volcanoes)",
+      "rate_limit": "Follow NASA guidance",
+      "health_status": "not_monitored",
+      "notes": "Curated list: absence of an event does not mean it did not occur."
     }
   ]
 }

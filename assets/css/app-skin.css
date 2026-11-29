@@ -1,0 +1,78 @@
+/* Saudi Observatory — dark "app" skin for section pages.
+   Loaded after each page's own styles; scoped to body.app-skin so the full
+   dashboard and tool pages keep the light theme. Layout and logic untouched. */
+body.app-skin{
+  --ink:#eef3fb;--muted:#a9b8d6;--line:rgba(255,255,255,.13);--bg:transparent;--navy:#d6e6ff;--blue:#7cc4ff;
+  --obs-ink:#eef3fb;--obs-muted:#a9b8d6;--obs-line:rgba(255,255,255,.13);--obs-bg:transparent;--obs-card:rgba(255,255,255,.07);
+  color-scheme:dark;background:transparent!important;color:#eef3fb!important;padding-bottom:calc(92px + env(safe-area-inset-bottom))
+}
+html:has(body.app-skin){background:#0b1a3d}
+body.app-skin:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0b1a3d 0%,#16306b 55%,#1d3f86 100%)}
+
+/* Header becomes a transparent hero; the bottom dock replaces the top nav. */
+body.app-skin header.top,body.app-skin>header{background:transparent!important;box-shadow:none!important;padding:18px max(14px,calc((100% - 1280px)/2)) 6px!important}
+body.app-skin header.top:after,body.app-skin>header:after{display:none}
+body.app-skin header h1,body.app-skin .brand h1{font-size:clamp(22px,5.4vw,30px)!important;color:#fff}
+body.app-skin header p,body.app-skin .brand p{color:#a9b8d6!important}
+body.app-skin .global-nav{display:none!important}
+
+/* Glass surfaces. */
+body.app-skin .panel,body.app-skin .hero,body.app-skin .card,body.app-skin .source,body.app-skin .season,body.app-skin .item,
+body.app-skin .crop-card,body.app-skin .climate-card,body.app-skin .seasonal-block,body.app-skin .pane,body.app-skin .sidebar,
+body.app-skin .selected-panel,body.app-skin .file-row,body.app-skin details.about,body.app-skin details.more,body.app-skin .sat,body.app-skin .list>*{
+  background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.12)!important;box-shadow:none!important;color:inherit;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)
+}
+body.app-skin .panel,body.app-skin .hero{border-radius:22px!important}
+body.app-skin .metric{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.1)!important;box-shadow:none!important}
+body.app-skin .metric small{color:#a9b8d6!important}body.app-skin .metric strong{color:#fff!important}body.app-skin .metric em{color:#a9b8d6!important}
+body.app-skin .panel-head,body.app-skin .head,body.app-skin .map-head,body.app-skin .section-head,body.app-skin .panel h2{background:transparent!important;border-color:rgba(255,255,255,.1)!important;color:#fff!important}
+body.app-skin .panel-head h2,body.app-skin .head h2,body.app-skin .map-head b,body.app-skin .section-head b,body.app-skin h2,body.app-skin h3,body.app-skin b,body.app-skin strong{color:#fff}
+
+/* Secondary text. */
+body.app-skin small,body.app-skin .note,body.app-skin .notice,body.app-skin .map-note,body.app-skin .legend,body.app-skin .data-meta,
+body.app-skin .status,body.app-skin .foot,body.app-skin footer,body.app-skin .muted,body.app-skin label{color:#b8c6de}
+body.app-skin .notice,body.app-skin .map-note,body.app-skin .data-meta{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.1)!important}
+body.app-skin .status.error,body.app-skin .error{color:#ffb4a8!important}
+body.app-skin a{color:#8fd0ff}
+
+/* Controls. */
+body.app-skin input,body.app-skin select,body.app-skin textarea{background:rgba(255,255,255,.09)!important;color:#eef3fb!important;border-color:rgba(255,255,255,.2)!important}
+body.app-skin input::placeholder{color:#8a9bbb}
+body.app-skin select option,body.app-skin select optgroup{color:#111;background:#fff}
+body.app-skin button,body.app-skin .btn{background:rgba(255,255,255,.09);color:#eef3fb;border:1px solid rgba(255,255,255,.18)}
+body.app-skin button[aria-pressed="true"],body.app-skin .btn[aria-pressed="true"],body.app-skin .btn.active{background:#3d8fe0!important;border-color:#3d8fe0!important;color:#fff!important}
+body.app-skin .btn.primary,body.app-skin button.primary{background:linear-gradient(135deg,#3d8fe0,#6c63e6)!important;border-color:transparent!important;color:#fff!important}
+body.app-skin button:disabled{opacity:.5}
+body.app-skin input[type=range]{background:transparent!important;accent-color:#7cc4ff}
+body.app-skin input[type=checkbox]{accent-color:#3d8fe0}
+
+/* Tables. */
+body.app-skin th{background:rgba(255,255,255,.06)!important;color:#a9b8d6!important}
+body.app-skin td,body.app-skin th{border-color:rgba(255,255,255,.08)!important}
+
+/* Maps: dark basemap for OpenStreetMap tiles only (satellite imagery keeps true colours). */
+body.app-skin .leaflet-container{background:#0e1f45}
+body.app-skin img.leaflet-tile[src*="openstreetmap.org"]{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.7)}
+body.app-skin .leaflet-control-zoom a,body.app-skin .leaflet-bar a{background:#16306b!important;color:#eef3fb!important;border-color:rgba(255,255,255,.15)!important}
+body.app-skin .leaflet-control-attribution{background:rgba(11,26,61,.8)!important;color:#a9b8d6!important}
+body.app-skin .leaflet-control-attribution a{color:#8fd0ff!important}
+body.app-skin .leaflet-popup-content-wrapper,body.app-skin .leaflet-popup-tip,body.app-skin .leaflet-tooltip{background:#13285a!important;color:#eef3fb!important;border-color:rgba(255,255,255,.15)!important}
+
+@media(max-width:760px){body.app-skin header.top,body.app-skin>header{padding:16px 14px 4px!important}}
+
+/* Control rows wrap cleanly on phones (fields never collapse onto each other). */
+body.app-skin .controls{display:flex!important;flex-wrap:wrap!important;align-items:flex-end;gap:10px}
+body.app-skin .controls>label{flex:1 1 150px!important;min-width:0!important;display:grid;gap:5px;position:static}
+body.app-skin .controls>label select,body.app-skin .controls>label input{width:100%;min-width:0}
+body.app-skin .controls>button,body.app-skin .controls>.btn{flex:1 1 120px}
+
+/* Light chips from the original pages, re-tinted for the dark theme. */
+body.app-skin .remaining{background:rgba(124,196,255,.14)!important;color:#d6ecff!important}
+body.app-skin .remaining strong{color:#fff!important}body.app-skin .remaining small{color:#a9c6e6!important}
+body.app-skin .stars,body.app-skin .source-label{background:rgba(124,196,255,.13)!important;color:#cfe6ff!important}
+body.app-skin .tag{background:rgba(111,211,168,.16)!important;color:#b6f0d4!important}
+body.app-skin .note{background:rgba(240,195,91,.11)!important;color:#f1dcaa!important;border-color:rgba(240,195,91,.2)!important}
+body.app-skin .planner-controls select{background:rgba(255,255,255,.09)!important}
+/* Body copy that pages coloured mid-grey for a white background. */
+body.app-skin main p:not([class]),body.app-skin .seasonal-block p,body.app-skin .crop-card p,body.app-skin .climate-card p,body.app-skin .panel li{color:#c9d6ea!important}

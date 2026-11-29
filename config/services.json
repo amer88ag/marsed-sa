@@ -43,24 +43,34 @@
       "id": "air-quality",
       "title": "جودة الهواء",
       "category": "environment",
-      "description": "خدمة مستقبلية تنتظر اعتماد مصدر البيانات وشروط العرض.",
-      "status": "planned",
-      "provider_ids": [],
+      "description": "مؤشر جودة الهواء والغبار وPM10 وPM2.5 من نموذج CAMS مع المقارنة بإرشادات منظمة الصحة العالمية.",
+      "status": "research",
+      "provider_ids": [
+        "open-meteo"
+      ],
       "capabilities": [
         "air_quality_index",
         "pollutants"
-      ]
+      ],
+      "ui_entry": "air/index.html",
+      "safety_notice": "تقديرات نموذج CAMS (~45 كم) وليست قراءات محطات."
     },
     {
       "id": "earthquakes",
-      "title": "الزلازل",
+      "title": "الزلازل والأحداث الطبيعية",
       "category": "geophysics",
-      "description": "خدمة مستقبلية لعرض الأحداث الزلزالية من مصدر معتمد.",
-      "status": "planned",
-      "provider_ids": [],
+      "description": "الزلازل من USGS والغبار والحرائق والعواصف والفيضانات من ناسا EONET في المملكة وما حولها.",
+      "status": "research",
+      "provider_ids": [
+        "usgs-earthquakes",
+        "nasa-eonet",
+        "openstreetmap"
+      ],
       "capabilities": [
         "earthquake_events"
-      ]
+      ],
+      "ui_entry": "events/index.html",
+      "safety_notice": "قوائم منشورة من الجهات المصدرة؛ قد لا تشمل الهزات الصغيرة المسجلة محلياً، وأحداث ناسا منتقاة."
     },
     {
       "id": "water",
@@ -269,6 +279,64 @@
       ],
       "data_class": "computed_orbital_positions",
       "safety_notice": "مواقع محسوبة بنموذج SGP4 وليست رصداً؛ تقل الدقة مع عمر العناصر المدارية، و«فوق الأفق» لا يعني أن القمر مرئي بالعين."
+    },
+    {
+      "id": "weather-today",
+      "title": "الطقس الآن",
+      "category": "weather",
+      "description": "واجهة الجوال: الطقس الحالي والساعات والأيام السبعة وبطاقات المؤشرات للموقع المختار.",
+      "status": "research",
+      "ui_entry": "app/index.html",
+      "provider_ids": [
+        "open-meteo"
+      ],
+      "capabilities": [
+        "current",
+        "hourly",
+        "daily",
+        "gauges",
+        "moon_phase"
+      ],
+      "data_class": "model_forecast",
+      "safety_notice": "نواتج نماذج وليست رصد محطات؛ طور القمر محسوب فلكياً."
+    },
+    {
+      "id": "model-comparison",
+      "title": "مقارنة النماذج الجوية",
+      "category": "weather",
+      "description": "توقعات ECMWF وGFS وICON جنباً إلى جنب مع التباين ومدى الاتفاق وبداية المطر لكل نموذج.",
+      "status": "research",
+      "ui_entry": "models/index.html",
+      "provider_ids": [
+        "open-meteo"
+      ],
+      "capabilities": [
+        "multi_model",
+        "spread",
+        "rain_onset",
+        "agreement"
+      ],
+      "data_class": "model_forecast",
+      "safety_notice": "متوسط النماذج للمقارنة فقط وليس توقعاً مؤكداً؛ لا يُعرض «أدق نموذج» دون سجلات تحقق."
+    },
+    {
+      "id": "weather-layers",
+      "title": "خريطة طبقات الطقس",
+      "category": "weather",
+      "description": "المطر والرياح والسحب والحرارة على شبكة نقاط داخل المملكة لـ48 ساعة.",
+      "status": "research",
+      "ui_entry": "layers/index.html",
+      "provider_ids": [
+        "open-meteo",
+        "openstreetmap"
+      ],
+      "capabilities": [
+        "grid_map",
+        "time_slider",
+        "wind_arrows"
+      ],
+      "data_class": "model_forecast",
+      "safety_notice": "نمط عام بتباعد ~165 كم؛ ليست رادار أمطار."
     }
   ]
 }
