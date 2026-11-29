@@ -9,7 +9,7 @@
 <style>
 :root{--card:rgba(255,255,255,.07);--card-b:rgba(255,255,255,.12);--txt:#f2f6ff;--sub:#a9b8d6;--acc:#7cc4ff}
 *{box-sizing:border-box}html,body{margin:0}html{background:#0b1a3d}
-body{min-height:100vh;color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;background:transparent;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body{min-height:100vh;color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;background:transparent;padding-bottom:calc(var(--dock-h,112px) + 18px)}
 body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0b1a3d 0%,#16306b 55%,#1d3f86 100%)}body.day:before{background:linear-gradient(180deg,#1d5fa8 0%,#3b86c9 55%,#6aa9dc 100%)}
 .wrap{max-width:560px;margin:auto;padding:14px 14px 0}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 12px}
@@ -41,6 +41,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 .tile .v{font-size:34px;font-weight:700;margin-top:10px;line-height:1.1}.tile .v small{font-size:14px;font-weight:500;color:var(--sub);margin-inline-start:4px}
 .tile .s{color:var(--sub);font-size:13px;margin-top:4px}.tile .s:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,#7cc4ff);margin-inline-end:6px}
 .tile svg{display:block;margin:10px auto 0;max-width:100%;direction:ltr}
+.tile .sub{color:var(--sub);font-size:11px;margin-top:4px}
+.rain3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.rain3>div{background:rgba(255,255,255,.05);border-radius:14px;padding:10px 8px;text-align:center}
+.rain3 small{display:block;color:var(--sub);font-size:11px}.rain3 b{display:block;font-size:20px;margin:4px 0}.rain3 em{display:block;font-style:normal;color:var(--sub);font-size:10px;line-height:1.5}
+.hour .mm{color:#8fd0ff;font-size:10px;display:block;min-height:12px}
 .tabs{position:fixed;inset-inline:0;bottom:0;z-index:5;background:rgba(10,20,45,.92);border-top:1px solid var(--card-b);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
 .tabs nav{max-width:560px;margin:auto;display:flex;justify-content:space-between;gap:2px}
 .tabs a{flex:1;text-align:center;color:var(--txt);text-decoration:none;font-size:11px}.tabs a span{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--ring,#7cc4ff);font-size:19px}
@@ -58,29 +62,30 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <p class="when" id="when">—</p>
 <div class="main"><div><p class="cond" id="cond">جارٍ التحميل…</p><div class="temp" id="temp">—<sup>°م</sup></div><div class="feels" id="feels">الإحساس الحراري —</div></div><div id="bigIcon" aria-hidden="true"></div></div>
 <div class="range"><div class="bar"><div class="dot" id="rangeDot" style="right:50%"></div></div><div class="ends"><span id="rangeMin">—</span><span id="rangeMax">—</span></div></div>
-<div class="trio"><div><small>الرطوبة</small><b id="hum">—</b></div><div><small>الرياح</small><b id="wind">—</b></div><div><small>فرصة المطر</small><b id="rainp">—</b></div></div>
+<div class="trio"><div><small>الرطوبة</small><b id="hum">—</b></div><div><small>الرياح</small><b id="wind">—</b></div><div><small>احتمال المطر (12 ساعة)</small><b id="rainp">—</b></div></div>
 </section>
 <p class="state" id="status" role="status">جارٍ جلب البيانات…</p>
 
 <section class="card note" id="noteCard" hidden><div class="ico" aria-hidden="true">✦</div><div id="note"></div></section>
 
-<section class="card" id="hoursCard" hidden><div class="sec"><span>الساعات القادمة</span><span>°م · فرصة المطر</span></div><div class="hours" id="hours"></div></section>
+<section class="card" id="hoursCard" hidden><div class="sec"><span>الساعات القادمة</span><span>°م · احتمال المطر · ملم</span></div><div class="hours" id="hours"></div></section>
 
-<section class="card" id="daysCard" hidden><div class="sec"><span>توقعات 7 أيام</span><span>ملم · °م · كم/س</span></div><div id="days"></div></section>
+<section class="card" id="daysCard" hidden><div class="sec"><span>توقعات 7 أيام</span><span>مجموع المطر ملم · الحرارة °م · أقصى رياح كم/س</span></div><div id="days"></div></section>
 
 <div class="grid" id="tiles" hidden>
-<section class="card tile"><h3><span>⌀</span>الضغط</h3><div class="v" id="pV">—<small>hPa</small></div><div class="s" id="pS">—</div><svg id="pG" width="150" height="86" viewBox="0 0 150 86"></svg></section>
+<section class="card tile wide" id="rainTile"><h3><span>☂</span>المطر</h3><div class="rain3"><div><small>الهطول الآن</small><b id="rNow">—</b><em>ملم · آخر 15 دقيقة (نموذج)</em></div><div><small>المتوقع خلال 12 ساعة</small><b id="rNext">—</b><em id="rNextSub">أعلى احتمال ساعي · المجموع</em></div><div><small>مجموع اليوم كاملاً</small><b id="rDay">—</b><em>ملم · من 00:00 إلى 24:00 (الماضي + المتوقع)</em></div></div></section>
+<section class="card tile"><h3><span>⌀</span>الضغط</h3><div class="sub">معدَّل إلى مستوى سطح البحر (MSL)</div><div class="v" id="pV">—<small>hPa</small></div><div class="s" id="pS">—</div><svg id="pG" width="150" height="86" viewBox="0 0 150 86"></svg></section>
 <section class="card tile"><h3><span>☁</span>الغيوم</h3><div class="v" id="cV">—<small>٪</small></div><div class="s" id="cS">—</div><svg id="cG" width="96" height="96" viewBox="0 0 96 96"></svg></section>
 <section class="card tile"><h3><span>➤</span>الرياح</h3><div class="v" id="wV">—<small>كم/س</small></div><div class="s" id="wS" style="--c:#f0a35b">—</div><svg id="wG" width="96" height="96" viewBox="0 0 96 96"></svg></section>
 <section class="card tile"><h3><span>◌</span>جودة الهواء</h3><div class="v" id="aV">—<small>AQI</small></div><div class="s" id="aS">—</div><svg id="aG" width="160" height="40" viewBox="0 0 160 40"></svg></section>
 <section class="card tile wide"><h3><span>☀</span>الشروق والغروب</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div class="v" id="sV">—</div><div class="s" id="sS" style="--c:#f0c35b">—</div><div class="s" id="sT" style="direction:ltr;text-align:right">—</div></div><svg id="sG" width="170" height="90" viewBox="0 0 170 90"></svg></div></section>
-<section class="card tile"><h3><span>💧</span>الرطوبة</h3><div class="v" id="hV">—<small>٪</small></div><svg id="hG" width="96" height="96" viewBox="0 0 96 96"></svg></section>
-<section class="card tile"><h3><span>◒</span>نقطة الندى</h3><div class="v" id="dV">—<small>°م</small></div><div class="s" id="dS" style="--c:#f0c35b">—</div><svg id="dG" width="40" height="96" viewBox="0 0 40 96"></svg></section>
+<section class="card tile"><h3><span>💧</span>الرطوبة النسبية</h3><div class="v" id="hV">—<small>٪</small></div><svg id="hG" width="96" height="96" viewBox="0 0 96 96"></svg></section>
+<section class="card tile"><h3><span>◒</span>نقطة الندى</h3><div class="sub">درجة يتشبع عندها الهواء (ليست الرطوبة النسبية)</div><div class="v" id="dV">—<small>°م</small></div><div class="s" id="dS" style="--c:#f0c35b">—</div><div class="sub" id="dSpread"></div><svg id="dG" width="40" height="96" viewBox="0 0 40 96"></svg></section>
 <section class="card tile"><h3><span>✺</span>الأشعة فوق البنفسجية</h3><div class="v" id="uV">—</div><div class="s" id="uS">—</div><svg id="uG" width="96" height="96" viewBox="0 0 96 96"></svg></section>
 <section class="card tile"><h3><span>☾</span>طور القمر</h3><div class="v" id="mV">—<small>٪</small></div><div class="s" id="mS" style="--c:#f3ead2">—</div><svg id="mG" width="96" height="96" viewBox="0 0 96 96"></svg></section>
 </div>
 
-<p class="foot">البيانات من نماذج التنبؤ عبر Open-Meteo (CC BY 4.0) وجودة الهواء من Copernicus CAMS — نواتج نماذج وليست رصد محطات. طور القمر محسوب فلكياً. <a href="../models/">قارن النماذج</a> · <a href="../admin/">المصادر</a></p>
+<p class="foot">البيانات من نماذج التنبؤ عبر Open-Meteo (CC BY 4.0). الضغط معدَّل إلى مستوى سطح البحر (MSL) وليس ضغط المحطة وجودة الهواء من Copernicus CAMS — نواتج نماذج وليست رصد محطات. طور القمر محسوب فلكياً. <a href="../models/">قارن النماذج</a> · <a href="../admin/">المصادر</a></p>
 </div>
 
 <script src="../assets/js/app-shell.js"></script>
@@ -119,7 +124,7 @@ function dateLabel(iso){var d=new Date(iso+"T12:00:00Z");return d.getUTCDate()+"
 function dayName(iso,i){if(i===0)return "اليوم";var w=SaudiTime.saudiWeekday(iso);return w===null?iso:DAYS[w]}
 function hm(t){return t?t.slice(11,16):"—"}
 
-function render(v,aq){
+function render(v,aq,nowLocal){
  var n=v.now,today=v.days[0]||{},isDay=n.is_day===1;
  document.body.classList.toggle("day",isDay);$("hero").classList.remove("skeleton");
  $("when").textContent=v.time?(dayName(v.time.slice(0,10),1)+" "+hm(v.time)+" بتوقيت السعودية"):"—";
@@ -129,15 +134,20 @@ function render(v,aq){
  if(n.temp!==null&&today.tmin!==null&&today.tmax!==null&&today.tmax>today.tmin){var f=Math.min(1,Math.max(0,(n.temp-today.tmin)/(today.tmax-today.tmin)));$("rangeDot").style.right=(100-f*100)+"%"}
  $("hum").textContent=n.humidity===null?"—":r(n.humidity)+"٪";
  $("wind").textContent=n.wind===null?"—":r(n.wind)+" كم/س";
- $("rainp").textContent=today.precip_prob===null||today.precip_prob===undefined?"—":r(today.precip_prob)+"٪";
- if(v.summary){$("note").textContent=v.summary;$("noteCard").hidden=false}
- $("hours").innerHTML=v.hours.map(function(h,i){return '<div class="hour">'+(i===0?"الآن":hm(h.time))+icon(h.cond.icon,30)+'<b>'+r(h.temp)+'°</b><i>'+(h.prob!==null&&h.prob>=10?r(h.prob)+"٪":"")+'</i></div>'}).join("");$("hoursCard").hidden=!v.hours.length;
+ var ri=TodayView.rainInfo(v),mm=function(x){return x===null||x===undefined?"—":(x>0&&x<0.1?"<0.1":x.toFixed(1))};
+ $("rainp").textContent=ri.next12_max_prob===null?"—":r(ri.next12_max_prob)+"٪";
+ $("rNow").textContent=mm(ri.now_mm);
+ $("rNext").textContent=ri.next12_max_prob===null?"—":r(ri.next12_max_prob)+"٪";
+ $("rNextSub").textContent=(ri.next12_max_at?"أعلى احتمال قرابة "+hm(ri.next12_max_at):"أعلى احتمال ساعي")+" · المجموع "+mm(ri.next12_mm)+" ملم";
+ $("rDay").textContent=mm(ri.today_mm);
+ var adv=TodayView.advice(v);$("note").textContent=adv.text;$("noteCard").hidden=false;$("noteCard").setAttribute("data-level",adv.level);
+ $("hours").innerHTML=v.hours.map(function(h,i){return '<div class="hour">'+(i===0?"الآن":hm(h.time))+icon(h.cond.icon,30)+'<b>'+r(h.temp)+'°</b><i>'+(h.prob===null?"—":r(h.prob)+"٪")+'</i><span class="mm">'+(h.precip!==null&&h.precip>=0.1?h.precip.toFixed(1)+" ملم":"")+'</span></div>'}).join("");$("hoursCard").hidden=!v.hours.length;
  var lo=v.week_range?v.week_range.min:0,hi=v.week_range?v.week_range.max:1,span=Math.max(1,hi-lo);
  $("days").innerHTML=v.days.map(function(d,i){var a=d.tmin===null?0:(d.tmin-lo)/span*100,b=d.tmax===null?0:(d.tmax-lo)/span*100;
   return '<div class="day-row"><div class="d"><b>'+dayName(d.date,i)+'</b><small>'+dateLabel(d.date)+'</small></div>'+icon(d.cond.icon,32)+'<div class="p">'+(d.precip_sum!==null&&d.precip_sum>=0.1?d.precip_sum.toFixed(1):"")+'</div><div style="display:grid;grid-template-columns:30px 1fr 30px;align-items:center;gap:6px"><span class="lo">'+r(d.tmin)+'°</span><div class="rb"><span style="right:'+a+'%;left:'+(100-b)+'%"></span></div><span class="hi">'+r(d.tmax)+'°</span></div><div></div><div class="w">'+(d.wind_max===null?"—":r(d.wind_max))+'</div></div>'}).join("");$("daysCard").hidden=false;
 
  // Pressure gauge 980–1040 hPa.
- $("pV").innerHTML=r(n.pressure)+"<small>hPa</small>";$("pS").textContent=v.pressure_trend?v.pressure_trend.label+" ("+(v.pressure_trend.delta>0?"+":"")+v.pressure_trend.delta.toFixed(1)+" خلال 3 ساعات)":"الاتجاه غير متاح";
+ $("pV").innerHTML=r(n.pressure)+"<small>hPa</small>";$("pS").textContent=v.pressure_trend?v.pressure_trend.label+" ("+(v.pressure_trend.delta>0?"+":"")+v.pressure_trend.delta.toFixed(1)+" hPa خلال 3 ساعات)":"الاتجاه غير متاح";
  var pf=n.pressure===null?null:Math.min(1,Math.max(0,(n.pressure-980)/60)),pa=Math.PI*(1-(pf===null?.5:pf));
  setG("pG",'<defs><linearGradient id="pg"><stop offset="0" stop-color="#7cc4ff"/><stop offset="1" stop-color="#7fd1ae"/></linearGradient></defs><path d="'+arc(75,78,62,Math.PI,0)+'" fill="none" stroke="url(#pg)" stroke-width="12" stroke-linecap="round"/>'+(pf===null?"":'<circle cx="'+(75+62*Math.cos(pa))+'" cy="'+(78-62*Math.sin(pa))+'" r="9" fill="#fff"/>'));
  // Cloud ring.
@@ -151,18 +161,27 @@ function render(v,aq){
  $("aV").innerHTML=(aqi===null?"—":r(aqi))+"<small>AQI</small>";$("aS").textContent=cat?cat.label:"غير متاح الآن";$("aS").style.setProperty("--c",cat?cols[cat.id]:"#a9b8d6");
  var segs=[[0,50,"#55c66b"],[50,100,"#e8d84a"],[100,150,"#f09a3e"],[150,200,"#e0473c"],[200,300,"#8e4da8"],[300,350,"#7a1f2b"]],ax=function(x){return 152-Math.min(350,x)/350*144};
  setG("aG",segs.map(function(s){return '<rect x="'+ax(s[1])+'" y="10" width="'+(ax(s[0])-ax(s[1])-2)+'" height="10" rx="4" fill="'+s[2]+'"/>'}).join("")+(aqi===null?"":'<circle cx="'+ax(aqi)+'" cy="15" r="8" fill="#fff"/>')+'<text x="152" y="36" text-anchor="end" font-size="10" fill="#a9b8d6">0</text><text x="8" y="36" font-size="10" fill="#a9b8d6">300+</text>');
- // Sun arc between sunrise and sunset.
- var sr=today.sunrise,ss=today.sunset;$("sT").textContent=sr&&ss?"↑ "+hm(sr)+"   ↓ "+hm(ss):"—";
- var nowT=v.time?Date.parse(v.time+":00Z"):null,srT=sr?Date.parse(sr+":00Z"):null,ssT=ss?Date.parse(ss+":00Z"):null,up=nowT!==null&&srT!==null&&ssT!==null&&nowT>=srT&&nowT<=ssT;
- $("sV").textContent=up?hm(ss):(nowT!==null&&srT!==null&&nowT<srT?hm(sr):(v.days[1]&&v.days[1].sunrise?hm(v.days[1].sunrise):"—"));$("sS").textContent=up?"الغروب":"الشروق";
- var sf=up?(nowT-srT)/(ssT-srT):(nowT!==null&&ssT!==null&&nowT>ssT?1:0),sa=Math.PI*(1-sf);
- setG("sG",'<line x1="8" y1="82" x2="162" y2="82" stroke="rgba(255,255,255,.2)"/><path d="'+arc(85,82,70,Math.PI,0)+'" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="4"/><path d="'+arc(85,82,70,Math.PI,Math.max(.001,sa))+'" fill="none" stroke="#f0a35b" stroke-width="4" stroke-linecap="round"/><circle cx="'+(85+70*Math.cos(sa))+'" cy="'+(82-70*Math.sin(sa))+'" r="8" fill="'+(up?"#ffd166":"#fff")+'"/>');
+ // Sun arc: real Saudi clock (not the model's hourly timestamp), today's sunrise/sunset.
+ var st=TodayView.sunState(nowLocal,v.days),sr=st.sunrise||today.sunrise,ss=st.sunset||today.sunset;
+ $("sT").textContent=sr&&ss?"↑ "+hm(sr)+"   ↓ "+hm(ss)+"  (اليوم)":"—";
+ var inTxt=function(m){if(m===null||m===undefined||!isFinite(m))return "";m=Math.max(0,Math.round(m));var h=Math.floor(m/60),mi=m%60;return "بعد "+(h?h+" س ":"")+mi+" د"};
+ if(!st.phase){$("sV").textContent="—";$("sS").textContent="أوقات الشمس غير متاحة";setG("sG","");}
+ else{
+  var nx=st.next;$("sV").textContent=nx?hm(nx.time):"—";
+  $("sS").textContent=st.phase==="day"?"الغروب "+(nx?nx.day+" · "+inTxt(nx.in_minutes):""):(nx?"الشروق "+nx.day+" · "+inTxt(nx.in_minutes):"موعد الشروق القادم غير متاح");
+  var base='<line x1="8" y1="82" x2="162" y2="82" stroke="rgba(255,255,255,.25)"/><path d="'+arc(85,82,70,Math.PI,0)+'" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="4" stroke-dasharray="'+(st.phase==="day"?"0":"4 5")+'"/>';
+  if(st.phase==="day"){var sa=Math.PI*(1-st.fraction);setG("sG",base+'<path d="'+arc(85,82,70,Math.PI,Math.max(.001,sa))+'" fill="none" stroke="#f0a35b" stroke-width="4" stroke-linecap="round"/><circle cx="'+(85+70*Math.cos(sa))+'" cy="'+(82-70*Math.sin(sa))+'" r="8" fill="#ffd166"/>');}
+  else{setG("sG",base+'<text x="85" y="62" text-anchor="middle" font-size="11" fill="#a9b8d6">الشمس تحت الأفق</text><circle cx="'+(st.phase==="before_sunrise"?15:155)+'" cy="88" r="6" fill="#a9b8d6" opacity=".6"/>');}
+  $("sG").setAttribute("data-phase",st.phase);
+ }
  // Humidity bowl.
- $("hV").innerHTML=r(n.humidity)+"<small>٪</small>";var hf=(n.humidity||0)/100,hy=86-72*hf;
+ $("hV").innerHTML=r(n.humidity)+"<small>٪</small>";var hf=n.humidity===null?0:n.humidity/100,hy=86-72*hf;
  setG("hG",'<defs><clipPath id="hc"><circle cx="48" cy="48" r="38"/></clipPath></defs><circle cx="48" cy="48" r="38" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.25)" stroke-width="2"/><path clip-path="url(#hc)" d="M0 '+hy+' Q24 '+(hy-6)+' 48 '+hy+' T96 '+hy+' V96 H0z" fill="#5aa9e6"/>');
- // Dew point thermometer (−10…30 °C).
- $("dV").innerHTML=r(n.dew)+"<small>°م</small>";$("dS").textContent=n.dew===null?"—":n.dew<10?"جو جاف":n.dew<16?"مريح":n.dew<20?"رطب قليلاً":"رطب وثقيل";
- var df=n.dew===null?0:Math.min(1,Math.max(0,(n.dew+10)/40));setG("dG",'<rect x="13" y="6" width="14" height="66" rx="7" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.3)"/><rect x="16" y="'+(70-60*df)+'" width="8" height="'+(60*df+6)+'" rx="4" fill="#e0c07a"/><circle cx="20" cy="80" r="11" fill="#e0c07a" stroke="rgba(255,255,255,.3)"/>');
+ // Dew point: its own value and wording, never derived from relative humidity.
+ var dw=TodayView.dewInfo(n.temp,n.dew);
+ $("dV").innerHTML=r(dw.value)+"<small>°م</small>";$("dS").textContent=dw.label;
+ $("dSpread").textContent=dw.spread===null?"":"الحرارة − الندى = "+dw.spread.toFixed(1)+"°"+(dw.near_saturation?" · قريب من التشبع: احتمال ندى أو ضباب":"");
+ var df=dw.value===null?0:Math.min(1,Math.max(0,(dw.value+10)/40));setG("dG",dw.value===null?"":'<rect x="13" y="6" width="14" height="66" rx="7" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.3)"/><rect x="16" y="'+(70-60*df)+'" width="8" height="'+(60*df+6)+'" rx="4" fill="#e0c07a"/><circle cx="20" cy="80" r="11" fill="#e0c07a" stroke="rgba(255,255,255,.3)"/>');
  // UV ring (0–11+).
  $("uV").textContent=n.uv===null?"—":r(n.uv);$("uS").textContent=n.uv_cat?n.uv_cat.label:"—";var uc={low:"#55c66b",moderate:"#e8d84a",high:"#f09a3e",very_high:"#e0473c",extreme:"#8e4da8"};$("uS").style.setProperty("--c",n.uv_cat?uc[n.uv_cat.id]:"#a9b8d6");
  var uvn=Math.min(12,Math.round(n.uv||0)),useg="";for(var i=0;i<12;i++){var a0=-Math.PI/2+i*Math.PI/6+.06,a1=a0+Math.PI/6-.12;useg+='<path d="M'+(48+36*Math.cos(a0))+' '+(48+36*Math.sin(a0))+' A36 36 0 0 1 '+(48+36*Math.cos(a1))+' '+(48+36*Math.sin(a1))+'" fill="none" stroke="'+(i<uvn?"#f0c35b":"rgba(255,255,255,.15)")+'" stroke-width="8"/>'}setG("uG",useg+'<circle cx="48" cy="48" r="10" fill="rgba(255,255,255,.2)"/>');
@@ -186,12 +205,12 @@ async function load(){
   if(!tok.isCurrent())return;
   SourceState.remember("today_view",id,payload);
   var aq=await aqP;if(!tok.isCurrent())return;
-  render(TodayView.shape(payload,nowLocal),aq);
+  render(TodayView.shape(payload,nowLocal),aq,nowLocal);
   $("status").textContent="ناتج نموذج لـ"+p.name+" · آخر تحديث للنموذج "+hm(payload.current&&payload.current.time)+(aq?"":" · جودة الهواء غير متاحة الآن");
  }catch(err){
   if(!tok.isCurrent()||HttpClient.isAbortError(err))return;
   var f=SourceState.onFailure("today_view",id,err);
-  if(f.payload){render(TodayView.shape(f.payload,nowLocal),await aqP);$("status").classList.add("error");$("status").textContent="تعذّر التحديث الآن؛ تُعرض آخر بيانات محفوظة (عمرها: "+SaudiTime.ageText(f.age_minutes)+").";}
+  if(f.payload){render(TodayView.shape(f.payload,nowLocal),await aqP,nowLocal);$("status").classList.add("error");$("status").textContent="تعذّر التحديث الآن؛ تُعرض آخر بيانات محفوظة (عمرها: "+SaudiTime.ageText(f.age_minutes)+").";}
   else{$("status").classList.add("error");$("status").textContent="تعذّر جلب الطقس: "+HttpClient.describeError(err)+". لم تُعرض أي قيم بديلة.";}
  }
 }
