@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b46">
+<meta name="description" content="جودة الهواء والغبار — مؤشر جودة الهواء والجسيمات العالقة والغبار لمدن المملكة من نموذج Copernicus CAMS.">
+<title>جودة الهواء والغبار | مرصد السعودية</title>
+<style>
+:root{--navy:#102b46;--blue:#1769aa;--ink:#182635;--muted:#687789;--line:#dce4eb;--bg:#f4f7fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif}
+.top{background:linear-gradient(120deg,#102b46,#174d76);color:white;padding:22px max(16px,calc((100% - 1280px)/2))}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand h1{font-size:clamp(22px,3vw,30px);margin:0}.brand p{color:#c6d8e7;margin:7px 0 0;font-size:13px}
+.wrap{max-width:1280px;margin:auto;padding:18px 16px 42px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.panel h2{font-size:16px;margin:0;padding:13px 14px;border-bottom:1px solid var(--line)}
+.controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:13px}.controls label{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0;flex:1}
+select,button,input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:white;color:var(--ink);max-width:100%}
+button.primary{background:var(--blue);color:white;border-color:var(--blue);cursor:pointer}
+.status{padding:10px 14px;font-size:13px;color:var(--muted)}.status.error{color:#a12a1d}
+.state{font-size:12px;padding:3px 9px;border-radius:12px;background:#eef6fc;color:#285b80;white-space:nowrap}.state[data-state="cached"],.state[data-state="stale"],.state[data-state="partial"]{background:#fff4e5;color:#8a5700}.state[data-state="unavailable"],.state[data-state="source_error"]{background:#fdecea;color:#a12a1d}
+.verdict{padding:14px;font-size:15px;line-height:1.8}.verdict strong{color:var(--navy)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px 14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}.card b{display:block;margin-bottom:4px}
+.lvl{display:inline-block;font-size:12px;border-radius:10px;padding:2px 8px}.lvl.high{background:#e6f6ec;color:#16653a}.lvl.medium{background:#fff4e5;color:#8a5700}.lvl.low{background:#fdecea;color:#a12a1d}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}th{color:var(--muted);font-weight:600;background:#fafcfd}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px}.tabs button{font-size:12px;border-radius:16px;padding:5px 11px;cursor:pointer}.tabs button[aria-pressed="true"]{background:var(--blue);color:white;border-color:var(--blue)}
+#chart{width:100%;height:auto;display:block}.legend{display:flex;flex-wrap:wrap;gap:12px;padding:4px 14px 12px;font-size:12px}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-inline-end:5px}
+details.about{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:white}details.about summary{cursor:pointer;padding:12px 14px;font-weight:700;color:#285b80;font-size:13px}
+.note{padding:0 14px 12px;font-size:13px;line-height:1.9;color:#33475b}
+@media(max-width:700px){.wrap{padding:13px 10px 32px}.top{padding:18px 14px}}
+.big{display:flex;align-items:center;gap:14px;padding:14px;flex-wrap:wrap}.aqi{font-size:38px;font-weight:800;min-width:84px;text-align:center;border-radius:14px;padding:8px 12px;background:#eef6fc}
+.aqi[data-c="good"]{background:#e6f6ec;color:#16653a}.aqi[data-c="moderate"]{background:#fff8dc;color:#7a5d00}.aqi[data-c="sensitive"]{background:#fff0e0;color:#9a4b00}.aqi[data-c="unhealthy"],.aqi[data-c="very_unhealthy"],.aqi[data-c="hazardous"]{background:#fdecea;color:#a12a1d}
+.big p{margin:0;font-size:14px;line-height:1.8}
+</style>
+<link rel="stylesheet" href="../assets/css/observatory-ui.css">
+</head>
+<body>
+<header class="top"><div class="brand"><div><h1>جودة الهواء والغبار</h1><p>الجسيمات العالقة والغبار ومؤشر جودة الهواء للساعات والأيام القادمة</p></div><span id="dataState" class="state" data-state="not_loaded">لم يتم جلبها بعد</span></div></header>
+<main class="wrap">
+<nav class="global-nav" aria-label="التنقل الرئيسي"><a href="../index.html">الرئيسية</a><a href="../index.html#weather">الطقس والأمطار</a><a href="../models/">مقارنة النماذج</a><a href="../air/" aria-current="page">جودة الهواء</a><a href="../layers/">خريطة الطبقات</a><a href="../seasons/">المواسم والزراعة</a><a href="../satellite/">الأقمار الصناعية</a><a href="../earth-memory/">ذاكرة الأرض</a><a href="../flights/">رادار الطيران</a><a href="../sat-radar/">رادار الأقمار</a><a href="../elevation/">قياس الارتفاع</a><a href="../geo/">المساحة الجغرافية</a><a href="../admin/">المصادر والإدارة</a></nav>
+<section class="panel">
+<div class="controls">
+<label for="place">الموقع<select id="place"></select></label>
+<label for="days">المدى<select id="days"><option value="3" selected>3 أيام</option><option value="5">5 أيام</option></select></label>
+<button type="button" class="primary" id="load">اعرض جودة الهواء</button>
+</div>
+<div class="status" id="status" role="status">اختر الموقع ثم «اعرض جودة الهواء».</div>
+</section>
+
+<section class="panel" id="nowPanel" hidden>
+<h2>الآن</h2>
+<div class="big"><div class="aqi" id="aqi">—</div><p id="aqiText"></p></div>
+<div class="cards" id="nowCards"></div>
+</section>
+
+<section class="panel" id="chartPanel" hidden>
+<h2>الساعات القادمة</h2>
+<div class="tabs" id="varTabs" role="group" aria-label="العنصر"></div>
+<svg id="chart" viewBox="0 0 720 240" role="img" aria-label="منحنى العنصر المختار"></svg>
+<div class="legend" id="legend"></div>
+</section>
+
+<details class="about"><summary>كيف تُقرأ هذه الصفحة وحدودها</summary>
+<p class="note">المصدر: واجهة Open-Meteo لجودة الهواء المبنية على توقعات خدمة Copernicus لرصد الغلاف الجوي (CAMS) العالمية بدقة نحو 0.4° (قرابة 45 كم). القيم تقديرات نموذج وليست قراءات محطات رصد، وقد تختلف عن محطات المركز الوطني للرقابة على الالتزام البيئي.</p>
+<p class="note">فئات المؤشر وفق سلّم وكالة حماية البيئة الأمريكية (US AQI). المقارنة بإرشادات منظمة الصحة العالمية 2021 لمتوسط 24 ساعة: PM10 = 45 ميكروغرام/م³ وPM2.5 = 15 ميكروغرام/م³، وتُحسب فقط عندما تتوفر الساعات الـ24 كاملة.</p>
+<p class="note">لا توجد إرشادات مستقلة للغبار؛ يُعرض الغبار كقيمة تركيز فقط. العمق البصري للهباء (AOD) مقياس لعتمة الجو بالهباء وليس له وحدة.</p>
+<p class="note">الاستخدام: Open-Meteo مجاني للاستخدام غير التجاري مع نسبة المصدر (CC BY 4.0)، وبيانات CAMS متاحة بموجب ترخيص Copernicus.</p>
+</details>
+</main>
+<script src="../src/platform/http/client.js"></script>
+<script src="../src/platform/time/saudi-time.js"></script>
+<script src="../src/platform/data/source-state.js"></script>
+<script src="../src/platform/geo/cities.js"></script>
+<script src="../src/services/air/air-quality.js"></script>
+<script>
+(function(){
+"use strict";
+var asir=CityRegistry.placesFor("asir"),dash=CityRegistry.placesFor("dashboard"),places={},data=null,cur="dust",tracker=HttpClient.createLatestTracker();
+var VARS=[{k:"dust",l:"الغبار",u:"ميكروغرام/م³"},{k:"pm10",l:"PM10",u:"ميكروغرام/م³",who:45},{k:"pm2_5",l:"PM2.5",u:"ميكروغرام/م³",who:15},{k:"us_aqi",l:"مؤشر جودة الهواء",u:""},{k:"aerosol_optical_depth",l:"العمق البصري للهباء",u:""}];
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function num(v,d,u){return v===null||v===undefined||!isFinite(v)?"غير متاح":'<bdi dir="ltr">'+Number(v).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d})+'</bdi>'+(u?" "+u:"")}
+var DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+function when(t){if(!t)return "—";var w=SaudiTime.saudiWeekday(t.slice(0,10));return (w===null?t.slice(0,10):DAYS[w])+" "+t.slice(11,16)}
+function status(t,e){$("status").textContent=t;$("status").classList.toggle("error",!!e)}
+function setState(s,l){$("dataState").setAttribute("data-state",s);$("dataState").textContent=l}
+function group(label,src){var g=document.createElement("optgroup");g.label=label;Object.keys(src).forEach(function(k){if(places[k])return;places[k]=src[k];var o=document.createElement("option");o.value=k;o.textContent=src[k].name;g.appendChild(o)});$("place").appendChild(g)}
+group("منطقة عسير (أولوية)",asir);group("مدن المملكة",dash);if(places.abha)$("place").value="abha";
+function nowLocal(){var d=new Date();return SaudiTime.saudiDate(d)+"T"+SaudiTime.saudiClock(d)}
+function renderNow(){
+ var s=AirQuality.summarize(data,nowLocal()),c=s.aqi_category;
+ $("aqi").textContent=s.aqi_now===null?"—":Math.round(s.aqi_now);$("aqi").setAttribute("data-c",c?c.id:"");
+ $("aqiText").innerHTML=c?"<strong>"+esc(c.label)+"</strong> وفق سلّم US AQI."+(c.id==="sensitive"||c.max>150?" يُنصح مرضى الربو والحساسية وكبار السن بتقليل النشاط في الخارج.":""):"مؤشر جودة الهواء غير متاح الآن من المصدر.";
+ function who(w,lim){if(w.mean===null)return "متوسط 24 ساعة غير مكتمل ("+w.covered+"/24)";return "متوسط 24 ساعة: "+num(w.mean,0,"ميكروغرام/م³")+" — "+(w.mean>lim?"<b>أعلى</b> من":"ضمن")+" إرشاد منظمة الصحة العالمية ("+lim+")"}
+ $("nowCards").innerHTML=[
+  '<div class="card"><b>الغبار الآن</b>'+num(data.current.dust,0,"ميكروغرام/م³")+'<div>أعلى قيمة خلال 72 ساعة: '+(s.dust_peak_72h?num(s.dust_peak_72h.value,0,"ميكروغرام/م³")+" · "+esc(when(s.dust_peak_72h.time)):"غير متاح")+'</div></div>',
+  '<div class="card"><b>PM10 الآن</b>'+num(data.current.pm10,0,"ميكروغرام/م³")+'<div>'+who(s.pm10_24h,45)+'</div></div>',
+  '<div class="card"><b>PM2.5 الآن</b>'+num(data.current.pm2_5,0,"ميكروغرام/م³")+'<div>'+who(s.pm25_24h,15)+'</div></div>',
+  '<div class="card"><b>أسوأ مؤشر متوقع (72 ساعة)</b>'+(s.aqi_peak_72h?num(s.aqi_peak_72h.value,0)+" · "+esc((AirQuality.aqiCategory(s.aqi_peak_72h.value)||{}).label||"")+'<div>'+esc(when(s.aqi_peak_72h.time))+'</div>':"غير متاح")+'</div>'
+ ].join("");
+ $("nowPanel").hidden=false;
+}
+function renderTabs(){
+ $("varTabs").innerHTML=VARS.map(function(v){return '<button type="button" data-v="'+v.k+'" aria-pressed="'+(v.k===cur)+'">'+esc(v.l)+'</button>'}).join("");
+ Array.prototype.forEach.call($("varTabs").querySelectorAll("button"),function(b){b.addEventListener("click",function(){cur=b.getAttribute("data-v");renderTabs();renderChart()})});
+}
+function renderChart(){
+ var svg=$("chart"),W=720,H=240,L=46,R=12,T=14,B=30,arr=data.series[cur],n=arr.length,v=VARS.find(function(x){return x.k===cur});
+ var vals=arr.filter(function(x){return x!==null});
+ if(!vals.length){svg.innerHTML='<text x="360" y="120" text-anchor="middle" font-size="14" fill="#687789">لا توجد قيم لهذا العنصر</text>';$("legend").innerHTML="";return}
+ var hi=Math.max.apply(null,vals.concat(v.who?[v.who]:[]))*1.1||1;
+ function x(i){return L+(W-L-R)*i/Math.max(1,n-1)}function y(val){return T+(H-T-B)*(1-val/hi)}
+ var out=[];for(var k=0;k<=4;k++){var vv=hi*k/4,yy=y(vv);out.push('<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="#e6edf3"/><text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="#687789">'+(cur==="aerosol_optical_depth"?vv.toFixed(2):Math.round(vv))+'</text>')}
+ for(var i=0;i<n;i++)if(data.times[i].slice(11,13)==="00")out.push('<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#d3dde6" stroke-dasharray="3 3"/><text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="10" fill="#687789">'+esc(data.times[i].slice(5,10))+'</text>');
+ if(v.who)out.push('<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v.who)+'" y2="'+y(v.who)+'" stroke="#c0392b" stroke-dasharray="6 4"/>');
+ var d="",pen=false;arr.forEach(function(val,i){if(val===null){pen=false;return}d+=(pen?"L":"M")+x(i).toFixed(1)+" "+y(val).toFixed(1);pen=true});
+ out.push('<path d="'+d+'" fill="none" stroke="#9a6b1f" stroke-width="2"/>');svg.innerHTML=out.join("");
+ $("legend").innerHTML='<span><i style="background:#9a6b1f"></i>'+esc(v.l)+(v.u?" ("+esc(v.u)+")":"")+'</span>'+(v.who?'<span><i style="background:#c0392b"></i>إرشاد منظمة الصحة العالمية لمتوسط 24 ساعة (للمقارنة، لا ينطبق على قيمة ساعة واحدة)</span>':"");
+}
+function render(){renderNow();renderTabs();renderChart();$("chartPanel").hidden=false}
+async function load(){
+ var key=$("place").value,p=places[key],days=Number($("days").value),id=key+":"+days,tok=tracker.start();
+ status("جارٍ جلب جودة الهواء لـ"+p.name+"…");setState("not_loaded","جارٍ الجلب");
+ try{
+  var payload=await HttpClient.request(AirQuality.buildUrl(p,days),{signal:tok.signal,timeoutMs:20000});
+  if(!tok.isCurrent())return;
+  data=AirQuality.normalize(payload);SourceState.remember("air_quality",id,payload);
+  var st=SourceState.onSuccess({issues:data.current.us_aqi===null?1:0});setState(st.state,st.label);
+  status("تقدير نموذج CAMS لـ"+p.name+(data.current.time?" — وقت القيمة الحالية "+data.current.time.slice(11,16)+" بتوقيت السعودية":"")+".");render();
+ }catch(err){
+  if(!tok.isCurrent()||HttpClient.isAbortError(err))return;
+  var f=SourceState.onFailure("air_quality",id,err);setState(f.state,f.label);
+  if(f.payload){data=AirQuality.normalize(f.payload);status("تعذّر الجلب الآن؛ تُعرض آخر نسخة محفوظة (عمرها: "+SaudiTime.ageText(f.age_minutes)+").",true);render()}
+  else status("تعذّر جلب جودة الهواء: "+HttpClient.describeError(err)+". لم تُعرض أي قيم بديلة.",true);
+ }
+}
+$("load").addEventListener("click",load);
+})();
+</script>
+</body>
+</html>

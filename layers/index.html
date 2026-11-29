@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b46">
+<meta name="description" content="خريطة الطقس — طبقات المطر والرياح والسحب والحرارة فوق المملكة من نموذج التنبؤ، ساعة بساعة.">
+<title>خريطة طبقات الطقس | مرصد السعودية</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{--navy:#102b46;--blue:#1769aa;--ink:#182635;--muted:#687789;--line:#dce4eb;--bg:#f4f7fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif}
+.top{background:linear-gradient(120deg,#102b46,#174d76);color:white;padding:22px max(16px,calc((100% - 1280px)/2))}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand h1{font-size:clamp(22px,3vw,30px);margin:0}.brand p{color:#c6d8e7;margin:7px 0 0;font-size:13px}
+.wrap{max-width:1280px;margin:auto;padding:18px 16px 42px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.panel h2{font-size:16px;margin:0;padding:13px 14px;border-bottom:1px solid var(--line)}
+.controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:13px}.controls label{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0;flex:1}
+select,button,input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:white;color:var(--ink);max-width:100%}
+button.primary{background:var(--blue);color:white;border-color:var(--blue);cursor:pointer}
+.status{padding:10px 14px;font-size:13px;color:var(--muted)}.status.error{color:#a12a1d}
+.state{font-size:12px;padding:3px 9px;border-radius:12px;background:#eef6fc;color:#285b80;white-space:nowrap}.state[data-state="cached"],.state[data-state="stale"],.state[data-state="partial"]{background:#fff4e5;color:#8a5700}.state[data-state="unavailable"],.state[data-state="source_error"]{background:#fdecea;color:#a12a1d}
+.verdict{padding:14px;font-size:15px;line-height:1.8}.verdict strong{color:var(--navy)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px 14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}.card b{display:block;margin-bottom:4px}
+.lvl{display:inline-block;font-size:12px;border-radius:10px;padding:2px 8px}.lvl.high{background:#e6f6ec;color:#16653a}.lvl.medium{background:#fff4e5;color:#8a5700}.lvl.low{background:#fdecea;color:#a12a1d}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}th{color:var(--muted);font-weight:600;background:#fafcfd}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px}.tabs button{font-size:12px;border-radius:16px;padding:5px 11px;cursor:pointer}.tabs button[aria-pressed="true"]{background:var(--blue);color:white;border-color:var(--blue)}
+#chart{width:100%;height:auto;display:block}.legend{display:flex;flex-wrap:wrap;gap:12px;padding:4px 14px 12px;font-size:12px}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-inline-end:5px}
+details.about{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:white}details.about summary{cursor:pointer;padding:12px 14px;font-weight:700;color:#285b80;font-size:13px}
+.note{padding:0 14px 12px;font-size:13px;line-height:1.9;color:#33475b}
+@media(max-width:700px){.wrap{padding:13px 10px 32px}.top{padding:18px 14px}}
+.big{display:flex;align-items:center;gap:14px;padding:14px;flex-wrap:wrap}.aqi{font-size:38px;font-weight:800;min-width:84px;text-align:center;border-radius:14px;padding:8px 12px;background:#eef6fc}
+.aqi[data-c="good"]{background:#e6f6ec;color:#16653a}.aqi[data-c="moderate"]{background:#fff8dc;color:#7a5d00}.aqi[data-c="sensitive"]{background:#fff0e0;color:#9a4b00}.aqi[data-c="unhealthy"],.aqi[data-c="very_unhealthy"],.aqi[data-c="hazardous"]{background:#fdecea;color:#a12a1d}
+.big p{margin:0;font-size:14px;line-height:1.8}
+#map{height:62vh;min-height:380px}.leaflet-container{font:inherit}
+.time{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}.time input{flex:1;min-width:180px}.time output{font-weight:700;min-width:120px}
+.scale{display:flex;flex-wrap:wrap;gap:4px 10px;padding:4px 14px 12px;font-size:12px}.scale span{display:inline-flex;align-items:center;gap:4px}.scale i{width:14px;height:10px;border-radius:2px;display:inline-block;border:1px solid #ccd}
+.arrow{color:#0e3d5c;font-size:16px;line-height:16px;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff}
+</style>
+<link rel="stylesheet" href="../assets/css/observatory-ui.css">
+</head>
+<body>
+<header class="top"><div class="brand"><div><h1>خريطة طبقات الطقس</h1><p>المطر والرياح والسحب والحرارة فوق المملكة ساعة بساعة من نموذج التنبؤ</p></div><span id="dataState" class="state" data-state="not_loaded">لم يتم جلبها بعد</span></div></header>
+<main class="wrap">
+<nav class="global-nav" aria-label="التنقل الرئيسي"><a href="../index.html">الرئيسية</a><a href="../index.html#weather">الطقس والأمطار</a><a href="../models/">مقارنة النماذج</a><a href="../air/">جودة الهواء</a><a href="../layers/" aria-current="page">خريطة الطبقات</a><a href="../seasons/">المواسم والزراعة</a><a href="../satellite/">الأقمار الصناعية</a><a href="../earth-memory/">ذاكرة الأرض</a><a href="../flights/">رادار الطيران</a><a href="../sat-radar/">رادار الأقمار</a><a href="../elevation/">قياس الارتفاع</a><a href="../geo/">المساحة الجغرافية</a><a href="../admin/">المصادر والإدارة</a></nav>
+<section class="panel">
+<div class="tabs" id="layerTabs" role="group" aria-label="الطبقة">
+<button type="button" data-l="precipitation" aria-pressed="true">المطر</button><button type="button" data-l="wind_speed_10m" aria-pressed="false">الرياح</button><button type="button" data-l="cloud_cover" aria-pressed="false">السحب</button><button type="button" data-l="temperature_2m" aria-pressed="false">الحرارة</button>
+<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-inline-start:auto"><input type="checkbox" id="arrows" checked> أسهم اتجاه الرياح</label>
+</div>
+<div id="map" role="application" aria-label="خريطة طبقات الطقس"></div>
+<div class="time"><label for="hour">الوقت</label><input type="range" id="hour" min="0" max="47" value="0" disabled><output id="hourOut">—</output><button type="button" id="play" disabled>تشغيل</button></div>
+<div class="scale" id="scale"></div>
+<div class="status" id="status" role="status">جارٍ التحضير…</div>
+</section>
+<details class="about"><summary>كيف تُقرأ هذه الخريطة وحدودها</summary>
+<p class="note">كل دائرة نقطة شبكة كل 1.5° (نحو 165 كم) داخل حدود المملكة، وقيمتها من نموذج التنبؤ الافتراضي في Open-Meteo عند تلك النقطة. الخريطة تُظهر النمط العام للطقس على مستوى المملكة؛ لا تُظهر خلايا الرعد المحلية ولا تفاصيل الجبال، وليست رادار أمطار.</p>
+<p class="note">للتفاصيل في موقع محدد استخدم صفحة «مقارنة النماذج». الأسهم تشير إلى الجهة التي تتجه إليها الرياح. نقطة لم يُرجع لها المصدر قيمة لا تُرسم.</p>
+<p class="note">الاستخدام: Open-Meteo مجاني للاستخدام غير التجاري مع نسبة المصدر (CC BY 4.0). الخريطة الأساسية © OpenStreetMap.</p>
+</details>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="../src/platform/http/client.js"></script>
+<script src="../src/platform/time/saudi-time.js"></script>
+<script src="../src/platform/data/source-state.js"></script>
+<script src="../src/platform/geo/cities.js"></script>
+<script src="../src/platform/geo/map-frame.js"></script>
+<script src="../src/services/weather/field-grid.js"></script>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id)}
+function status(t,e){$("status").textContent=t;$("status").classList.toggle("error",!!e)}
+function setState(s,l){$("dataState").setAttribute("data-state",s);$("dataState").textContent=l}
+var DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+var map=L.map("map").setView([24,45],5),layer=L.layerGroup().addTo(map),arrowLayer=L.layerGroup().addTo(map),cells=[],times=[],cur="precipitation",timer=null;
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:10,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+if(typeof SaudiMapFrame!=="undefined")SaudiMapFrame.frame(map,L,{url:"../data/geo/saudi_boundary.geojson"});
+var LABEL={precipitation:"المطر",wind_speed_10m:"سرعة الرياح",cloud_cover:"الغطاء السحابي",temperature_2m:"الحرارة"};
+function renderScale(){var s=FieldGrid.SCALES[cur];$("scale").innerHTML="<b>"+LABEL[cur]+" ("+s.unit+"):</b>"+s.stops.map(function(v,i){return '<span><i style="background:'+s.colors[i]+'"></i>'+(i===0&&cur==="precipitation"?"≥ ":"")+v+(i===s.stops.length-1?"+":"")+'</span>'}).join("")+(cur==="precipitation"?"<span>(الدوائر الغائبة: لا مطر يُذكر)</span>":"")}
+function when(t){if(!t)return "—";var w=SaudiTime.saudiWeekday(t.slice(0,10));return (w===null?"":DAYS[w]+" ")+t.slice(11,16)}
+function draw(){
+ var h=Number($("hour").value);layer.clearLayers();arrowLayer.clearLayers();$("hourOut").textContent=when(times[h]);
+ var shown=0;
+ cells.forEach(function(c){
+  if(!c.available)return;var v=c.series[cur][h],col=FieldGrid.color(cur,v);
+  if(col){shown++;L.circleMarker([c.lat,c.lon],{radius:13,stroke:false,fillColor:col,fillOpacity:.78}).bindTooltip(LABEL[cur]+": "+(Math.round(v*10)/10)+" "+FieldGrid.SCALES[cur].unit,{direction:"top"}).addTo(layer)}
+  var ws=c.series.wind_speed_10m[h],wd=c.series.wind_direction_10m[h];
+  if($("arrows").checked&&ws!==null&&wd!==null&&ws>=5)L.marker([c.lat,c.lon],{interactive:false,icon:L.divIcon({className:"",html:'<div class="arrow" style="transform:rotate('+((wd+180)%360)+'deg)">↑</div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(arrowLayer);
+ });
+ if(cur==="precipitation"&&!shown)status("لا مطر يُذكر في أي نقطة شبكة عند هذه الساعة ("+cells.filter(function(c){return c.available}).length+" نقطة).");
+ else status(LABEL[cur]+" عند "+when(times[h])+" — "+cells.filter(function(c){return c.available}).length+" نقطة شبكة من "+cells.length+".");
+}
+Array.prototype.forEach.call($("layerTabs").querySelectorAll("button"),function(b){b.addEventListener("click",function(){cur=b.getAttribute("data-l");Array.prototype.forEach.call($("layerTabs").querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",String(x===b))});renderScale();if(cells.length)draw()})});
+$("arrows").addEventListener("change",function(){if(cells.length)draw()});
+$("hour").addEventListener("input",draw);
+$("play").addEventListener("click",function(){if(timer){clearInterval(timer);timer=null;$("play").textContent="تشغيل";return}$("play").textContent="إيقاف";timer=setInterval(function(){var el=$("hour");el.value=(Number(el.value)+1)%(Number(el.max)+1);draw()},700)});
+function nowIndex(){var d=new Date(),k=SaudiTime.saudiDate(d)+"T"+SaudiTime.saudiClock(d).slice(0,2);var i=times.findIndex(function(t){return t.slice(0,13)===k});return i<0?0:i}
+async function load(){
+ renderScale();status("جارٍ تحميل حدود المملكة…");
+ var geom=null;try{var gj=await HttpClient.request("../data/geo/saudi_boundary.geojson",{timeoutMs:15000});geom=gj.features?gj.features[0].geometry:gj.geometry}catch(e){status("تعذّر تحميل حدود المملكة؛ لا يمكن بناء الشبكة.",true);return}
+ var pts=FieldGrid.grid(1.5,geom),parts=FieldGrid.batches(pts);
+ status("جارٍ جلب "+pts.length+" نقطة شبكة على "+parts.length+" طلبات…");setState("not_loaded","جارٍ الجلب");
+ var results=await Promise.allSettled(parts.map(function(b){return HttpClient.request(FieldGrid.buildUrl(b,2),{timeoutMs:25000}).then(function(p){return FieldGrid.normalizeBatch(p,b)})}));
+ var failed=0;cells=[];results.forEach(function(r,i){if(r.status==="fulfilled")cells=cells.concat(r.value);else{failed++;cells=cells.concat(parts[i].map(function(p){return {lat:p.lat,lon:p.lon,available:false,series:{},times:[]}}))}});
+ var ok=cells.filter(function(c){return c.available});
+ if(!ok.length){setState("unavailable","غير متاحة");status("تعذّر جلب بيانات الشبكة"+(results[0].status==="rejected"?": "+HttpClient.describeError(results[0].reason):"")+". لم تُرسم أي قيم بديلة.",true);return}
+ times=ok[0].times;$("hour").max=String(times.length-1);$("hour").value=String(nowIndex());$("hour").disabled=false;$("play").disabled=false;
+ var st=SourceState.onSuccess({issues:failed});setState(st.state,st.label);
+ draw();
+ if(failed)status("تعذّر "+failed+" من "+parts.length+" طلبات؛ النقاط الناقصة غير مرسومة. "+$("status").textContent,true);
+}
+load();
+})();
+</script>
+</body>
+</html>
