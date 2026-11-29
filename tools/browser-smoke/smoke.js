@@ -29,6 +29,17 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
     }
     if (url.hostname === "unpkg.com") { const f = path.join(leafletDir, url.pathname.includes("/images/") ? "images/"+path.basename(url.pathname) : path.basename(url.pathname)); if (!fs.existsSync(f)) return route.abort(); return route.fulfill({ status: 200, contentType: f.endsWith(".css") ? "text/css" : "application/javascript", body: fs.readFileSync(f) }); }
     if (url.hostname === "api.open-meteo.com" && url.pathname === "/v1/elevation") { const k = (url.searchParams.get("latitude") || "").split(",").length; return route.fulfill({ json: { elevation: k === 1 ? [2210] : Array.from({ length: k }, (_, i) => 2210 + (4 - Math.floor(i / 5)) * 9) } }); }
+    if (url.hostname === "api.open-meteo.com" && url.pathname === "/v1/forecast" && (url.searchParams.get("daily") || "").includes("sunrise")) {
+      // "Today" interface mock (app/): current + 7 days + hourly in Saudi local time.
+      const pad = n => String(n).padStart(2, "0"), sa = new Date(Date.now() + 3 * 3600e3), d0 = sa.toISOString().slice(0, 10), hr = sa.getUTCHours();
+      const days = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(d0) + i * 864e5).toISOString().slice(0, 10)), time = [];
+      days.forEach(d => { for (let h = 0; h < 24; h++) time.push(d + "T" + pad(h) + ":00"); });
+      return route.fulfill({ json: {
+        current: { time: d0 + "T" + pad(hr) + ":00", temperature_2m: 15.1, apparent_temperature: 14.1, relative_humidity_2m: 67, is_day: hr >= 6 && hr < 18 ? 1 : 0, precipitation: 0, weather_code: 0, cloud_cover: 20, pressure_msl: 1019, wind_speed_10m: 4, wind_direction_10m: 200, wind_gusts_10m: 11, dew_point_2m: 9, uv_index: 0 },
+        hourly: { time, temperature_2m: time.map((_, i) => 14 + 6 * Math.sin(i / 24 * 2 * Math.PI)), precipitation_probability: time.map((_, i) => (i % 30 === 5 ? 40 : 0)), precipitation: time.map(() => 0), weather_code: time.map((_, i) => (i % 30 === 5 ? 61 : 1)), pressure_msl: time.map((_, i) => 1018 + (i % 5) * 0.2), is_day: time.map((_, i) => (i % 24 >= 6 && i % 24 < 18 ? 1 : 0)) },
+        daily: { time: days, weather_code: days.map((_, i) => (i === 5 ? 3 : 0)), temperature_2m_max: days.map(() => 21), temperature_2m_min: days.map((_, i) => 13 + (i ? 1 : 0)), precipitation_sum: days.map((_, i) => (i === 0 ? 0.2 : 0)), precipitation_probability_max: days.map(() => 10), wind_speed_10m_max: days.map(() => 13), wind_direction_10m_dominant: days.map(() => 200), sunrise: days.map(d => d + "T06:25"), sunset: days.map(d => d + "T17:33"), uv_index_max: days.map(() => 7) }
+      } });
+    }
     if (url.hostname === "air-quality-api.open-meteo.com") {
       const n = 72, t0 = Date.now() - 2 * 3600e3, h = { time: [] };
       for (let i = 0; i < n; i++) h.time.push(new Date(t0 + 3 * 3600e3 + i * 3600e3).toISOString().slice(0, 13) + ":00");
@@ -117,6 +128,8 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
       const rain = await p.$$eval(".leaflet-interactive", e => e.length); const st1 = await p.textContent("#status");
       await p.click('[data-l="temperature_2m"]'); const temp = await p.$$eval(".leaflet-interactive", e => e.length);
       return "rain circles=" + rain + " | " + st1 + " | temp circles=" + temp + " | arrows=" + (await p.$$eval(".arrow", e => e.length)) + " | state=" + (await p.getAttribute("#dataState", "data-state")); }],
+    ["app", "http://local.test/app/index.html", async p => { await p.waitForFunction(() => !document.getElementById("tiles").hidden, null, { timeout: 15000 });
+      return (await p.textContent("#temp")) + " | " + (await p.textContent("#cond")) + " | days=" + (await p.$$eval(".day-row", e => e.length)) + " hours=" + (await p.$$eval(".hour", e => e.length)) + " | aqi=" + (await p.textContent("#aV")) + " | " + (await p.textContent("#status")); }],
     ["admin", "http://local.test/admin/index.html", async p => { await p.waitForTimeout(1200); return (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").slice(0, 300); }]
   ]) {
     const page = await ctx.newPage(); const errors = [];

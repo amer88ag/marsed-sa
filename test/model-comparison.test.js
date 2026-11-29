@@ -108,3 +108,15 @@ test("calendar totals flag incomplete days and months", () => {
   rows[3].mm = null;
   assert.equal(RA.calendarTotals(rows, "day")[0].complete, false);
 });
+
+test("fromNow drops past hours so an earlier shower is not reported as upcoming", () => {
+  const d = MC.normalize(payload(6, { a: { precipitation: [2, 2, 0, 0, 0, 0] }, b: { precipitation: [0, 0, 0, 1, 0, 0] } }), ["a", "b"]);
+  const f = MC.fromNow(d, "2026-11-27T02:40");
+  assert.equal(f.dropped_hours, 2);
+  assert.equal(f.times[0], "2026-11-27T02:00");
+  const r = MC.compareRain(f);
+  assert.equal(r.events.find(e => e.id === "a").start, null);
+  assert.equal(r.events.find(e => e.id === "b").start, "2026-11-27T03:00");
+  assert.equal(r.verdict, "split");
+  assert.equal(MC.fromNow(d, "2026-11-28T00:00").times.length, 0);
+});

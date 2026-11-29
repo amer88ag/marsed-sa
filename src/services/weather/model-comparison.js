@@ -171,5 +171,21 @@
     return { rows: rows, min_samples: minSamples, ranked: enough ? rows.slice().sort(function (x, y) { return x.mae - y.mae; }) : null };
   }
 
-  return { MODELS, VARIABLES, RAIN_HOUR_MM, TOLERANCE, buildUrl, normalize, stats, hourlyStats, rainAgreement, rainEvent, compareRain, agreementLevel, summarize, verify };
+  // Drop hours before `nowLocal` ("YYYY-MM-DDTHH:MM"): Open-Meteo returns the
+  // day from 00:00, and past hours must not count as an upcoming rain event.
+  function fromNow(data, nowLocal) {
+    const key = String(nowLocal).slice(0, 13);
+    let i = data.times.findIndex(function (t) { return String(t).slice(0, 13) >= key; });
+    if (i < 0) i = data.times.length;
+    return {
+      times: data.times.slice(i), units: data.units, dropped_hours: i,
+      models: data.models.map(function (m) {
+        const series = {}; let any = false;
+        Object.keys(m.series).forEach(function (k) { series[k] = m.series[k].slice(i); if (series[k].some(isNum)) any = true; });
+        return Object.assign({}, m, { series: series, available: any });
+      })
+    };
+  }
+
+  return { fromNow, MODELS, VARIABLES, RAIN_HOUR_MM, TOLERANCE, buildUrl, normalize, stats, hourlyStats, rainAgreement, rainEvent, compareRain, agreementLevel, summarize, verify };
 });
