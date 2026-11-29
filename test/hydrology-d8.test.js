@@ -86,3 +86,22 @@ test("zero and positive epsilon settings are explicit and validated", () => {
   assert.equal(H.conditionDepressions(dem, { epsilon_m: 0 }).epsilon_m, 0);
   assert.throws(() => H.conditionDepressions(dem, { epsilon_m: -1 }), RangeError);
 });
+
+test("D8 rejects explicitly invalid cell dimensions instead of silently assuming 90 m", () => {
+  const dem = Array.from({ length: 3 }, () => [3, 2, 1]);
+  assert.throws(() => H.routeD8(dem, 0, 90), RangeError);
+  assert.throws(() => H.routeD8(dem, 90, NaN), RangeError);
+  assert.throws(() => H.routeD8(dem, -10, 90), RangeError);
+});
+
+test("flow accumulation rejects a DEM whose dimensions differ from routing", () => {
+  const dem = Array.from({ length: 3 }, () => [3, 2, 1]);
+  const routing = H.routeD8(dem, 90, 90);
+  assert.throws(() => H.accumulateFlow(routing, [[3, 2, 1]]), TypeError);
+});
+
+test("watershed delineation rejects a malformed accumulation result", () => {
+  const dem = Array.from({ length: 3 }, () => [3, 2, 1]);
+  const routing = H.routeD8(dem, 90, 90);
+  assert.throws(() => H.delineateWatershed(routing, { upstream: [] }, 1, 1), TypeError);
+});
