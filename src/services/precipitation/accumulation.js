@@ -1,8 +1,8 @@
 // Rain accumulation windows and intensity classes over an hourly series.
 // Input rows: { time:"YYYY-MM-DDTHH:MM" (Saudi local), mm:number|null }.
-// Windows are computed only when every hour in the window has a value;
-// otherwise the window reports complete:false with the hours covered, so a
-// partial sum is never shown as a full accumulation.
+// Windows are computed only when every consecutive hour in the window has a value;
+// otherwise the window reports complete:false. Missing, duplicate, or out-of-order
+// timestamps must never be counted as a complete accumulation.
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -24,20 +24,45 @@
 
   function isNum(v) { return typeof v === "number" && Number.isFinite(v); }
 
+  // Parse the local wall-clock hour as a timezone-independent ordinal.
+  // The source contract is Saudi local time; using UTC arithmetic here avoids
+  // depending on the machine timezone while preserving one-hour differences.
+  function hourStamp(value) {
+    const s = String(value == null ? "" : value).slice(0, 16);
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(s);
+    if (!m || Number(m[5]) !== 0) return null;
+    const parts = m.slice(1).map(Number);
+    const stamp = Date.UTC(parts[0], parts[1] - 1, parts[2], parts[3]);
+    const d = new Date(stamp);
+    if (d.getUTCFullYear() !== parts[0] || d.getUTCMonth() !== parts[1] - 1 ||
+        d.getUTCDate() !== parts[2] || d.getUTCHours() !== parts[3]) return null;
+    return stamp;
+  }
+
   function intensity(mmPerHour) {
     if (!isNum(mmPerHour) || mmPerHour < 0) return null;
     return INTENSITY.find(function (c) { return mmPerHour < c.max; });
   }
 
-  // Sum of `hours` rows starting at index `start` going forward (dir=1) or
-  // ending at index `start` going backward (dir=-1).
+  // Sum only a strictly consecutive hourly run. A gap, duplicate, or
+  // out-of-order timestamp ends coverage; later rows cannot fill that gap.
   function windowSum(rows, start, hours, dir) {
     let sum = 0, have = 0, peak = null;
+    const anchor = rows[start] && hourStamp(rows[start].time);
+    if (anchor === null || anchor === undefined) {
+      return { hours: hours, covered: 0, complete: false, mm: null, partial_mm: 0, peak_mm_h: null };
+    }
     for (let k = 0; k < hours; k++) {
       const i = dir > 0 ? start + k : start - k;
       if (i < 0 || i >= rows.length) break;
+      const expected = anchor + dir * k * 3600000;
+      if (hourStamp(rows[i].time) !== expected) break;
       const v = rows[i].mm;
-      if (isNum(v) && v >= 0) { sum += v; have++; if (peak === null || v > peak) peak = v; }
+      if (isNum(v) && v >= 0) {
+        sum += v;
+        have++;
+        if (peak === null || v > peak) peak = v;
+      }
     }
     return { hours: hours, covered: have, complete: have === hours, mm: have === hours ? sum : null, partial_mm: sum, peak_mm_h: peak };
   }
@@ -83,5 +108,5 @@
     });
   }
 
-  return { WINDOWS, INTENSITY, intensity, windowSum, indexAt, accumulate, calendarTotals };
+  return { WINDOWS, INTENSITY, intensity, hourStamp, windowSum, indexAt, accumulate, calendarTotals };
 });
