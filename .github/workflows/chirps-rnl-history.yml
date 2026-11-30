@@ -100,8 +100,11 @@ jobs:
           PY
       - name: Extract SAT and RNL for the exact same dates from CHC source
         timeout-minutes: 25
+        env:
+          START_DATE: ${{ inputs.start_date || '2024-01-01' }}
+          END_DATE: ${{ github.event_name == 'push' && '2024-01-31' || inputs.end_date || '2024-12-31' }}
         run: |
-          python scripts/chirps_extract.py --start "2024-01-01" --end "2024-01-31" --output /tmp/chirps_sat_rnl_same_period.json --max-days 31
+          python scripts/chirps_extract.py --start "$START_DATE" --end "$END_DATE" --output /tmp/chirps_sat_rnl_same_period.json --max-days 366
       - name: Validate paired SAT/RNL archive
         run: |
           python - <<'PY'
