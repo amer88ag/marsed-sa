@@ -4,7 +4,7 @@
 body.app-skin{
   --ink:#eef3fb;--muted:#a9b8d6;--line:rgba(255,255,255,.13);--bg:transparent;--navy:#d6e6ff;--blue:#7cc4ff;
   --obs-ink:#eef3fb;--obs-muted:#a9b8d6;--obs-line:rgba(255,255,255,.13);--obs-bg:transparent;--obs-card:rgba(255,255,255,.07);
-  color-scheme:dark;background:transparent!important;color:#eef3fb!important;padding-bottom:calc(92px + env(safe-area-inset-bottom))
+  color-scheme:dark;background:transparent!important;color:#eef3fb!important
 }
 html:has(body.app-skin){background:#0b1a3d}
 body.app-skin:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0b1a3d 0%,#16306b 55%,#1d3f86 100%)}

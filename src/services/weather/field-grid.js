@@ -87,5 +87,21 @@
     return c;
   }
 
-  return { VARS, KSA_BOX, BATCH, SCALES, pointInGeometry, grid, batches, buildUrl, normalizeBatch, color };
+  // Legend rows that match color() exactly: colour i covers [stops[i], stops[i+1]);
+  // the first colour also covers everything below stops[1], except rain, where
+  // values under the first stop are not drawn at all.
+  function legend(variable) {
+    const s = SCALES[variable];
+    if (!s) return [];
+    return s.colors.map(function (c, i) {
+      const lo = s.stops[i], hi = s.stops[i + 1];
+      let label;
+      if (hi === undefined) label = lo + "+";
+      else if (i === 0 && variable !== "precipitation") label = "أقل من " + hi;
+      else label = lo + "–" + hi;
+      return { color: c, label: label };
+    });
+  }
+
+  return { VARS, KSA_BOX, BATCH, SCALES, pointInGeometry, grid, batches, buildUrl, normalizeBatch, color, legend };
 });
