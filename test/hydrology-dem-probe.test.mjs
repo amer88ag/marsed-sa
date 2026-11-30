@@ -32,3 +32,21 @@ test("probes candidate keys with HEAD and returns verified status only", async (
   assert.equal(results[0].available, true);
   assert.equal(results[0].contentLength, "1234");
 });
+
+test("limits concurrent HEAD probes to protect the public data host", async () => {
+  let active = 0;
+  let maximum = 0;
+  const results = await probeTiles({
+    bbox: [40, 10, 45, 15],
+    fetchImpl: async () => {
+      active++;
+      maximum = Math.max(maximum, active);
+      await new Promise(resolve => setTimeout(resolve, 2));
+      active--;
+      return { ok: false, status: 404, headers: { get: () => null } };
+    }
+  });
+  assert.equal(results.length, 25);
+  assert.ok(maximum <= 8);
+  assert.ok(results.every(item => item.available === false));
+});
