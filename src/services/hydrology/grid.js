@@ -155,6 +155,11 @@
     const filled = dem.map(row => row.slice());
     const visited = dem.map(row => row.map(() => false));
     const heap = [];
+    const seed = (r, c) => {
+      if (dem[r][c] === null || visited[r][c]) return;
+      visited[r][c] = true;
+      heapPush(heap, [filled[r][c], r, c]);
+    };
     for (let r = 0; r < shape.rows; r++) for (let c = 0; c < shape.cols; c++) {
       if (dem[r][c] === null) continue;
       const edge = r === 0 || c === 0 || r === shape.rows - 1 || c === shape.cols - 1;
