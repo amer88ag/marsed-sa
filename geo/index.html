@@ -151,6 +151,10 @@ function updateSelectedDetails(){
  box.append(detail);
  const copy=document.createElement("button");copy.className="btn";copy.type="button";copy.textContent="نسخ الإحداثيات";copy.onclick=async()=>{const rings=f.type==="polygon"?[f.coordinates,...(f.holes||[])]:[f.coordinates];const value=rings.map((ring,index)=>(f.type==="polygon"?(index===0?"الحلقة الخارجية":"الثقب "+index)+"\n":"")+ring.map(p=>p.lat.toFixed(6)+", "+p.lon.toFixed(6)).join("\n")).join("\n\n");try{await navigator.clipboard.writeText(value);status("تم نسخ الإحداثيات.")}catch(e){status("تعذر النسخ من المتصفح؛ يمكنك تصدير KML.",true)}};box.append(copy);
  const exportOne=document.createElement("button");exportOne.className="btn";exportOne.type="button";exportOne.textContent="تصدير العنصر المحدد";exportOne.onclick=()=>download("marsed-selected-feature.kml",new Blob([Geo.toKml([f])],{type:"application/vnd.google-earth.kml+xml;charset=utf-8"}));box.append(exportOne);
+ const street=document.createElement("button");street.className="btn";street.type="button";street.textContent="عرض الموقع في Street View";street.onclick=()=>openUrl(Geo.streetViewUrl(f));box.append(street);
+ const nearby=document.createElement("select");nearby.setAttribute("aria-label","نوع الأماكن القريبة في Google Maps");
+ [["restaurants","مطاعم"],["hospitals","مستشفيات"],["pharmacies","صيدليات"],["gas stations","محطات وقود"],["supermarkets","متاجر غذائية"],["hotels","فنادق"],["parking","مواقف"]].forEach(([value,label])=>nearby.add(new Option(label,value)));
+ const nearbyButton=document.createElement("button");nearbyButton.className="btn";nearbyButton.type="button";nearbyButton.textContent="البحث عن أماكن قريبة";nearbyButton.onclick=()=>openUrl(Geo.nearbyUrl(f,nearby.value));box.append(nearby,nearbyButton);
 }
 function workspaceVertexCount(){return features.reduce((total,f)=>total+f.coordinates.length+(f.holes||[]).reduce((n,ring)=>n+ring.length,0),0)}
 function addFeature(type,coordinates,name){
