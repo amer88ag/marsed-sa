@@ -7,6 +7,8 @@ on:
       - ".github/workflows/chirps-rnl-history.yml"
       - "scripts/chirps_rnl_cog_extract.py"
       - "tests/test_chirps_rnl_cog_extract.py"
+      - "scripts/chirps_extract.py"
+      - "tests/test_chirps_extract.py"
   workflow_dispatch:
     inputs:
       start_date:
