@@ -50,3 +50,29 @@ test("limits concurrent HEAD probes to protect the public data host", async () =
   assert.ok(maximum <= 8);
   assert.ok(results.every(item => item.available === false));
 });
+
+test("falls back to a one-byte range request when HEAD is unsupported", async () => {
+  const calls = [];
+  const results = await probeTiles({
+    bbox: [42, 17, 43, 18],
+    fetchImpl: async (url, options) => {
+      calls.push({ url, options });
+      if (options.method === "HEAD") return { ok: false, status: 405, headers: { get: () => null } };
+      return { ok: true, status: 206, headers: { get: name => name === "content-range" ? "bytes 0-0/123456" : null } };
+    }
+  });
+  assert.deepEqual(calls.map(call => call.options.method), ["HEAD", "GET"]);
+  assert.equal(calls[1].options.headers.Range, "bytes=0-0");
+  assert.equal(results[0].available, true);
+  assert.equal(results[0].verificationMethod, "GET_RANGE");
+});
+
+test("does not mark a full GET fallback response as a verified tile", async () => {
+  const results = await probeTiles({
+    bbox: [42, 17, 43, 18],
+    fetchImpl: async (_url, options) => options.method === "HEAD"
+      ? { ok: false, status: 501, headers: { get: () => null } }
+      : { ok: true, status: 200, headers: { get: () => null } }
+  });
+  assert.equal(results[0].available, false);
+});
