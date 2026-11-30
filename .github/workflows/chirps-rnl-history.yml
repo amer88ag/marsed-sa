@@ -99,6 +99,7 @@ jobs:
       - name: Validate paired SAT/RNL archive
         run: |
           python - <<'PY'
+          import datetime as dt
           import json
           import math
           from pathlib import Path
