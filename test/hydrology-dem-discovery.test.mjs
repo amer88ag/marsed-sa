@@ -50,3 +50,10 @@ test("fails rather than returning silently truncated pagination", async () => {
     /pagination limit reached/
   );
 });
+
+test("rejects invalid page limits before network access", async () => {
+  await assert.rejects(
+    () => discover({ catalog: "https://catalog.test/", bbox: [42, 17, 43, 18], maxPages: 0, fetchImpl: async () => { throw new Error("should not fetch"); } }),
+    /maxPages must be an integer/
+  );
+});
