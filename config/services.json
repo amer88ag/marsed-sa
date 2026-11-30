@@ -11,8 +11,7 @@
       "status": "active",
       "ui_entry": "index.html#weather",
       "provider_ids": [
-        "open-meteo",
-        "ncm"
+        "open-meteo"
       ],
       "capabilities": [
         "current_conditions",
