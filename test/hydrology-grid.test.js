@@ -137,3 +137,26 @@ test("Priority-Flood handles multiple valid components separated by NoData", () 
   assert.equal(result.dem[1][4], 2);
   assert.equal(result.valid_cells, 12);
 });
+
+test("D8 compares slopes using independent east-west and north-south cell dimensions", () => {
+  const dem = [
+    [10, 10, 10],
+    [10, 10, 9],
+    [10, 8, 10]
+  ];
+  const out = H.flowDirections(dem, { cellSizeX: 200, cellSizeY: 50 });
+  // South drops 2 m over 50 m (0.04); east drops 1 m over 200 m (0.005).
+  assert.equal(out.directions[1][1].direction, 4);
+  assert.deepEqual(out.directions[1][1].receiver, { row: 2, col: 1 });
+});
+
+test("D8 diagonal distance uses both cell dimensions", () => {
+  const dem = [
+    [10, 10, 10],
+    [10, 10, 10],
+    [10, 10, 8]
+  ];
+  const out = H.flowDirections(dem, { cellSizeX: 120, cellSizeY: 50 });
+  assert.equal(out.directions[1][1].direction, 2);
+  assert.ok(Math.abs(out.directions[1][1].slope - 2 / Math.hypot(120, 50)) < 1e-12);
+});
