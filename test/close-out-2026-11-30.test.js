@@ -100,4 +100,7 @@ test("no page links to NCM services or invites requesting NCM credentials", () =
     assert.doesNotMatch(html, /طلب اعتماد API ↗/, p);
     assert.match(html, /مستبعد من التكامل/, p);
   }
+  const sat = fs.readFileSync("satellite/index.html", "utf8");
+  assert.doesNotMatch(sat, /يتطلب اعتماد API/);
+  assert.doesNotMatch(sat, /<meta name="description"[^>]*المركز الوطني للأرصاد/);
 });
