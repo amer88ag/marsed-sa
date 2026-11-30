@@ -1,7 +1,7 @@
 // Grid hydrology primitives (research stage).
 // Input is a rectangular DEM in metres. Row 0 is north; column 0 is west.
-// D8 uses strict downhill routing only. Flat cells and sinks remain unresolved;
-// this module does NOT fill depressions or claim flood/flash-flood prediction.
+// D8 routing uses strict downhill neighbours; flat cells remain unresolved.
+// Priority-Flood conditioning is an explicit separate operation, not a flood forecast.
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -20,7 +20,6 @@
     { code: 64, dx: 0, dy: -1, name: "شمال" },
     { code: 128, dx: 1, dy: -1, name: "شمال شرقي" }
   ];
-  const byCode = new Map(DIRECTIONS.map(d => [d.code, d]));
 
   function validate(dem, options) {
     if (!Array.isArray(dem) || dem.length < 2 || !Array.isArray(dem[0]) || dem[0].length < 2) {
@@ -156,11 +155,6 @@
     const filled = dem.map(row => row.slice());
     const visited = dem.map(row => row.map(() => false));
     const heap = [];
-    const seed = (r, c) => {
-      if (dem[r][c] === null || visited[r][c]) return;
-      visited[r][c] = true;
-      heapPush(heap, [filled[r][c], r, c]);
-    };
     for (let r = 0; r < shape.rows; r++) for (let c = 0; c < shape.cols; c++) {
       if (dem[r][c] === null) continue;
       const edge = r === 0 || c === 0 || r === shape.rows - 1 || c === shape.cols - 1;
