@@ -41,6 +41,7 @@ def parse_args():
     parser.add_argument("--end", required=True, help="Last date YYYY-MM-DD")
     parser.add_argument("--output", default="data/chirps_daily.json")
     parser.add_argument("--max-days", type=int, default=14)
+    parser.add_argument("--append", action="store_true", help="Merge into an existing dataset without discarding prior dates")
     return parser.parse_args()
 
 
@@ -208,11 +209,55 @@ def build_dataset(days, downloader=download, extractor=extract_values):
     }
 
 
+def merge_datasets(existing: dict, incoming: dict) -> dict:
+    """Merge date slices without losing valid values or silently changing history.
+
+    New values may fill previously missing cells. A missing incoming value never
+    erases an existing value, and conflicting non-missing values are rejected
+    for explicit review rather than silently choosing one product revision.
+    """
+    for field in ("schema_version", "source", "units", "products", "cities", "spatial_sampling", "date_semantics"):
+        if existing.get(field) != incoming.get(field):
+            raise ValueError(f"Cannot append CHIRPS data: incompatible {field}")
+
+    merged = json.loads(json.dumps(existing))
+    for product in ("sat", "rnl"):
+        for city_id in merged["cities"]:
+            old_rows = {row["date"]: row["precipitation_mm"] for row in merged["series"][product][city_id]}
+            new_rows = {row["date"]: row["precipitation_mm"] for row in incoming["series"][product][city_id]}
+            for date, value in new_rows.items():
+                previous = old_rows.get(date)
+                if previous is not None and value is not None and previous != value:
+                    raise ValueError(f"Conflicting {product.upper()} value for {city_id} on {date}: {previous} vs {value}")
+                if previous is None and value is not None:
+                    old_rows[date] = value
+                elif date not in old_rows:
+                    old_rows[date] = value
+            merged["series"][product][city_id] = [
+                {"date": date, "precipitation_mm": old_rows[date]} for date in sorted(old_rows)
+            ]
+
+    dates = sorted({
+        row["date"]
+        for product in ("sat", "rnl")
+        for city_id in merged["cities"]
+        for row in merged["series"][product][city_id]
+    })
+    if not dates:
+        raise ValueError("Cannot append an empty CHIRPS dataset")
+    merged["date_range"] = {"start": dates[0], "end": dates[-1], "days": len(dates)}
+    merged["generated_at_utc"] = incoming["generated_at_utc"]
+    return merged
+
+
 def main():
     args = parse_args()
     days = date_range(args.start, args.end, args.max_days)
     payload = build_dataset(days)
     output = Path(args.output)
+    if args.append and output.exists():
+        existing = json.loads(output.read_text(encoding="utf-8"))
+        payload = merge_datasets(existing, payload)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Wrote {output} for {len(days)} dates and {len(CITIES)} city grid points")
