@@ -94,6 +94,30 @@ class ChirpsRnlCogExtractTests(unittest.TestCase):
         self.assertEqual(raster.sampled,[(500,500)]*13)
         self.assertEqual(payload["series"]["rnl"]["abha"][0]["precipitation_mm"],0.75)
 
+    def test_points_outside_raster_remain_null_without_sampling_wrong_pixels(self):
+        item={"properties":{"datetime":"2024-01-01T00:00:00Z"},"assets":{"data":{"href":"https://data.example/one.tif"}}}
+        class PartialRaster(FakeRaster):
+            bounds = type("Bounds", (), {"left": 46, "bottom": 24, "right": 47, "top": 25})()
+            def sample(self, coordinates, indexes=1, masked=True):
+                self.sampled = list(coordinates)
+                return iter([[1.5] for _ in coordinates])
+        raster=PartialRaster()
+        import sys
+        from types import ModuleType
+        from unittest.mock import patch
+        rasterio_package=ModuleType("rasterio")
+        rasterio_package.__path__=[]
+        warp_module=ModuleType("rasterio.warp")
+        def transform(src,dst,lons,lats):
+            return ([46.5]+[0]*(len(lons)-1),[24.5]+[0]*(len(lats)-1))
+        warp_module.transform=transform
+        with patch.dict(sys.modules,{"rasterio":rasterio_package,"rasterio.warp":warp_module}):
+            payload=MODULE.extract_dataset("2024-01-01","2024-01-01",searcher=lambda *_:[item],opener=lambda _:raster)
+        self.assertEqual(raster.sampled,[(46.5,24.5)])
+        self.assertEqual(payload["series"]["rnl"]["riyadh"][0]["precipitation_mm"],1.5)
+        for city_id in list(MODULE.CITIES)[1:]:
+            self.assertIsNone(payload["series"]["rnl"][city_id][0]["precipitation_mm"])
+
     def test_rejects_raster_missing_crs(self):
         item={"properties":{"datetime":"2024-01-01T00:00:00Z"},"assets":{"data":{"href":"https://data.example/one.tif"}}}
         class NoCrsRaster(FakeRaster):
