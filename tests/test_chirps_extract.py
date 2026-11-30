@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 import urllib.error
 
-from scripts.chirps_extract import CITIES, date_range, file_url, build_dataset, clean_precipitation, download
+from scripts.chirps_extract import CITIES, date_range, file_url, build_dataset, clean_precipitation, download, merge_datasets
 
 
 class ChirpsExtractTests(unittest.TestCase):
@@ -85,6 +85,41 @@ class ChirpsExtractTests(unittest.TestCase):
         self.assertEqual(transformed[0][0:2], ("EPSG:4326", "EPSG:3857"))
         self.assertEqual(result, {"inside": 1.25, "outside": None})
         dataset.sample.assert_called_once_with([(500, 500)], indexes=1, masked=True)
+
+
+    def test_merge_datasets_keeps_prior_dates_and_fills_missing_values(self):
+        def fake_download(url, path):
+            path.write_bytes(b"fake raster")
+        def values(value):
+            return lambda path: {key: value for key in CITIES}
+        first = build_dataset([dt.date(2026, 1, 1)], fake_download, values(1.0))
+        second = build_dataset([dt.date(2026, 1, 2)], fake_download, values(2.0))
+        merged = merge_datasets(first, second)
+        self.assertEqual(merged["date_range"], {"start": "2026-01-01", "end": "2026-01-02", "days": 2})
+        self.assertEqual(
+            [row["precipitation_mm"] for row in merged["series"]["sat"]["abha"]],
+            [1.0, 2.0],
+        )
+
+    def test_merge_datasets_does_not_erase_valid_values_with_missing_cells(self):
+        def fake_download(url, path):
+            path.write_bytes(b"fake raster")
+        complete = build_dataset([dt.date(2026, 1, 1)], fake_download,
+                                 lambda path: {key: 1.0 for key in CITIES})
+        missing = build_dataset([dt.date(2026, 1, 1)], fake_download,
+                                lambda path: {key: None if key == "abha" else 1.0 for key in CITIES})
+        merged = merge_datasets(complete, missing)
+        self.assertEqual(merged["series"]["sat"]["abha"][0]["precipitation_mm"], 1.0)
+
+    def test_merge_datasets_rejects_conflicting_non_missing_values(self):
+        def fake_download(url, path):
+            path.write_bytes(b"fake raster")
+        first = build_dataset([dt.date(2026, 1, 1)], fake_download,
+                              lambda path: {key: 1.0 for key in CITIES})
+        second = build_dataset([dt.date(2026, 1, 1)], fake_download,
+                               lambda path: {key: 2.0 for key in CITIES})
+        with self.assertRaisesRegex(ValueError, "Conflicting SAT value"):
+            merge_datasets(first, second)
 
     def test_build_dataset_records_values_and_provenance(self):
         days = [dt.date(2026, 1, 1)]
