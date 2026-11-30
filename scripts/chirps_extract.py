@@ -120,8 +120,16 @@ def clean_precipitation(value):
 
 
 def extract_values(tif_path: Path):
+    """Sample CHIRPS pixels only after validating the raster georeferencing.
+
+    City registry coordinates are WGS84 longitude/latitude. GeoTIFFs may use a
+    different CRS, so coordinates are transformed before sampling. A raster
+    without a CRS or with an invalid extent is rejected rather than sampled in
+    the wrong place (which could otherwise return plausible but false values).
+    """
     try:
         import rasterio
+        from rasterio.warp import transform as transform_coordinates
     except ImportError as exc:
         raise RuntimeError("Install rasterio before running the CHIRPS extractor") from exc
 
@@ -129,11 +137,29 @@ def extract_values(tif_path: Path):
     with rasterio.open(tif_path) as dataset:
         if dataset.count < 1:
             raise ValueError(f"No raster bands found in {tif_path}")
-        for key, city in CITIES.items():
-            sample = next(dataset.sample([(city["lon"], city["lat"])], masked=True))
+        if dataset.width < 1 or dataset.height < 1:
+            raise ValueError(f"Raster has an empty grid: {tif_path}")
+        if dataset.crs is None:
+            raise ValueError(f"Raster CRS is missing: {tif_path}")
+
+        bounds = dataset.bounds
+        if not all(math.isfinite(float(v)) for v in (bounds.left, bounds.bottom, bounds.right, bounds.top)):
+            raise ValueError(f"Raster bounds are not finite: {tif_path}")
+        if bounds.left >= bounds.right or bounds.bottom >= bounds.top:
+            raise ValueError(f"Raster bounds are invalid: {tif_path}")
+
+        city_ids = list(CITIES)
+        lons = [CITIES[key]["lon"] for key in city_ids]
+        lats = [CITIES[key]["lat"] for key in city_ids]
+        xs, ys = transform_coordinates("EPSG:4326", dataset.crs, lons, lats)
+
+        for key, x, y in zip(city_ids, xs, ys):
+            if not (bounds.left <= x <= bounds.right and bounds.bottom <= y <= bounds.top):
+                result[key] = None
+                continue
+            sample = next(dataset.sample([(x, y)], indexes=1, masked=True))
             result[key] = clean_precipitation(sample[0])
     return result
-
 
 def build_dataset(days, downloader=download, extractor=extract_values):
     series = {product: {key: [] for key in CITIES} for product in ("sat", "rnl")}
