@@ -65,6 +65,7 @@ function dataAssets(item, itemUrl) {
 }
 
 export async function discover({ catalog = DEFAULT_CATALOG, bbox, maxPages = MAX_PAGES, fetchImpl = fetch }) {
+  if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > 10000) throw new Error("maxPages must be an integer between 1 and 10000");
   if (!Array.isArray(bbox) || bbox.length !== 4 || !bbox.every(Number.isFinite)) throw new Error("bbox must contain four finite WGS84 values");
   const [west, south, east, north] = bbox;
   if (west < -180 || east > 180 || south < -90 || north > 90 || west >= east || south >= north) throw new Error("Invalid WGS84 bbox bounds");
@@ -120,7 +121,7 @@ export async function discover({ catalog = DEFAULT_CATALOG, bbox, maxPages = MAX
         }
       }
     }
-    if (visited.size >= MAX_CATALOGS) throw new Error("Catalog traversal safety limit reached; narrow the catalog or add a STAC API search link");
+    if (queue.length) throw new Error("Catalog traversal safety limit reached; results are incomplete. Narrow the catalog or use a STAC API search link");
   }
 
   return [...items.values()].sort((a, b) => a.id.localeCompare(b.id));
