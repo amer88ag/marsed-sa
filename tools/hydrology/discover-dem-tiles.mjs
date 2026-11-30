@@ -99,6 +99,7 @@ export async function discover({ catalog = DEFAULT_CATALOG, bbox, maxPages = MAX
       method = next && next.method ? String(next.method).toUpperCase() : "GET";
       body = next && next.body ? JSON.stringify(next.body) : null;
     }
+    if (nextUrl && page >= maxPages) throw new Error("STAC pagination limit reached; results are incomplete. Increase --max-pages.");
   } else {
     // Static STAC catalogs expose child catalogs and/or item links.
     const queue = [rootUrl];
