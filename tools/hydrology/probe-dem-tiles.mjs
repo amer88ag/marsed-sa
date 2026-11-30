@@ -46,8 +46,17 @@ export async function probeTiles({ bbox, fetchImpl = fetch }) {
     const batch = candidates.slice(offset, offset + PROBE_CONCURRENCY);
     const checked = await Promise.all(batch.map(async candidate => {
       try {
-        const response = await fetchImpl(candidate.url, { method: "HEAD" });
-        return { ...candidate, status: response.status, available: response.ok, contentLength: response.headers?.get?.("content-length") ?? null, contentType: response.headers?.get?.("content-type") ?? null };
+        let response = await fetchImpl(candidate.url, { method: "HEAD" });
+        let verificationMethod = "HEAD";
+        // Some object gateways reject HEAD while supporting byte-range GET.
+        // Only request one byte; never fetch the full raster.
+        if (response.status === 405 || response.status === 501) {
+          response = await fetchImpl(candidate.url, { method: "GET", headers: { Range: "bytes=0-0" } });
+          verificationMethod = "GET_RANGE";
+        }
+        const rangeVerified = response.status === 206;
+        const available = response.ok && (verificationMethod !== "GET_RANGE" || rangeVerified);
+        return { ...candidate, status: response.status, available, verificationMethod, contentLength: response.headers?.get?.("content-length") ?? null, contentType: response.headers?.get?.("content-type") ?? null };
       } catch (error) {
         return { ...candidate, status: null, available: false, error: error.message };
       }
