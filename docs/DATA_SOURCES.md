@@ -291,3 +291,31 @@
 - `nasa-eonet`: متتبع الأحداث الطبيعية EONET v3 من ناسا، بلا مفتاح، بيانات مفتوحة مع الإسناد. أحداث منتقاة (غبار، حرائق، عواصف، فيضانات، براكين)؛ غياب حدث لا يعني عدم وقوعه.
 - روابط خارجية فقط بلا جلب بيانات: LightningMaps (بيانات Blitzortung للاستخدام غير التجاري ولا تُعاد استضافتها)، Windy (شروطه تقصر التضمين على المواقع وتجعل الواجهة البرمجية للإنتاج مدفوعة)، Zoom Earth.
 - الحالة: مرحلة بحثية؛ اختُبرت بردود محاكاة.
+
+
+## CHIRPS v3 historical extraction and validation
+
+The repository keeps two distinct CHIRPS daily products:
+
+- **SAT**: daily final values disaggregated from pentad totals using NASA IMERG Late V07.
+- **RNL**: daily final values disaggregated from pentad totals using ECMWF ERA5.
+
+The Saudi city series are sampled at the nearest grid cell to each configured city coordinate. They are gridded estimates, not rain-gauge observations and not municipal-area averages. RNL daily labels are assigned during pentad disaggregation and must not be interpreted as a uniform station observation window.
+
+### Extraction paths
+
+- `scripts/chirps_extract.py` retrieves the daily CHC GeoTIFFs for SAT and RNL.
+- `scripts/chirps_rnl_cog_extract.py` independently retrieves the RNL COG assets through the WFP Source Cooperative STAC catalog.
+- Both paths validate raster georeferencing before sampling. City coordinates are transformed from EPSG:4326 into each raster's CRS. Coordinates outside raster bounds remain null.
+- The workflow `.github/workflows/chirps-rnl-history.yml` checks the requested date window, complete date alignment, city coverage, finite non-negative values, and equality of the two independent RNL extraction paths.
+- A successful workflow uploads review artifacts only. It does not publish data, commit an archive, or change the production dashboard.
+
+### Archive integrity
+
+Daily archives must have one row for every calendar day and every configured city. Duplicate dates, gaps, incompatible product/city schemas, invalid values, or conflicting valid values stop the merge. A new non-null value may fill a previously missing value; a null never erases a valid observation.
+
+### Operational limits and interpretation
+
+The workflow accepts at most 366 days per run. The paired SAT/RNL path downloads daily rasters sequentially, so annual extraction is slower and uses a longer bounded step timeout. Run historical periods in annual batches rather than attempting an unbounded all-history request.
+
+A successful extraction is not, by itself, a national rainfall validation. It verifies the selected grid-cell values and internal consistency between two RNL distribution paths for the selected 13 city points and date range. Do not describe these point samples as station observations, city-wide averages, or official warnings.
