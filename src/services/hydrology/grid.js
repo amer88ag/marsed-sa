@@ -153,5 +153,49 @@
     return { path, terminal_status: flow.directions[last.row][last.col].status };
   }
 
-  return { DIRECTIONS, validate, flowDirections, flowAccumulation, sinks, traceDownstream };
+  // Delineate all upstream cells that drain to a selected outlet cell.
+  function watershed(dem, outlet, options) {
+    const flow = flowDirections(dem, options);
+    if (!outlet || !Number.isInteger(outlet.row) || !Number.isInteger(outlet.col) ||
+        outlet.row < 0 || outlet.row >= flow.rows || outlet.col < 0 || outlet.col >= flow.cols) {
+      throw new RangeError("outlet cell is outside the DEM");
+    }
+    if (dem[outlet.row][outlet.col] === null) throw new TypeError("outlet cannot be a NoData cell");
+    const upstream = Array.from({ length: flow.rows }, () => Array.from({ length: flow.cols }, () => []));
+    for (let r = 0; r < flow.rows; r++) for (let c = 0; c < flow.cols; c++) {
+      const receiver = flow.directions[r][c].receiver;
+      if (receiver) upstream[receiver.row][receiver.col].push({ row: r, col: c });
+    }
+    const mask = dem.map(row => row.map(v => v === null ? null : false));
+    const queue = [{ row: outlet.row, col: outlet.col }];
+    mask[outlet.row][outlet.col] = true;
+    const cells = [];
+    for (let head = 0; head < queue.length; head++) {
+      const cell = queue[head];
+      cells.push(cell);
+      for (const source of upstream[cell.row][cell.col]) {
+        if (!mask[source.row][source.col]) {
+          mask[source.row][source.col] = true;
+          queue.push(source);
+        }
+      }
+    }
+    const area = cells.length * flow.cellSizeX * flow.cellSizeY;
+    return { mask, cells, cell_count: cells.length, area_m2: area, area_km2: area / 1000000 };
+  }
+
+  // A simple contributing-cell threshold. It is not a calibrated channel-initiation model.
+  function streamMask(dem, thresholdCells, options) {
+    if (!Number.isInteger(thresholdCells) || thresholdCells < 1) {
+      throw new RangeError("thresholdCells must be a positive integer");
+    }
+    const result = flowAccumulation(dem, options);
+    return {
+      threshold_cells: thresholdCells,
+      mask: result.accumulation.map(row => row.map(v => v === null ? null : v >= thresholdCells)),
+      accumulation: result.accumulation
+    };
+  }
+
+  return { DIRECTIONS, validate, flowDirections, flowAccumulation, sinks, traceDownstream, watershed, streamMask };
 });
