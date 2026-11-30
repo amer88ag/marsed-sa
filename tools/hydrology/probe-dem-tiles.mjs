@@ -10,6 +10,7 @@ import process from "node:process";
 
 const BASE = "https://copernicus-dem-90m.s3.eu-central-1.amazonaws.com/";
 const MAX_TILES = 400;
+const PROBE_CONCURRENCY = 8;
 
 function tileToken(value, positive, negative, width) {
   const abs = String(Math.abs(value)).padStart(width, "0");
@@ -40,14 +41,19 @@ export function tileKeysForBbox(bbox) {
 
 export async function probeTiles({ bbox, fetchImpl = fetch }) {
   const candidates = tileKeysForBbox(bbox);
-  const results = await Promise.all(candidates.map(async candidate => {
-    try {
-      const response = await fetchImpl(candidate.url, { method: "HEAD" });
-      return { ...candidate, status: response.status, available: response.ok, contentLength: response.headers?.get?.("content-length") ?? null, contentType: response.headers?.get?.("content-type") ?? null };
-    } catch (error) {
-      return { ...candidate, status: null, available: false, error: error.message };
-    }
-  }));
+  const results = [];
+  for (let offset = 0; offset < candidates.length; offset += PROBE_CONCURRENCY) {
+    const batch = candidates.slice(offset, offset + PROBE_CONCURRENCY);
+    const checked = await Promise.all(batch.map(async candidate => {
+      try {
+        const response = await fetchImpl(candidate.url, { method: "HEAD" });
+        return { ...candidate, status: response.status, available: response.ok, contentLength: response.headers?.get?.("content-length") ?? null, contentType: response.headers?.get?.("content-type") ?? null };
+      } catch (error) {
+        return { ...candidate, status: null, available: false, error: error.message };
+      }
+    }));
+    results.push(...checked);
+  }
   return results;
 }
 
