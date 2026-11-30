@@ -165,6 +165,10 @@ def _validated_rows(payload):
         city_date_sets = [set(indexed[product][city_id]) for city_id in CITIES]
         if city_date_sets and any(dates != city_date_sets[0] for dates in city_date_sets[1:]):
             raise ValueError(f"Inconsistent date coverage across cities for product {product}")
+        dates = sorted(city_date_sets[0]) if city_date_sets else []
+        for previous, current in zip(dates, dates[1:]):
+            if (dt.date.fromisoformat(current) - dt.date.fromisoformat(previous)).days != 1:
+                raise ValueError(f"Non-contiguous daily archive for product {product}: gap after {previous}")
     return indexed
 
 
@@ -200,7 +204,7 @@ def merge_datasets(existing, incoming):
             all_dates.update(combined)
     if not all_dates:
         raise ValueError("Refusing to create an empty CHIRPS archive")
-    merged["date_range"] = {"start": min(all_dates), "end": max(all_dates), "days": len(all_dates)}
+    merged["date_range"] = {"start": min(all_dates), "end": max(all_dates), "days": (dt.date.fromisoformat(max(all_dates)) - dt.date.fromisoformat(min(all_dates))).days + 1}
     return merged
 
 
