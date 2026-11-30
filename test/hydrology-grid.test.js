@@ -96,3 +96,44 @@ test("watershed rejects NoData and out-of-grid outlets", () => {
   assert.throws(() => H.watershed([[1, 2], [3, null]], { row: 1, col: 1 }), /NoData/);
   assert.throws(() => H.watershed([[1, 2], [3, 4]], { row: 4, col: 4 }), /outside/);
 });
+
+test("Priority-Flood fills an enclosed pit to its lowest spill elevation", () => {
+  const dem = [
+    [5, 5, 5, 5, 5],
+    [5, 4, 4, 4, 5],
+    [5, 4, 1, 4, 5],
+    [5, 4, 4, 4, 5],
+    [5, 5, 5, 5, 5]
+  ];
+  const result = H.fillDepressions(dem);
+  assert.equal(result.dem[2][2], 4);
+  assert.equal(result.filled_cells, 1);
+  assert.equal(result.max_fill_depth_m, 3);
+  assert.equal(dem[2][2], 1, "input DEM must not be mutated");
+});
+
+test("Priority-Flood preserves NoData and treats its edge as an outlet", () => {
+  const dem = [
+    [9, 9, 9, 9, 9],
+    [9, 2, 2, 2, 9],
+    [9, 2, 1, 2, null],
+    [9, 2, 2, 2, 9],
+    [9, 9, 9, 9, 9]
+  ];
+  const result = H.fillDepressions(dem);
+  assert.equal(result.dem[2][4], null);
+  assert.equal(result.dem[2][2], 1, "pit drains to adjacent NoData boundary");
+  assert.equal(result.valid_cells, 24);
+});
+
+test("Priority-Flood handles multiple valid components separated by NoData", () => {
+  const dem = [
+    [8, 8, null, 8, 8],
+    [8, 1, null, 8, 2],
+    [8, 8, null, 8, 8]
+  ];
+  const result = H.fillDepressions(dem);
+  assert.equal(result.dem[1][1], 1);
+  assert.equal(result.dem[1][4], 2);
+  assert.equal(result.valid_cells, 12);
+});
