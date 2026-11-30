@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#102b46">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1a3d">
 <meta name="description" content="مرصد السعودية للمناخ والمياه — متابعة الطقس والأمطار ومصادر البيانات المفتوحة في المملكة العربية السعودية.">
 <title>مرصد السعودية | المناخ والمياه</title>
 <link rel="preconnect" href="https://unpkg.com">
@@ -34,8 +34,9 @@ details.sources-wrap{margin:18px 0}details.sources-wrap>summary{font-size:16px}
 .toolbar{gap:10px}
 @media(max-width:760px){.grid .side{order:-1}}
 </style>
+<link rel="stylesheet" href="assets/css/app-skin.css">
 </head>
-<body>
+<body class="app-skin home">
 <header class="top"><div class="brand"><div><h1>مرصد السعودية للمناخ والمياه</h1><p>لوحة متابعة الطقس والأمطار والبيانات المناخية للمملكة</p></div><div class="status" id="connection">● جاهز للاتصال</div></div></header>
 <nav class="global-nav" aria-label="التنقل الرئيسي"><a href="index.html" aria-current="page">الرئيسية</a><a href="app/">الطقس الآن</a><a href="index.html#weather">الطقس والأمطار</a><a href="models/">مقارنة النماذج</a><a href="air/">جودة الهواء</a><a href="layers/">خريطة الطبقات</a><a href="seasons/">المواسم والزراعة</a><a href="satellite/">الأقمار الصناعية</a><a href="earth-memory/">ذاكرة الأرض</a><a href="flights/">رادار الطيران</a><a href="sat-radar/">رادار الأقمار</a><a href="elevation/">قياس الارتفاع</a><a href="geo/">المساحة الجغرافية</a><a href="admin/">المصادر والإدارة</a></nav>
 <main class="wrap">
@@ -140,6 +141,7 @@ details.sources-wrap{margin:18px 0}details.sources-wrap>summary{font-size:16px}
 </details>
 <div class="foot"><a href="admin/">مركز إدارة الخدمات والمصادر</a> · مرصد السعودية مشروع مستقل غير تابع للمركز الوطني للأرصاد أو NASA أو UCSB. لا تستخدم هذه اللوحة لاتخاذ قرارات السلامة أو الإخلاء أو الملاحة. في الحالات الطارئة اتبع تنبيهات الجهات الرسمية. © مرصد السعودية.</div>
 </main>
+<script src="assets/js/app-shell.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="src/platform/http/client.js"></script>
 <script src="src/platform/time/saudi-time.js"></script>
@@ -310,7 +312,7 @@ function radarPopup(key,item){
  var p=places[key];
  if(!item)return "<b>"+escapeHtml(p.name)+"</b><br>بيانات النموذج غير متاحة حالياً";
  return "<b>"+escapeHtml(p.name)+"</b><br>الحرارة: "+(item.current.temperature===null?"غير متاح":number(item.current.temperature,1)+"°م")+
-  "<br>الهطول خلال آخر "+(item.valid_interval_seconds?Math.round(item.valid_interval_seconds/60):15)+" دقيقة: "+(item.current.precipitation===null?"غير متاح":number(item.current.precipitation,1)+" ملم")+
+  "<br>"+(item.valid_interval_seconds?"الهطول خلال آخر "+Math.round(item.valid_interval_seconds/60)+" دقيقة":"الهطول خلال الفترة الحالية")+": "+(item.current.precipitation===null?"غير متاح":number(item.current.precipitation,1)+" ملم")+
   "<br>المتوقع اليوم: "+(item.today.precipitation===null?"غير متاح":number(item.today.precipitation,1)+" ملم")+
   "<br>احتمال المطر: "+(item.today.precipitation_probability_max===null?"غير متاح":Math.round(item.today.precipitation_probability_max)+"٪")+
   "<br><small>نموذج Open-Meteo · ليس رصداً أرضياً أو تنبيهاً رسمياً</small>";
@@ -481,7 +483,7 @@ function renderWeatherData(data){
  setText("loading","تم تحميل بيانات النموذج بنجاح.");
  setText("updated",dataTimeText(data,new Date()));
  setText("connection","● متصل");
- $("quality").innerHTML='تنبيه منهجي: القيم الحالية (فترة 15 دقيقة) والتوقعات مستمدة من نماذج الطقس لدى Open-Meteo، لا تمثل هذه القيم رصداً مباشراً أو تنبيهاً رسمياً من المركز الوطني للأرصاد. الارتفاع تقدير تضاريسي من Copernicus DEM GLO-90 بدقة 90م، وليس قياساً مساحياً. الضغط عند مستوى سطح البحر أنسب لمقارنة الطقس بين المواقع، بينما ضغط سطح الموقع يتأثر بالارتفاع.<br><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">Copernicus DEM GLO-90 elevation</a> · الإسناد وفق CC BY 4.0.';
+ $("quality").innerHTML='تنبيه منهجي: القيم الحالية (عن فترة يحددها رد المصدر) والتوقعات مستمدة من نماذج الطقس لدى Open-Meteo، لا تمثل هذه القيم رصداً مباشراً أو تنبيهاً رسمياً من المركز الوطني للأرصاد. الارتفاع تقدير تضاريسي من Copernicus DEM GLO-90 بدقة 90م، وليس قياساً مساحياً. الضغط عند مستوى سطح البحر أنسب لمقارنة الطقس بين المواقع، بينما ضغط سطح الموقع يتأثر بالارتفاع.<br><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">Copernicus DEM GLO-90 elevation</a> · الإسناد وفق CC BY 4.0.';
 }
 // Unified data state badge (fresh / cached / stale / partial / unavailable / source error / not loaded).
 function showDataState(result){var el=$("dataState");if(!el)return;el.textContent=SourceState.describe(result);el.setAttribute("data-state",result?result.state:"not_loaded")}
