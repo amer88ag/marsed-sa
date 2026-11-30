@@ -125,13 +125,95 @@ def extract_dataset(start,end,searcher=None,opener=None):
         "limitations":["RNL gridded estimate, not a rain-gauge observation","nearest grid cell, not a city-area average"]}
     }
 
+
+def _validated_rows(payload):
+    if payload.get("schema_version") != 1 or payload.get("units") != "mm/day":
+        raise ValueError("Unsupported CHIRPS archive schema or units")
+    if payload.get("cities") != CITIES:
+        raise ValueError("CHIRPS archive city definitions do not match")
+    series = payload.get("series")
+    if not isinstance(series, dict) or not series:
+        raise ValueError("CHIRPS archive has no product series")
+    indexed = {}
+    for product, city_rows in series.items():
+        if not isinstance(city_rows, dict) or set(city_rows) != set(CITIES):
+            raise ValueError(f"Invalid city coverage for product {product}")
+        indexed[product] = {}
+        for city_id, rows in city_rows.items():
+            if not isinstance(rows, list):
+                raise ValueError(f"Invalid rows for {product}/{city_id}")
+            by_date = {}
+            for row in rows:
+                if not isinstance(row, dict) or not isinstance(row.get("date"), str):
+                    raise ValueError(f"Invalid dated row for {product}/{city_id}")
+                try:
+                    date = dt.date.fromisoformat(row["date"])
+                except ValueError as exc:
+                    raise ValueError(f"Invalid date {row.get('date')}") from exc
+                if date.isoformat() != row["date"]:
+                    raise ValueError(f"Non-canonical date {row['date']}")
+                if row["date"] in by_date:
+                    raise ValueError(f"Duplicate date {row['date']} for {product}/{city_id}")
+                value = row.get("precipitation_mm")
+                if value is not None:
+                    number = float(value)
+                    if not math.isfinite(number) or number < 0:
+                        raise ValueError(f"Invalid precipitation value for {product}/{city_id}/{row['date']}")
+                    value = round(number, 2)
+                by_date[row["date"]] = {"date": row["date"], "precipitation_mm": value}
+            indexed[product][city_id] = by_date
+    return indexed
+
+
+def merge_datasets(existing, incoming):
+    """Merge daily products without overwriting valid values or hiding conflicts."""
+    old = _validated_rows(existing)
+    new = _validated_rows(incoming)
+    if set(old) != set(new):
+        raise ValueError("CHIRPS product sets differ; refusing to merge")
+    merged = {"schema_version": 1, "source": incoming.get("source"),
+        "source_url": incoming.get("source_url"), "distribution_url": incoming.get("distribution_url"),
+        "units": "mm/day", "products": incoming.get("products"),
+        "spatial_sampling": incoming.get("spatial_sampling"),
+        "date_semantics": incoming.get("date_semantics"),
+        "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "cities": CITIES, "series": {}, "provenance": incoming.get("provenance")}
+    all_dates = set()
+    for product in sorted(old):
+        merged["series"][product] = {}
+        for city_id in CITIES:
+            combined = dict(old[product][city_id])
+            for date, row in new[product][city_id].items():
+                if date in combined:
+                    old_value = combined[date]["precipitation_mm"]
+                    new_value = row["precipitation_mm"]
+                    if old_value is not None and new_value is not None and old_value != new_value:
+                        raise ValueError(f"Conflicting CHIRPS values for {product}/{city_id}/{date}")
+                    if old_value is None and new_value is not None:
+                        combined[date] = row
+                else:
+                    combined[date] = row
+            merged["series"][product][city_id] = [combined[d] for d in sorted(combined)]
+            all_dates.update(combined)
+    if not all_dates:
+        raise ValueError("Refusing to create an empty CHIRPS archive")
+    merged["date_range"] = {"start": min(all_dates), "end": max(all_dates), "days": len(all_dates)}
+    return merged
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start",required=True); parser.add_argument("--end",required=True)
     parser.add_argument("--output",default="data/chirps_rnl_history.json")
+    parser.add_argument("--append",action="store_true",help="safely merge into an existing archive")
     args=parser.parse_args(); payload=extract_dataset(args.start,args.end)
     output=Path(args.output); output.parent.mkdir(parents=True,exist_ok=True)
-    output.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
-    print(f"Wrote {output}: {payload['date_range']['days']} days, {len(CITIES)} Saudi city points")
+    if args.append and output.exists():
+        existing=json.loads(output.read_text(encoding="utf-8"))
+        payload=merge_datasets(existing,payload)
+    temporary=output.with_suffix(output.suffix+".tmp")
+    temporary.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
+    temporary.replace(output)
+    print(f"Wrote {output}: {payload['date_range']['days']} unique days, {len(CITIES)} Saudi city points")
 
 if __name__=="__main__": main()
