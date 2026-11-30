@@ -108,8 +108,6 @@ def extract_dataset(start,end,searcher=None,opener=None):
                     raise ValueError(f"Incomplete city samples for {key}")
                 for city_id, sample in zip(sample_ids, samples):
                     values[city_id] = clean_value(sample[0])
-            if len(samples)!=len(CITIES): raise ValueError(f"Incomplete city samples for {key}")
-            values={city_id:clean_value(sample[0]) for city_id,sample in zip(CITIES,samples)}
         for city_id in CITIES: records[city_id].append({"date":key,"precipitation_mm":values[city_id]})
     if not any(row["precipitation_mm"] is not None for rows in records.values() for row in rows):
         raise RuntimeError("No valid Saudi city pixels found; refusing to emit an empty archive")
