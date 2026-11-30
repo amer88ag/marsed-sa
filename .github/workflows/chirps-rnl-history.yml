@@ -117,7 +117,15 @@ jobs:
                   for row in rows:
                       value = row["precipitation_mm"]
                       assert value is None or (isinstance(value, (int, float)) and math.isfinite(value) and value >= 0)
+          rnl_cog = json.loads(Path("/tmp/chirps_rnl_history.json").read_text(encoding="utf-8"))
+          assert rnl_cog["date_range"] == payload["date_range"]
+          assert set(rnl_cog["series"]) == {"rnl"}
+          for city in payload["cities"]:
+              paired = [row["precipitation_mm"] for row in payload["series"]["rnl"][city]]
+              cog = [row["precipitation_mm"] for row in rnl_cog["series"]["rnl"][city]]
+              assert paired == cog, f"RNL mismatch between CHC daily GeoTIFF and WFP COG for {city}"
           print("Paired SAT/RNL archive validated: same 3 dates, all 13 city points.")
+          print("Independent RNL cross-check passed: CHC daily GeoTIFF equals WFP COG for every city/day.")
           PY
       - name: Upload paired archive for review (does not publish or commit)
         uses: actions/upload-artifact@v4
