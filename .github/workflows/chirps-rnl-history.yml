@@ -108,7 +108,7 @@ jobs:
           assert set(payload["series"]) == {"sat", "rnl"}
           assert len(payload["cities"]) == 13
           dates = [(dt.date(2024, 1, 1) + dt.timedelta(days=i)).isoformat() for i in range(31)]
-          assert payload["date_range"] == {"start": dates[0], "end": dates[-1], "days": 3}
+          assert payload["date_range"] == {"start": dates[0], "end": dates[-1], "days": 31}
           for product in ("sat", "rnl"):
               assert set(payload["series"][product]) == set(payload["cities"])
               for city, rows in payload["series"][product].items():
@@ -124,8 +124,8 @@ jobs:
               paired = [row["precipitation_mm"] for row in payload["series"]["rnl"][city]]
               cog = [row["precipitation_mm"] for row in rnl_cog["series"]["rnl"][city]]
               assert paired == cog, f"RNL mismatch between CHC daily GeoTIFF and WFP COG for {city}"
-          print("Paired SAT/RNL archive validated: same 3 dates, all 13 city points.")
-          print("Independent RNL cross-check passed: CHC daily GeoTIFF equals WFP COG for every city/day.")
+          print("Paired SAT/RNL archive validated: same 31 dates, all 13 city points.")
+          print("Independent RNL cross-check passed: CHC daily GeoTIFF equals WFP COG for every city/day across 31 dates.")
           PY
       - name: Upload paired archive for review (does not publish or commit)
         uses: actions/upload-artifact@v4
