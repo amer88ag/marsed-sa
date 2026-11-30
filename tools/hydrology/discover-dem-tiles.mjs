@@ -83,7 +83,8 @@ export async function discover({ catalog = DEFAULT_CATALOG, bbox, maxPages = MAX
       u.searchParams.set("limit", "100");
       nextUrl = u.href;
     }
-    let page = 0;\n    for (; nextUrl && page < maxPages; page++) {
+    let page = 0;
+    for (; nextUrl && page < maxPages; page++) {
       const response = await fetchImpl(nextUrl, {
         method, headers: { accept: "application/geo+json, application/json", ...(body ? { "content-type": "application/json" } : {}) },
         ...(body ? { body } : {})
