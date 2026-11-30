@@ -65,6 +65,9 @@ function dataAssets(item, itemUrl) {
 }
 
 export async function discover({ catalog = DEFAULT_CATALOG, bbox, maxPages = MAX_PAGES, fetchImpl = fetch }) {
+  if (!Array.isArray(bbox) || bbox.length !== 4 || !bbox.every(Number.isFinite)) throw new Error("bbox must contain four finite WGS84 values");
+  const [west, south, east, north] = bbox;
+  if (west < -180 || east > 180 || south < -90 || north > 90 || west >= east || south >= north) throw new Error("Invalid WGS84 bbox bounds");
   const rootUrl = new URL(catalog).href;
   const root = await getJson(rootUrl, fetchImpl);
   const searchLink = (root.links || []).find(link => link.rel === "search" && link.href);
