@@ -54,13 +54,31 @@ check("G3", "Local remote-tracking ref equals the baseline; HEAD builds on it", 
   return "local ref " + BASELINE_REF + " = " + remote.slice(0, 7) + " (as last fetched; GitHub not queried); HEAD " + git("rev-parse", "--short", "HEAD") + " descends from it";
 });
 
-check("G4", "Listed CI/deploy configuration files unchanged in the commits", () => {
-  // Diffs only these paths between baseline and HEAD. It does not prove that no
-  // deployment, Actions run or Vercel build happened, nor inspect Vercel settings.
-  const paths = [".github", "vercel.json", ".vercelignore", "package.json"];
-  const changed = git("diff", "--name-only", ORIGINAL_BASELINE, "HEAD", "--", ...paths);
-  must(changed === "", "changed: " + changed);
-  return paths.join(", ") + ": no differences between baseline and HEAD";
+// Approved CI/deploy configuration: exact path set + git blob hash of each file.
+// Approved state = main 379fe17 (2026-11-30), i.e. after the owner merged #40,
+// which changed .github/workflows/chirps-rnl-history.yml. Any edit, added or
+// removed file under these paths fails G4 until this list is updated in a
+// reviewed commit — the approval is explicit and visible in the diff.
+const G4_PATHS = [".github", "vercel.json", ".vercelignore", "package.json"];
+const G4_APPROVED = {
+  ".github/workflows/chirps-city-series.yml": "5dfa248611e96dfcfca55e42539940aadff3df3a",
+  ".github/workflows/chirps-live-source.yml": "23784d8f5b0367503a0ad3743229ede5660c8045",
+  ".github/workflows/chirps-rnl-history.yml": "3ee3f1d4d9bd41668b775bdef8f7e45fca11f534",
+  ".github/workflows/dashboard-quality.yml": "cc0b0a51ebad8c9241c33f96504ac2cd8ec0b09d"
+};
+check("G4", "CI/deploy configuration matches the approved list (paths + content hashes)", () => {
+  // Compares committed content at HEAD only. It does not prove that no deployment,
+  // Actions run or Vercel build happened, nor inspect Vercel project settings.
+  const listed = git("ls-tree", "-r", "HEAD", "--", ...G4_PATHS).split("\n").filter(Boolean)
+    .map(line => { const [meta, file] = line.split("\t"); return [file, meta.split(" ")[2]]; });
+  const actual = Object.fromEntries(listed), problems = [];
+  for (const [file, hash] of Object.entries(G4_APPROVED)) {
+    if (!(file in actual)) problems.push("removed: " + file);
+    else if (actual[file] !== hash) problems.push("changed: " + file);
+  }
+  for (const file of Object.keys(actual)) if (!(file in G4_APPROVED)) problems.push("added: " + file);
+  must(problems.length === 0, problems.join("; "));
+  return Object.keys(G4_APPROVED).length + " approved files, identical content; no added files under " + G4_PATHS.join(", ");
 });
 
 check("G5", "Historical CHIRPS data unchanged", () => {
