@@ -118,6 +118,51 @@ class ChirpsRnlCogExtractTests(unittest.TestCase):
         for city_id in list(MODULE.CITIES)[1:]:
             self.assertIsNone(payload["series"]["rnl"][city_id][0]["precipitation_mm"])
 
+    def _archive(self, dates, value):
+        return {
+            "schema_version": 1, "units": "mm/day", "cities": MODULE.CITIES,
+            "source": "CHIRPS v3 DAILY RNL FINAL", "products": {"rnl": "daily final"},
+            "series": {"rnl": {city_id: [
+                {"date": date, "precipitation_mm": value}
+                for date in dates
+            ] for city_id in MODULE.CITIES}}
+        }
+
+    def test_archive_merge_appends_dates_and_preserves_existing_values(self):
+        old=self._archive(["2024-01-01"],0.5)
+        new=self._archive(["2024-01-02"],0.0)
+        merged=MODULE.merge_datasets(old,new)
+        rows=merged["series"]["rnl"]["abha"]
+        self.assertEqual(rows,[
+            {"date":"2024-01-01","precipitation_mm":0.5},
+            {"date":"2024-01-02","precipitation_mm":0.0}
+        ])
+        self.assertEqual(merged["date_range"],{"start":"2024-01-01","end":"2024-01-02","days":2})
+
+    def test_archive_merge_fills_missing_but_never_overwrites_valid_value(self):
+        old=self._archive(["2024-01-01"],None)
+        new=self._archive(["2024-01-01"],0.75)
+        self.assertEqual(MODULE.merge_datasets(old,new)["series"]["rnl"]["abha"][0]["precipitation_mm"],0.75)
+        old=self._archive(["2024-01-01"],0.5)
+        new=self._archive(["2024-01-01"],None)
+        self.assertEqual(MODULE.merge_datasets(old,new)["series"]["rnl"]["abha"][0]["precipitation_mm"],0.5)
+
+    def test_archive_merge_rejects_conflicting_valid_values(self):
+        old=self._archive(["2024-01-01"],0.5)
+        new=self._archive(["2024-01-01"],0.75)
+        with self.assertRaisesRegex(ValueError,"Conflicting"):
+            MODULE.merge_datasets(old,new)
+
+    def test_archive_merge_rejects_duplicate_dates_and_incompatible_city_schema(self):
+        old=self._archive(["2024-01-01"],0.5)
+        duplicate=self._archive(["2024-01-01","2024-01-01"],0.5)
+        with self.assertRaisesRegex(ValueError,"Duplicate"):
+            MODULE.merge_datasets(old,duplicate)
+        wrong=self._archive(["2024-01-02"],0.5)
+        wrong["cities"]={"other":{"name":"مدينة","lat":0,"lon":0}}
+        with self.assertRaisesRegex(ValueError,"city definitions"):
+            MODULE.merge_datasets(old,wrong)
+
     def test_rejects_raster_missing_crs(self):
         item={"properties":{"datetime":"2024-01-01T00:00:00Z"},"assets":{"data":{"href":"https://data.example/one.tif"}}}
         class NoCrsRaster(FakeRaster):
