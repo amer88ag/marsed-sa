@@ -2,6 +2,11 @@
 // Pages live one directory below the site root, so links are "../<slug>/".
 (function () {
   "use strict";
+  // Site root resolved from this script's own URL (assets/js/ → ../../), so the
+  // dock works from section pages and from the root dashboard alike.
+  var ROOT = (function () {
+    try { return new URL("../../", document.currentScript.src).href; } catch (e) { return "../"; }
+  })();
   var ITEMS = [
     { slug: "app", label: "الطقس الآن", icon: "☀", ring: "#7cc4ff" },
     { slug: "layers", label: "الخريطة", icon: "🗺", ring: "#6fc3d3" },
@@ -14,7 +19,7 @@
     { slug: "earth-memory", label: "ذاكرة الأرض", icon: "🌍", ring: "#7cb8f0" },
     { slug: "flights", label: "الطيران", icon: "✈", ring: "#8a8cf0" },
     { slug: "sat-radar", label: "رادار الأقمار", icon: "◎", ring: "#d07cf0" },
-    { slug: "", label: "اللوحة", icon: "▦", ring: "#a9b8d6", href: "../index.html" }
+    { slug: "", label: "اللوحة", icon: "▦", ring: "#a9b8d6", href: "index.html" }
   ];
   function current() {
     var parts = location.pathname.split("/").filter(Boolean);
@@ -43,14 +48,14 @@
     nav.setAttribute("aria-label", "أقسام المرصد");
     ITEMS.forEach(function (it) {
       var a = document.createElement("a");
-      a.href = it.href || ("../" + it.slug + "/");
+      a.href = ROOT + (it.href || (it.slug + "/"));
       a.style.setProperty("--ring", it.ring);
       var s = document.createElement("span");
       s.setAttribute("aria-hidden", "true");
       s.textContent = it.icon;
       a.appendChild(s);
       a.appendChild(document.createTextNode(it.label));
-      if (it.slug && it.slug === here) a.setAttribute("aria-current", "page");
+      if (it.slug === here) a.setAttribute("aria-current", "page");
       nav.appendChild(a);
     });
     dock.appendChild(nav);
