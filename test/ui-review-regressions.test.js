@@ -183,3 +183,62 @@ test("current-rain window comes from the response's interval field", () => {
   assert.equal(TV.rainInfo(noI).now_window_min, null);
   assert.equal(TV.rainInfo(TV.shape({ ...base, current: { ...base.current, interval: 0 } }, "2026-11-30T01:05")).now_window_min, null);
 });
+
+// ---- Round 2 (2026-11-30 05:56 review) -------------------------------------
+test("pressure tendency works between 00:00 and 03:00 (yesterday's hours are requested)", () => {
+  assert.equal(new URL(TV.buildUrl({ lat: 18.2, lon: 42.5 })).searchParams.get("past_days"), "1");
+  const time = [], p = [];
+  for (const d of ["2026-11-29", "2026-11-30"]) for (let h = 0; h < 24; h++) { time.push(d + "T" + String(h).padStart(2, "0") + ":00"); p.push(1015 + (d === "2026-11-30" ? 2 : 0)); }
+  const payload = {
+    current: { time: "2026-11-30T01:00", pressure_msl: 1017 },
+    hourly: { time, pressure_msl: p },
+    daily: { time: ["2026-11-29", "2026-11-30", "2026-12-01"], temperature_2m_max: [19, 21, 22], temperature_2m_min: [12, 13, 14], sunrise: ["2026-11-29T06:24", "2026-11-30T06:25", "2026-12-01T06:26"], sunset: ["2026-11-29T17:33", "2026-11-30T17:33", "2026-12-01T17:33"] }
+  };
+  for (const now of ["2026-11-30T00:10", "2026-11-30T01:30", "2026-11-30T02:59"]) {
+    const v = TV.shape(payload, now);
+    assert.notEqual(v.pressure_trend, null, now);
+    assert.equal(v.pressure_trend.label, "يرتفع", now);
+  }
+  const v = TV.shape(payload, "2026-11-30T01:30");
+  assert.equal(v.days[0].date, "2026-11-30", "yesterday is not shown as today");
+  assert.equal(v.days.length, 2);
+  assert.deepEqual(v.week_range, { min: 13, max: 22 });
+  assert.equal(v.hours[0].time, "2026-11-30T01:00");
+  assert.equal(TV.sunState("2026-11-30T01:30", v.days).next.time, "2026-11-30T06:25");
+});
+test("feels-like is compared with the air temperature in words", () => {
+  assert.equal(TV.feelsInfo(15, 14.1).label, "قريب من الحرارة الفعلية");
+  assert.equal(TV.feelsInfo(15, 11.6).label, "أبرد من الحرارة الفعلية بـ3°");
+  assert.equal(TV.feelsInfo(38, 44).label, "أدفأ من الحرارة الفعلية بـ6°");
+  assert.equal(TV.feelsInfo(0, 0).label, "قريب من الحرارة الفعلية");
+  assert.equal(TV.feelsInfo(2, -3).value, -3);
+  assert.deepEqual(TV.feelsInfo(15, null), { value: null, diff: null, label: "غير متاح" });
+  assert.equal(TV.feelsInfo(null, 12).diff, null);
+});
+test("hour strip is chronological, marks 'now' and the day change", () => {
+  const hours = ["2026-11-30T22:00", "2026-11-30T23:00", "2026-12-01T00:00", "2026-12-01T01:00"].map(time => ({ time }));
+  const l = TV.hourLabels(hours, "2026-11-30T22:40");
+  assert.deepEqual(l.map(x => x.label), ["الآن", "23:00", "00:00", "01:00"]);
+  assert.deepEqual(l.map(x => x.day), [null, null, "غداً", null]);
+  for (let i = 1; i < hours.length; i++) assert.ok(hours[i].time > hours[i - 1].time);
+  const later = TV.hourLabels([{ time: "2026-12-02T00:00" }], "2026-11-30T23:10");
+  assert.equal(later[0].label, "00:00");
+  assert.equal(later[0].day, "الأربعاء");
+  assert.deepEqual(TV.hourLabels([], "x"), []);
+  // shape() keeps API order and starts at the current hour.
+  const time = Array.from({ length: 6 }, (_, i) => "2026-11-30T" + String(20 + i > 23 ? 20 + i - 24 : 20 + i).padStart(2, "0") + ":00").map((t, i) => (i >= 4 ? t.replace("2026-11-30", "2026-12-01") : t));
+  const v = TV.shape({ current: { time: "2026-11-30T21:00" }, hourly: { time, temperature_2m: [1, 2, 3, 4, 5, 6] }, daily: { time: ["2026-11-30", "2026-12-01"] } }, "2026-11-30T21:15");
+  assert.deepEqual(v.hours.map(h => h.time), time.slice(1));
+});
+test("app page: clear current card, ordered hours, corrected sources sentence", () => {
+  const html = fs.readFileSync("app/index.html", "utf8");
+  assert.match(html, /TodayView\.feelsInfo\(n\.temp,n\.feels\)/);
+  assert.match(html, /TodayView\.hourLabels\(v\.hours,nowLocal\)/);
+  assert.match(html, /صغرى اليوم <b id="rangeMin">/);
+  assert.match(html, /عظمى اليوم <b id="rangeMax">/);
+  assert.match(html, /قيمة النموذج للساعة /);
+  assert.doesNotMatch(html, /ضغط المحطة وجودة الهواء/);
+  assert.match(html, /الضغط المعروض معدَّل إلى مستوى سطح البحر \(MSL\) وليس ضغط المحطة\./);
+  const js = fs.readFileSync("assets/js/app-shell.js", "utf8");
+  assert.match(js, /scroll-padding-bottom/);
+});

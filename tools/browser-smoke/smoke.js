@@ -43,7 +43,7 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
     if (url.hostname === "api.open-meteo.com" && url.pathname === "/v1/forecast" && (url.searchParams.get("daily") || "").includes("sunrise")) {
       // "Today" interface mock (app/): current + 7 days + hourly in Saudi local time.
       const pad = n => String(n).padStart(2, "0"), sa = new Date(Date.now() + 3 * 3600e3), d0 = sa.toISOString().slice(0, 10), hr = sa.getUTCHours();
-      const days = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(d0) + i * 864e5).toISOString().slice(0, 10)), time = [];
+      const days = Array.from({ length: 8 }, (_, i) => new Date(Date.parse(d0) + (i - 1) * 864e5).toISOString().slice(0, 10)), time = []; // past_days=1: yesterday first
       days.forEach(d => { for (let h = 0; h < 24; h++) time.push(d + "T" + pad(h) + ":00"); });
       return route.fulfill({ json: {
         current: { time: d0 + "T" + pad(hr) + ":00", interval: 900, temperature_2m: 15.1, apparent_temperature: 14.1, relative_humidity_2m: 67, is_day: hr >= 6 && hr < 18 ? 1 : 0, precipitation: 0, weather_code: 0, cloud_cover: 20, pressure_msl: 1019, wind_speed_10m: 4, wind_direction_10m: 200, wind_gusts_10m: 11, dew_point_2m: 9, uv_index: 0 },

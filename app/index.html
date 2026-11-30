@@ -24,7 +24,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 .cond{font-size:18px;margin:0 0 4px}.feels{color:var(--sub);font-size:14px;margin-top:8px}
 .range{margin:18px 0 6px}.range .bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,#5aa9e6,#7fd1ae,#f0d46b)}
 .range .dot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid rgba(255,255,255,.5);transform:translate(50%,-50%)}
-.range .ends{display:flex;justify-content:space-between;color:var(--sub);font-size:12px;margin-top:6px;direction:ltr}
+.range .ends{display:flex;justify-content:space-between;color:var(--sub);font-size:12px;margin-top:6px;direction:ltr}.range .ends span{direction:rtl}.range .ends b{color:var(--txt)}
+.feels-note{color:var(--sub);font-size:12px;margin-top:2px}
+.hour{position:relative}.hour .dtag{position:absolute;top:-9px;inset-inline:6px;font-size:10px;background:#3d8fe0;color:#fff;border-radius:8px;padding:0 4px;white-space:nowrap}
+.hours{padding-top:10px}.hour .hl{display:block;font-weight:600}.hour svg{display:block;margin:2px auto}
+html{scroll-padding-bottom:calc(var(--dock-h,112px) + 18px)}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;text-align:center}.trio div+div{border-inline-start:1px solid var(--card-b)}
 .trio small{display:block;color:var(--sub);font-size:12px}.trio b{display:block;font-size:17px;margin-top:6px}
 .note{display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.7}.note .ico{flex:0 0 40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#5aa9e6,#7b6ee6)}
@@ -60,15 +64,15 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <section class="card hero skeleton" id="hero">
 <div class="place"><span aria-hidden="true">📍</span><label for="place" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden">الموقع</label><select id="place"></select></div>
 <p class="when" id="when">—</p>
-<div class="main"><div><p class="cond" id="cond">جارٍ التحميل…</p><div class="temp" id="temp">—<sup>°م</sup></div><div class="feels" id="feels">الإحساس الحراري —</div></div><div id="bigIcon" aria-hidden="true"></div></div>
-<div class="range"><div class="bar"><div class="dot" id="rangeDot" style="right:50%"></div></div><div class="ends"><span id="rangeMin">—</span><span id="rangeMax">—</span></div></div>
-<div class="trio"><div><small>الرطوبة</small><b id="hum">—</b></div><div><small>الرياح</small><b id="wind">—</b></div><div><small>احتمال المطر (12 ساعة)</small><b id="rainp">—</b></div></div>
+<div class="main"><div><p class="cond" id="cond">جارٍ التحميل…</p><div class="temp" id="temp">—<sup>°م</sup></div><div class="feels" id="feels">الإحساس الحراري —</div><div class="feels-note" id="feelsNote"></div></div><div id="bigIcon" aria-hidden="true"></div></div>
+<div class="range"><div class="bar"><div class="dot" id="rangeDot" style="right:50%"></div></div><div class="ends"><span>صغرى اليوم <b id="rangeMin">—</b></span><span>عظمى اليوم <b id="rangeMax">—</b></span></div></div>
+<div class="trio"><div><small>الرطوبة النسبية</small><b id="hum">—</b></div><div><small>الرياح</small><b id="wind">—</b></div><div><small>مطر خلال 12 س</small><b id="rainp">—</b></div></div>
 </section>
 <p class="state" id="status" role="status">جارٍ جلب البيانات…</p>
 
 <section class="card note" id="noteCard" hidden><div class="ico" aria-hidden="true">✦</div><div id="note"></div></section>
 
-<section class="card" id="hoursCard" hidden><div class="sec"><span>الساعات القادمة</span><span>°م · احتمال المطر · ملم</span></div><div class="hours" id="hours"></div></section>
+<section class="card" id="hoursCard" hidden><div class="sec"><span>الساعات القادمة · °م · احتمال المطر</span><span>الأقرب ← الأبعد</span></div><div class="hours" id="hours"></div></section>
 
 <section class="card" id="daysCard" hidden><div class="sec"><span>توقعات 7 أيام</span><span>مجموع المطر ملم · الحرارة °م · أقصى رياح كم/س</span></div><div id="days"></div></section>
 
@@ -85,7 +89,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <section class="card tile"><h3><span>☾</span>طور القمر</h3><div class="v" id="mV">—<small>٪</small></div><div class="s" id="mS" style="--c:#f3ead2">—</div><svg id="mG" width="96" height="96" viewBox="0 0 96 96"></svg></section>
 </div>
 
-<p class="foot">البيانات من نماذج التنبؤ عبر Open-Meteo (CC BY 4.0). الضغط معدَّل إلى مستوى سطح البحر (MSL) وليس ضغط المحطة وجودة الهواء من Copernicus CAMS — نواتج نماذج وليست رصد محطات. طور القمر محسوب فلكياً. <a href="../models/">قارن النماذج</a> · <a href="../admin/">المصادر</a></p>
+<p class="foot">المصادر: الطقس من نماذج التنبؤ عبر Open-Meteo (CC BY 4.0)، وجودة الهواء من Copernicus CAMS؛ وكلاهما نواتج نماذج وليست رصد محطات. الضغط المعروض معدَّل إلى مستوى سطح البحر (MSL) وليس ضغط المحطة. طور القمر محسوب فلكياً. <a href="../models/">قارن النماذج</a> · <a href="../admin/">المصادر</a></p>
 </div>
 
 <script src="../assets/js/app-shell.js"></script>
@@ -127,10 +131,10 @@ function hm(t){return t?t.slice(11,16):"—"}
 function render(v,aq,nowLocal){
  var n=v.now,today=v.days[0]||{},isDay=n.is_day===1;
  document.body.classList.toggle("day",isDay);$("hero").classList.remove("skeleton");
- $("when").textContent=v.time?(dayName(v.time.slice(0,10),1)+" "+hm(v.time)+" بتوقيت السعودية"):"—";
- $("cond").textContent=n.cond.text;$("temp").innerHTML=r(n.temp)+"<sup>°م</sup>";$("feels").textContent="الإحساس الحراري "+r(n.feels)+"°";
+ $("when").textContent=v.time?("قيمة النموذج للساعة "+hm(v.time)+" · "+dayName(v.time.slice(0,10),1)+" بتوقيت السعودية"):"—";
+ $("cond").textContent=n.cond.text;$("temp").innerHTML=r(n.temp)+"<sup>°م</sup>";var fe=TodayView.feelsInfo(n.temp,n.feels);$("feels").textContent="الإحساس الحراري "+r(fe.value)+(fe.value===null?"":"°");$("feelsNote").textContent=fe.label;
  $("bigIcon").innerHTML=icon(n.cond.icon,96);
- $("rangeMin").textContent=r(today.tmin)+"°";$("rangeMax").textContent=r(today.tmax)+"°";
+ $("rangeMin").textContent=today.tmin===null||today.tmin===undefined?"—":r(today.tmin)+"°";$("rangeMax").textContent=today.tmax===null||today.tmax===undefined?"—":r(today.tmax)+"°";
  if(n.temp!==null&&today.tmin!==null&&today.tmax!==null&&today.tmax>today.tmin){var f=Math.min(1,Math.max(0,(n.temp-today.tmin)/(today.tmax-today.tmin)));$("rangeDot").style.right=(100-f*100)+"%"}
  $("hum").textContent=n.humidity===null?"—":r(n.humidity)+"٪";
  $("wind").textContent=n.wind===null?"—":r(n.wind)+" كم/س";
@@ -142,7 +146,8 @@ function render(v,aq,nowLocal){
  $("rNextSub").textContent=(ri.next12_max_at?"أعلى احتمال قرابة "+hm(ri.next12_max_at):"أعلى احتمال ساعي")+" · المجموع "+mm(ri.next12_mm)+" ملم";
  $("rDay").textContent=mm(ri.today_mm);
  var adv=TodayView.advice(v);$("note").textContent=adv.text;$("noteCard").hidden=false;$("noteCard").setAttribute("data-level",adv.level);
- $("hours").innerHTML=v.hours.map(function(h,i){return '<div class="hour">'+(i===0?"الآن":hm(h.time))+icon(h.cond.icon,30)+'<b>'+r(h.temp)+'°</b><i>'+(h.prob===null?"—":r(h.prob)+"٪")+'</i><span class="mm">'+(h.precip!==null&&h.precip>=0.1?h.precip.toFixed(1)+" ملم":"")+'</span></div>'}).join("");$("hoursCard").hidden=!v.hours.length;
+ var hl=TodayView.hourLabels(v.hours,nowLocal);
+ $("hours").innerHTML=v.hours.map(function(h,i){return '<div class="hour" data-time="'+h.time+'">'+(hl[i].day?'<span class="dtag">'+hl[i].day+'</span>':"")+'<span class="hl">'+hl[i].label+'</span>'+icon(h.cond.icon,30)+'<b>'+r(h.temp)+'°</b><i>'+(h.prob===null?"—":r(h.prob)+"٪")+'</i><span class="mm">'+(h.precip!==null&&h.precip>=0.1?h.precip.toFixed(1)+" ملم":"")+'</span></div>'}).join("");$("hoursCard").hidden=!v.hours.length;
  var lo=v.week_range?v.week_range.min:0,hi=v.week_range?v.week_range.max:1,span=Math.max(1,hi-lo);
  $("days").innerHTML=v.days.map(function(d,i){var a=d.tmin===null?0:(d.tmin-lo)/span*100,b=d.tmax===null?0:(d.tmax-lo)/span*100;
   return '<div class="day-row"><div class="d"><b>'+dayName(d.date,i)+'</b><small>'+dateLabel(d.date)+'</small></div>'+icon(d.cond.icon,32)+'<div class="p">'+(d.precip_sum!==null&&d.precip_sum>=0.1?d.precip_sum.toFixed(1):"")+'</div><div style="display:grid;grid-template-columns:30px 1fr 30px;align-items:center;gap:6px"><span class="lo">'+r(d.tmin)+'°</span><div class="rb"><span style="right:'+a+'%;left:'+(100-b)+'%"></span></div><span class="hi">'+r(d.tmax)+'°</span></div><div></div><div class="w">'+(d.wind_max===null?"—":r(d.wind_max))+'</div></div>'}).join("");$("daysCard").hidden=false;

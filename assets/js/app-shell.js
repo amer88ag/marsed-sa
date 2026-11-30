@@ -34,6 +34,7 @@
       "@media(min-width:900px){.app-dock nav{justify-content:center}}" +
       // Reserve exactly the dock's height (incl. the iPhone home-indicator inset) below the content.
       "body{padding-bottom:calc(var(--dock-h,112px) + 18px)!important}" +
+      "html{scroll-padding-bottom:calc(var(--dock-h,112px) + 18px)}" +
       ".leaflet-bottom{bottom:0}";
     document.head.appendChild(style);
     var dock = document.createElement("div");

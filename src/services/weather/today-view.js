@@ -18,7 +18,10 @@
 
   function buildUrl(loc) {
     if (!loc || !isNum(loc.lat) || !isNum(loc.lon)) throw new TypeError("A location with finite lat/lon is required");
-    const q = new URLSearchParams({ latitude: String(loc.lat), longitude: String(loc.lon), current: CURRENT.join(","), daily: DAILY.join(","), hourly: HOURLY.join(","), forecast_days: "7", timezone: "Asia/Riyadh" });
+    const q = new URLSearchParams({ latitude: String(loc.lat), longitude: String(loc.lon), current: CURRENT.join(","), daily: DAILY.join(","), hourly: HOURLY.join(","), forecast_days: "7",
+      // Yesterday's hours are requested so the 3-hour pressure tendency also works
+      // between 00:00 and 03:00; shape() drops yesterday from the daily list.
+      past_days: "1", timezone: "Asia/Riyadh" });
     return "https://api.open-meteo.com/v1/forecast?" + q.toString();
   }
 
@@ -100,6 +103,7 @@
   function shape(payload, nowLocal) {
     if (!payload || !payload.current || !payload.daily || !Array.isArray(payload.daily.time)) throw new TypeError("Forecast response lacks current/daily blocks");
     const c = payload.current, d = payload.daily, h = payload.hourly || { time: [] };
+    const todayKey = String(nowLocal || c.time || "").slice(0, 10);
     const days = d.time.map(function (t, i) {
       return {
         date: t, cond: condition(d.weather_code && d.weather_code[i], 1),
@@ -108,7 +112,7 @@
         wind_max: num(d.wind_speed_10m_max && d.wind_speed_10m_max[i]), wind_dir: windFrom(num(d.wind_direction_10m_dominant && d.wind_direction_10m_dominant[i])),
         sunrise: d.sunrise ? d.sunrise[i] : null, sunset: d.sunset ? d.sunset[i] : null, uv_max: num(d.uv_index_max && d.uv_index_max[i])
       };
-    });
+    }).filter(function (x) { return !todayKey || String(x.date) >= todayKey; });
     const at = hourIndex(h.time, nowLocal || c.time);
     const hours = at < 0 ? [] : h.time.slice(at, at + 24).map(function (t, k) {
       const i = at + k;
@@ -221,5 +225,34 @@
     return { text: parts.join(" "), level: level };
   }
 
-  return { dewInfo, sunState, rainInfo, advice, CURRENT, DAILY, HOURLY, buildUrl, condition, windFrom, uvCategory, pressureTrend, moon, hourIndex, summary, shape };
+  // ---- Feels-like versus air temperature ----------------------------------
+  function feelsInfo(temp, feels) {
+    if (!isNum(feels)) return { value: null, diff: null, label: "غير متاح" };
+    if (!isNum(temp)) return { value: feels, diff: null, label: "" };
+    const diff = feels - temp, a = Math.round(Math.abs(diff));
+    let label;
+    if (Math.abs(diff) < 1) label = "قريب من الحرارة الفعلية";
+    else if (diff < 0) label = "أبرد من الحرارة الفعلية بـ" + a + "°";
+    else label = "أدفأ من الحرارة الفعلية بـ" + a + "°";
+    return { value: feels, diff: diff, label: label };
+  }
+
+  // ---- Hour strip labels: chronological, with a day marker at each new date --
+  const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  function hourLabels(hours, nowLocal) {
+    const today = String(nowLocal || "").slice(0, 10), nowHour = String(nowLocal || "").slice(0, 13);
+    let prevDate = today;
+    return (hours || []).map(function (h, i) {
+      const t = String(h.time), date = t.slice(0, 10);
+      let day = null;
+      if (date !== prevDate) {
+        const dd = Date.parse(date + "T00:00:00Z"), td = Date.parse(today + "T00:00:00Z");
+        day = Number.isFinite(dd) && Number.isFinite(td) && (dd - td) === 86400000 ? "غداً" : (Number.isFinite(dd) ? WEEKDAYS[new Date(dd).getUTCDay()] : date);
+      }
+      prevDate = date;
+      return { time: t, label: i === 0 && t.slice(0, 13) === nowHour ? "الآن" : t.slice(11, 16), day: day };
+    });
+  }
+
+  return { feelsInfo, hourLabels, dewInfo, sunState, rainInfo, advice, CURRENT, DAILY, HOURLY, buildUrl, condition, windFrom, uvCategory, pressureTrend, moon, hourIndex, summary, shape };
 });
