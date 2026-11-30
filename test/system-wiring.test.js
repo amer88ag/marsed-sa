@@ -67,7 +67,6 @@ const NON_DATA_HOSTS = {
   "open-meteo.com": "attribution / documentation link",
   "www.openstreetmap.org": "attribution link (copyright page)",
   "www.chc.ucsb.edu": "CHIRPS documentation link",
-  "api-doc.ncm.gov.sa": "NCM API documentation link (no integration)",
   "www.naturalearthdata.com": "Natural Earth attribution link",
   "gpm.nasa.gov": "IMERG documentation link (not integrated)",
   "github.com": "documentation links",

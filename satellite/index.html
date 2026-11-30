@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102b46">
-<meta name="description" content="مرصد الأقمار الصناعية للسعودية وشبه الجزيرة العربية — صور NASA GIBS ومصادر المركز الوطني للأرصاد.">
+<meta name="description" content="مرصد الأقمار الصناعية للسعودية وشبه الجزيرة العربية — صور NASA GIBS اليومية مع حدود تفسيرها.">
 <title>مرصد الأقمار الصناعية | مرصد السعودية</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
@@ -16,6 +16,7 @@
 .controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:13px}.controls label{display:grid;gap:5px;font-size:12px;color:var(--muted)}select,input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:white;color:var(--ink)}#satMap{height:min(68vh,650px);min-height:380px;background:#e8eff4}.status{padding:10px 14px;font-size:12px;color:var(--muted);line-height:1.7}.status.error{color:#b42318}.legend{padding:0 14px 13px;font-size:11px;color:var(--muted);line-height:1.8}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.item{padding:14px 16px}.item h3{font-size:14px;margin:0 0 7px}.item p{font-size:12px;color:var(--muted);line-height:1.8;margin:0 0 9px}.item a{color:var(--blue);font-size:12px;text-decoration:none}.tag{display:inline-block;border-radius:20px;padding:4px 8px;background:#eef6fc;color:#285b80;font-size:10px;margin:2px}
 @media(max-width:700px){.grid{grid-template-columns:1fr}.wrap{padding:13px 10px 32px}.top{padding:18px 14px}#satMap{height:58vh;min-height:340px}.controls label{flex:1;min-width:135px}.controls button{flex:1}}
 .sub-nav{max-width:1380px;margin:-8px auto 12px;padding:0 4px;font-size:13px}.sub-nav a{color:#1769aa;font-weight:700;text-decoration:none}
+.geo-links{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;font-size:13px;align-items:center}.geo-links a,.geo-links button{border:1px solid var(--line,#dce4eb);border-radius:10px;padding:7px 11px;text-decoration:none;font:inherit;font-size:13px;cursor:pointer;background:transparent;color:inherit}.geo-links small{width:100%;opacity:.8}
 </style>
 <link rel="stylesheet" href="../assets/css/observatory-ui.css">
 <link rel="stylesheet" href="../assets/css/app-skin.css">
@@ -40,6 +41,7 @@
 <button class="btn primary" id="refreshImage" type="button">تحديث الصورة</button>
 </div>
 <div id="satMap" role="application" aria-label="خريطة صور الأقمار الصناعية فوق السعودية"></div>
+<div class="geo-links" id="geoLinks"><span>مركز الخريطة:</span><a id="gMaps" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=23.8%2C45.2">Google Maps</a><a id="gEarth" target="_blank" rel="noopener" href="https://earth.google.com/web/search/23.8%2C45.2">Google Earth</a></div>
 <div id="imageStatus" class="status" aria-live="polite">جارٍ تهيئة عارض صور الأقمار الصناعية…</div>
 <div class="legend">الصور المرئية تعتمد على ضوء النهار وقد تظهر أجزاء بلا بيانات عند غياب مرور فضائي أو تأخر المعالجة. التاريخ المختار هو تاريخ المنتج الفضائي وليس وقتاً لحظياً مضموناً. طبقات GIBS اليومية فسيفساء تجمع عدة مرورات للقمر خلال اليوم، ولا تحمل خدمة WMTS وقت مرور لكل منطقة، لذلك لا يعرض المرصد وقت مرور ولا يقدّم الصورة على أنها حية.</div>
 </section>
@@ -49,8 +51,8 @@
 <div class="item"><h3>NASA Global Imagery Browse Services (GIBS)</h3><p>خدمة عامة تقدم طبقات مرئية فضائية عبر WMTS وWMS. منتجات عديدة تُتاح في الخدمة القريبة من الزمن الحقيقي خلال ساعات من الرصد، لكن زمن التوفر يختلف بحسب المنتج والتغطية.</p><a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">توثيق NASA GIBS ↗</a></div>
 </section>
 <section class="panel">
-<div class="head"><h2>التكامل الرسمي السعودي</h2><small>يتطلب اعتماد API</small></div>
-<div class="item"><h3>المركز الوطني للأرصاد NCM</h3><p>يوثق المركز صوراً عالمية مركبة RGB وقنوات الأشعة تحت الحمراء ومؤشر NDVI. يتطلب استخدام واجهة API حساب دخول؛ لذلك لن نضع اسم المستخدم أو كلمة المرور في ملفات الواجهة أو المستودع.</p><a href="https://api-doc.ncm.gov.sa/en/api/available-parameters/satellite" target="_blank" rel="noopener">طبقات الأقمار الصناعية الرسمية ↗</a> · <a href="https://api-doc.ncm.gov.sa/en/api/getting-started" target="_blank" rel="noopener">طلب اعتماد API ↗</a><div><span class="tag">الربط المباشر مؤجل لحين إعداد وسيط آمن على الخادم</span></div></div>
+<div class="head"><h2>مصادر غير مرتبطة</h2><small>بقرار المالك</small></div>
+<div class="item"><h3>المركز الوطني للأرصاد NCM</h3><p>غير مرتبط بالمرصد بقرار المالك (2026-11-26): لا تُستخدم صوره أو بياناته ولا شعاره، ولا يُطلب اعتماد API منه.</p><div><span class="tag">مستبعد من التكامل</span></div></div>
 </section>
 <section class="panel">
 <div class="head"><h2>الطبقات المرشحة — غير مفعّلة بعد</h2><small>قيد التحقق من التغطية والوقت</small></div>
@@ -78,6 +80,7 @@
 <script src="../src/platform/quality/freshness.js"></script>
 <script src="../src/platform/geo/cities.js"></script>
 <script src="../src/platform/geo/map-frame.js"></script>
+<script src="../src/platform/geo/google-workspace.js"></script>
 <script src="../src/services/satellite/nasa-gibs.js"></script>
 <script>
 (function(){
@@ -145,6 +148,9 @@ function init(){
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
  // Vector outline sits in Leaflet's overlay pane, above the imagery tiles. Illustrative, not an official boundary.
  if(typeof SaudiMapFrame!=="undefined")SaudiMapFrame.frame(map,L,{url:"../data/geo/saudi_boundary.geojson"});
+ // Keep the Google Maps / Earth links on the current map centre (no key, nothing uploaded).
+ var syncGeo=function(){if(typeof GoogleGeoWorkspace==="undefined")return;var c=map.getCenter(),f={type:"point",coordinates:[{lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5)}]};$("gMaps").href=GoogleGeoWorkspace.mapsUrl(f);$("gEarth").href=GoogleGeoWorkspace.earthUrl(f)};
+ map.on("moveend",syncGeo);syncGeo();
  $("layer").addEventListener("change",refreshAvailability);
  $("imageDate").addEventListener("change",loadLayer);
  $("refreshImage").addEventListener("click",refreshAvailability);
