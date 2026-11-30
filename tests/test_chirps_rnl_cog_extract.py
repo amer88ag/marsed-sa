@@ -45,8 +45,16 @@ class ChirpsRnlCogExtractTests(unittest.TestCase):
     def test_extracts_city_points_and_keeps_missing_dates_null(self):
         item={"properties":{"datetime":"2024-01-01T00:00:00Z"},"assets":{"data":{"href":"https://data.example/one.tif"}}}
         calls=[]
-        payload=MODULE.extract_dataset("2024-01-01","2024-01-02",
-            searcher=lambda start,end:(calls.append((start,end)) or [item]),opener=lambda _:FakeRaster())
+        import sys
+        from types import ModuleType
+        from unittest.mock import patch
+        rasterio_package = ModuleType("rasterio")
+        rasterio_package.__path__ = []
+        warp_module = ModuleType("rasterio.warp")
+        warp_module.transform = lambda src, dst, lons, lats: (lons, lats)
+        with patch.dict(sys.modules, {"rasterio": rasterio_package, "rasterio.warp": warp_module}):
+            payload=MODULE.extract_dataset("2024-01-01","2024-01-02",
+                searcher=lambda start,end:(calls.append((start,end)) or [item]),opener=lambda _:FakeRaster())
         self.assertEqual(calls,[("2024-01-01","2024-01-02")])
         self.assertEqual(payload["date_range"]["days"],2)
         self.assertEqual(set(payload["series"]),{"rnl"})
