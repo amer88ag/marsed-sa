@@ -14,8 +14,9 @@ const ROOT = path.join(__dirname, "..");
 // this series re-applies the later local work on top of main for a new PR.
 const BASELINE = process.env.GATE_BASELINE || "b9770f48c31ecbbc46af94c02f73227ade678cef";
 const BASELINE_REF = process.env.GATE_BASELINE_REF || "origin/main";
-// G5–G6 compare with the ORIGINAL review baseline a59d397 (G4 uses the approved list in tools/release-gate-g4.js) (stronger than the moving GitHub baseline):
-// deploy/CI files, historical CHIRPS data and the 4 disputed coordinates (inline in index.html there).
+// G5–G6 compare with the ORIGINAL review baseline a59d397 (stronger than the moving GitHub baseline):
+// historical CHIRPS data and the 4 disputed coordinates (inline in index.html there).
+// G4 uses the approved CI/deploy list in tools/release-gate-g4.js.
 const ORIGINAL_BASELINE = "a59d3974997392dbdc6e95817215009880df09d2";
 const results = [];
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
@@ -62,15 +63,6 @@ check("G4", "CI/deploy configuration matches the approved list (paths + content 
   const problems = G4.problems(actual);
   must(problems.length === 0, problems.join("; "));
   return Object.keys(G4.APPROVED).length + " approved files, identical content; no added files under " + G4.PATHS.join(", ") + " (list: tools/release-gate-g4.js)";
-});
-  const actual = Object.fromEntries(listed), problems = [];
-  for (const [file, hash] of Object.entries(G4_APPROVED)) {
-    if (!(file in actual)) problems.push("removed: " + file);
-    else if (actual[file] !== hash) problems.push("changed: " + file);
-  }
-  for (const file of Object.keys(actual)) if (!(file in G4_APPROVED)) problems.push("added: " + file);
-  must(problems.length === 0, problems.join("; "));
-  return Object.keys(G4_APPROVED).length + " approved files, identical content; no added files under " + G4_PATHS.join(", ");
 });
 
 check("G5", "Historical CHIRPS data unchanged", () => {

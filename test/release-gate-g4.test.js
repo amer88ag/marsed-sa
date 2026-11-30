@@ -33,3 +33,10 @@ test("the approved list cannot be emptied silently", () => {
   assert.ok(Object.isFrozen(G4.APPROVED));
   for (const h of Object.values(G4.APPROVED)) assert.match(h, /^[0-9a-f]{40}$/);
 });
+test("release-gate.js is valid JavaScript and wires G4 to this module", () => {
+  execFileSync(process.execPath, ["--check", "tools/release-gate.js"]);
+  const src = require("node:fs").readFileSync("tools/release-gate.js", "utf8");
+  assert.match(src, /require\("\.\/release-gate-g4\.js"\)/);
+  assert.match(src, /G4\.problems\(actual\)/);
+  assert.doesNotMatch(src, /diff", "--name-only", ORIGINAL_BASELINE, "HEAD", "--", \.\.\.paths/, "old baseline diff for G4 removed");
+});
