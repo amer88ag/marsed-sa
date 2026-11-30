@@ -1,0 +1,171 @@
+name: Extract CHIRPS RNL Saudi historical city series
+
+on:
+  push:
+    branches: [feature/chirps-rnl-cog-crs-2026-11-30]
+    paths:
+      - ".github/workflows/chirps-rnl-history.yml"
+      - "scripts/chirps_rnl_cog_extract.py"
+      - "tests/test_chirps_rnl_cog_extract.py"
+      - "scripts/chirps_extract.py"
+      - "tests/test_chirps_extract.py"
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Start date YYYY-MM-DD (CHIRPS v3 begins 1981-01-01)"
+        required: true
+        type: string
+      end_date:
+        description: "End date YYYY-MM-DD (maximum 366 days per run)"
+        required: true
+        type: string
+
+concurrency:
+  group: chirps-rnl-history-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install COG/STAC reader
+        run: python -m pip install --disable-pip-version-check rasterio rustac
+      - name: Run local unit tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Extract requested historical window
+        timeout-minutes: 25
+        env:
+          START_DATE: ${{ inputs.start_date || '2024-01-01' }}
+          END_DATE: ${{ github.event_name == 'push' && '2024-01-31' || inputs.end_date || '2024-12-31' }}
+        run: |
+          python scripts/chirps_rnl_cog_extract.py --start "$START_DATE" --end "$END_DATE" --output /tmp/chirps_rnl_history.json
+      - name: Validate archive and print city coverage summary
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          import json
+          import math
+          from pathlib import Path
+
+          payload = json.loads(Path("/tmp/chirps_rnl_history.json").read_text(encoding="utf-8"))
+          assert payload["schema_version"] == 1
+          assert payload["units"] == "mm/day"
+          assert set(payload["series"]) == {"rnl"}
+          cities = payload["cities"]
+          records = payload["series"]["rnl"]
+          assert len(cities) == 13
+          assert set(records) == set(cities)
+
+          count = payload["date_range"]["days"]
+          start = dt.date.fromisoformat(payload["date_range"]["start"])
+          end = dt.date.fromisoformat(payload["date_range"]["end"])
+          expected_dates = [(start + dt.timedelta(days=i)).isoformat() for i in range(count)]
+          assert count == (end - start).days + 1
+          assert expected_dates[-1] == end.isoformat()
+
+          summary = []
+          for city, rows in records.items():
+              assert len(rows) == count, city
+              assert [row["date"] for row in rows] == expected_dates, city
+              values = [row["precipitation_mm"] for row in rows]
+              for value in values:
+                  assert value is None or (
+                      isinstance(value, (int, float)) and math.isfinite(value) and value >= 0
+                  ), (city, value)
+              valid = [value for value in values if value is not None]
+              assert valid, f"No valid pixels for {city}"
+              summary.append({
+                  "city": city,
+                  "valid_days": len(valid),
+                  "missing_days": count - len(valid),
+                  "total_mm": round(sum(valid), 2),
+                  "max_daily_mm": max(valid),
+                  "wet_days": sum(value > 0 for value in valid),
+              })
+
+          print(json.dumps({
+              "period": payload["date_range"],
+              "city_count": len(cities),
+              "product": "CHIRPS v3 DAILY RNL FINAL",
+              "coverage": summary,
+          }, ensure_ascii=False, indent=2))
+          PY
+      - name: Extract SAT and RNL for the exact same dates from CHC source
+        timeout-minutes: 60
+        env:
+          START_DATE: ${{ inputs.start_date || '2024-01-01' }}
+          END_DATE: ${{ github.event_name == 'push' && '2024-01-31' || inputs.end_date || '2024-12-31' }}
+        run: |
+          python scripts/chirps_extract.py --start "$START_DATE" --end "$END_DATE" --output /tmp/chirps_sat_rnl_same_period.json --max-days 366
+      - name: Validate paired SAT/RNL archive
+        env:
+          START_DATE: ${{ inputs.start_date || '2024-01-01' }}
+          END_DATE: ${{ github.event_name == 'push' && '2024-01-31' || inputs.end_date || '2024-12-31' }}
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          import json
+          import math
+          import os
+          from pathlib import Path
+
+          start = dt.date.fromisoformat(os.environ["START_DATE"])
+          end = dt.date.fromisoformat(os.environ["END_DATE"])
+          count = (end - start).days + 1
+          assert 1 <= count <= 366, f"Invalid requested range: {count} days"
+          dates = [(start + dt.timedelta(days=i)).isoformat() for i in range(count)]
+
+          payload = json.loads(Path("/tmp/chirps_sat_rnl_same_period.json").read_text(encoding="utf-8"))
+          assert payload["schema_version"] == 1
+          assert payload["units"] == "mm/day"
+          assert set(payload["series"]) == {"sat", "rnl"}
+          assert len(payload["cities"]) == 13
+          assert payload["date_range"] == {"start": dates[0], "end": dates[-1], "days": count}
+
+          for product in ("sat", "rnl"):
+              assert set(payload["series"][product]) == set(payload["cities"])
+              for city, rows in payload["series"][product].items():
+                  assert len(rows) == count, (product, city)
+                  assert [row["date"] for row in rows] == dates, (product, city)
+                  assert any(row["precipitation_mm"] is not None for row in rows), (product, city)
+                  for row in rows:
+                      value = row["precipitation_mm"]
+                      assert value is None or (
+                          isinstance(value, (int, float)) and math.isfinite(value) and value >= 0
+                      ), (product, city, row["date"], value)
+
+          rnl_cog = json.loads(Path("/tmp/chirps_rnl_history.json").read_text(encoding="utf-8"))
+          assert rnl_cog["date_range"] == payload["date_range"]
+          assert set(rnl_cog["series"]) == {"rnl"}
+          for city in payload["cities"]:
+              paired = [row["precipitation_mm"] for row in payload["series"]["rnl"][city]]
+              cog = [row["precipitation_mm"] for row in rnl_cog["series"]["rnl"][city]]
+              assert paired == cog, f"RNL mismatch between CHC daily GeoTIFF and WFP COG for {city}"
+
+          print(f"Paired SAT/RNL archive validated: {count} requested dates, all 13 city points.")
+          print(f"Independent RNL cross-check passed for all {count} dates and 13 cities.")
+          PY
+      - name: Upload paired archive for review (does not publish or commit)
+        uses: actions/upload-artifact@v4
+        with:
+          name: chirps-sat-rnl-paired-${{ inputs.start_date || '2024-01-01' }}-${{ github.event_name == 'push' && '2024-01-31' || inputs.end_date || '2024-12-31' }}-${{ github.run_id }}
+          path: /tmp/chirps_sat_rnl_same_period.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload independent RNL COG extraction for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: chirps-rnl-cog-${{ inputs.start_date || '2024-01-01' }}-${{ github.event_name == 'push' && '2024-01-31' || inputs.end_date || '2024-12-31' }}-${{ github.run_id }}
+          path: /tmp/chirps_rnl_history.json
+          if-no-files-found: error
+          retention-days: 14

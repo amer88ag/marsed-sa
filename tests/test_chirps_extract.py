@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 import urllib.error
 
-from scripts.chirps_extract import CITIES, date_range, file_url, build_dataset, clean_precipitation, download
+from scripts.chirps_extract import CITIES, date_range, file_url, build_dataset, clean_precipitation, download, merge_datasets
 
 
 class ChirpsExtractTests(unittest.TestCase):
@@ -32,6 +32,94 @@ class ChirpsExtractTests(unittest.TestCase):
             date_range("2026-01-01", "2026-01-20", max_days=14)
         with self.assertRaises(ValueError):
             date_range("2099-01-01", "2099-01-01")
+
+
+    def test_extract_values_rejects_raster_without_crs(self):
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from scripts import chirps_extract
+
+        dataset = MagicMock()
+        dataset.__enter__.return_value = dataset
+        dataset.count = 1
+        dataset.width = 100
+        dataset.height = 100
+        dataset.crs = None
+        rasterio = MagicMock()
+        rasterio.open.return_value = dataset
+        warp = SimpleNamespace(transform=lambda *args: ([], []))
+        with patch.dict(sys.modules, {"rasterio": rasterio, "rasterio.warp": warp}):
+            with self.assertRaisesRegex(ValueError, "CRS is missing"):
+                chirps_extract.extract_values("sample.tif")
+
+    def test_extract_values_transforms_wgs84_and_skips_points_outside_raster(self):
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from scripts import chirps_extract
+
+        dataset = MagicMock()
+        dataset.__enter__.return_value = dataset
+        dataset.count = 1
+        dataset.width = 100
+        dataset.height = 100
+        dataset.crs = "EPSG:3857"
+        dataset.bounds = SimpleNamespace(left=0, bottom=0, right=1000, top=1000)
+        dataset.sample.return_value = iter([[1.25]])
+        rasterio = MagicMock()
+        rasterio.open.return_value = dataset
+        transformed = []
+        def transform(src, dst, lons, lats):
+            transformed.append((src, dst, lons, lats))
+            return ([500, 2000], [500, 2000])
+        warp = SimpleNamespace(transform=transform)
+
+        with patch.dict(sys.modules, {"rasterio": rasterio, "rasterio.warp": warp}), \
+             patch.object(chirps_extract, "CITIES", {
+                 "inside": {"name": "داخل", "lat": 20, "lon": 40},
+                 "outside": {"name": "خارج", "lat": 21, "lon": 41},
+             }):
+            result = chirps_extract.extract_values("sample.tif")
+
+        self.assertEqual(transformed[0][0:2], ("EPSG:4326", "EPSG:3857"))
+        self.assertEqual(result, {"inside": 1.25, "outside": None})
+        dataset.sample.assert_called_once_with([(500, 500)], indexes=1, masked=True)
+
+
+    def test_merge_datasets_keeps_prior_dates_and_fills_missing_values(self):
+        def fake_download(url, path):
+            path.write_bytes(b"fake raster")
+        def values(value):
+            return lambda path: {key: value for key in CITIES}
+        first = build_dataset([dt.date(2026, 1, 1)], fake_download, values(1.0))
+        second = build_dataset([dt.date(2026, 1, 2)], fake_download, values(2.0))
+        merged = merge_datasets(first, second)
+        self.assertEqual(merged["date_range"], {"start": "2026-01-01", "end": "2026-01-02", "days": 2})
+        self.assertEqual(
+            [row["precipitation_mm"] for row in merged["series"]["sat"]["abha"]],
+            [1.0, 2.0],
+        )
+
+    def test_merge_datasets_does_not_erase_valid_values_with_missing_cells(self):
+        def fake_download(url, path):
+            path.write_bytes(b"fake raster")
+        complete = build_dataset([dt.date(2026, 1, 1)], fake_download,
+                                 lambda path: {key: 1.0 for key in CITIES})
+        missing = build_dataset([dt.date(2026, 1, 1)], fake_download,
+                                lambda path: {key: None if key == "abha" else 1.0 for key in CITIES})
+        merged = merge_datasets(complete, missing)
+        self.assertEqual(merged["series"]["sat"]["abha"][0]["precipitation_mm"], 1.0)
+
+    def test_merge_datasets_rejects_conflicting_non_missing_values(self):
+        def fake_download(url, path):
+            path.write_bytes(b"fake raster")
+        first = build_dataset([dt.date(2026, 1, 1)], fake_download,
+                              lambda path: {key: 1.0 for key in CITIES})
+        second = build_dataset([dt.date(2026, 1, 1)], fake_download,
+                               lambda path: {key: 2.0 for key in CITIES})
+        with self.assertRaisesRegex(ValueError, "Conflicting SAT value"):
+            merge_datasets(first, second)
 
     def test_build_dataset_records_values_and_provenance(self):
         days = [dt.date(2026, 1, 1)]
