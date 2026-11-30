@@ -107,3 +107,20 @@ node tools/hydrology/discover-dem-tiles.mjs --bbox west,south,east,north
 - فهرس STAC يبقى المسار الأساسي للاكتشاف المكاني. قائمة البلاطات مرجع تحقق مستقل عند تعطل الفهرس، وليست بديلاً عن فحص حدود العنصر أو الملف.
 
 مرجع تفاصيل البنية: صفحة Copernicus DEM datasets، أقسام Data structure وGLO-90.
+
+## فاحص مفاتيح بلاطات GLO-90 المباشر
+
+أضيفت أداة مستقلة `tools/hydrology/probe-dem-tiles.mjs` كمسار تشخيصي عندما يتعذر فهرس STAC:
+
+```bash
+node tools/hydrology/probe-dem-tiles.mjs --bbox west,south,east,north
+```
+
+- تولد أسماء مرشحة وفق شبكة البلاطات 1×1 درجة ونمط التسمية الموثق.
+- ترسل طلبات HTTP HEAD فقط للتحقق من وجود كائن COG؛ لا تنزل بيانات Raster.
+- تعرض رمز HTTP وطول المحتوى ونوعه عند توفرها.
+- ترفض مناطق الدراسة الكبيرة جداً وتطلب تقسيمها.
+- لا تعتبر الاسم المرشح دليلاً على وجود البلاطة؛ فقط `available: true` بعد استجابة HTTP ناجحة يعد تحققاً أولياً، ويبقى فحص GeoTIFF مطلوباً.
+- لا تستبدل هذه الأداة فهرس STAC أو ملف `tileList.txt`؛ إنها وسيلة تحقق من مفاتيح الكائنات المحتملة.
+
+المرجع الرسمي لنمط التسمية وتقسيم 1×1 درجة ووجود `tileList.txt`: Copernicus DEM readme.
