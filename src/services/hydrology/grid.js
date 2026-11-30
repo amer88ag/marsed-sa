@@ -118,6 +118,83 @@
     return { ...flow, accumulation, processed_cells: processed };
   }
 
+
+  // Min-heap used by Priority-Flood. Entries are [spill elevation, row, col].
+  function heapPush(heap, item) {
+    let i = heap.length;
+    heap.push(item);
+    while (i > 0) {
+      const p = Math.floor((i - 1) / 2);
+      if (heap[p][0] <= item[0]) break;
+      heap[i] = heap[p];
+      i = p;
+    }
+    heap[i] = item;
+  }
+
+  function heapPop(heap) {
+    const first = heap[0];
+    const last = heap.pop();
+    if (heap.length) {
+      let i = 0;
+      while (true) {
+        let child = i * 2 + 1;
+        if (child >= heap.length) break;
+        if (child + 1 < heap.length && heap[child + 1][0] < heap[child][0]) child++;
+        if (heap[child][0] >= last[0]) break;
+        heap[i] = heap[child];
+        i = child;
+      }
+      heap[i] = last;
+    }
+    return first;
+  }
+
+  // Grid edges and cells adjacent to NoData are treated as outlets.
+  function fillDepressions(dem, options) {
+    const shape = validate(dem, options);
+    const filled = dem.map(row => row.slice());
+    const visited = dem.map(row => row.map(() => false));
+    const heap = [];
+    const seed = (r, c) => {
+      if (dem[r][c] === null || visited[r][c]) return;
+      visited[r][c] = true;
+      heapPush(heap, [filled[r][c], r, c]);
+    };
+    for (let r = 0; r < shape.rows; r++) for (let c = 0; c < shape.cols; c++) {
+      if (dem[r][c] === null) continue;
+      const edge = r === 0 || c === 0 || r === shape.rows - 1 || c === shape.cols - 1;
+      const touchesNoData = DIRECTIONS.some(d => {
+        const nr = r + d.dy, nc = c + d.dx;
+        return nr >= 0 && nr < shape.rows && nc >= 0 && nc < shape.cols && dem[nr][nc] === null;
+      });
+      if (edge || touchesNoData) seed(r, c);
+    }
+    let filledCells = 0, maxFillDepthM = 0;
+    while (heap.length) {
+      const [spill, r, c] = heapPop(heap);
+      for (const d of DIRECTIONS) {
+        const nr = r + d.dy, nc = c + d.dx;
+        if (nr < 0 || nr >= shape.rows || nc < 0 || nc >= shape.cols ||
+            visited[nr][nc] || dem[nr][nc] === null) continue;
+        visited[nr][nc] = true;
+        if (filled[nr][nc] < spill) {
+          const depth = spill - filled[nr][nc];
+          filled[nr][nc] = spill;
+          filledCells++;
+          if (depth > maxFillDepthM) maxFillDepthM = depth;
+        }
+        heapPush(heap, [filled[nr][nc], nr, nc]);
+      }
+    }
+    const validCells = dem.reduce((n, row) => n + row.filter(v => v !== null).length, 0);
+    const visitedCells = visited.reduce((n, row) => n + row.filter(Boolean).length, 0);
+    if (validCells !== visitedCells) throw new Error("Priority-Flood could not reach every valid DEM cell");
+    return { dem: filled, filled_cells: filledCells, max_fill_depth_m: maxFillDepthM,
+      valid_cells: validCells, method: "priority-flood",
+      boundary_policy: "grid-edge-and-NoData-adjacent-cells" };
+  }
+
   function sinks(dem, options) {
     const flow = flowDirections(dem, options);
     const found = [];
@@ -197,5 +274,5 @@
     };
   }
 
-  return { DIRECTIONS, validate, flowDirections, flowAccumulation, sinks, traceDownstream, watershed, streamMask };
+  return { DIRECTIONS, validate, fillDepressions, flowDirections, flowAccumulation, sinks, traceDownstream, watershed, streamMask };
 });
