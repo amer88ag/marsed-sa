@@ -66,3 +66,33 @@ test("rejects ragged, invalid, or impossible grids and invalid cell sizes", () =
 test("direction codes match the ESRI D8 convention", () => {
   assert.deepEqual(H.DIRECTIONS.map(d => d.code), [1,2,4,8,16,32,64,128]);
 });
+
+test("watershed returns only cells draining to the selected outlet and estimates area", () => {
+  const dem = [
+    [9, 8, 7],
+    [10, 9, 6],
+    [11, 10, 5]
+  ];
+  const basin = H.watershed(dem, { row: 2, col: 2 }, { cellSizeX: 100, cellSizeY: 100 });
+  assert.equal(basin.cell_count, 9);
+  assert.equal(basin.area_m2, 90000);
+  assert.equal(basin.area_km2, 0.09);
+  assert.equal(basin.mask[0][0], true);
+});
+
+test("stream mask uses a transparent contributing-cell threshold", () => {
+  const dem = [
+    [9, 8, 7],
+    [10, 9, 6],
+    [11, 10, 5]
+  ];
+  const result = H.streamMask(dem, 5);
+  assert.equal(result.threshold_cells, 5);
+  assert.equal(result.mask[2][2], true);
+  assert.equal(result.mask[0][0], false);
+});
+
+test("watershed rejects NoData and out-of-grid outlets", () => {
+  assert.throws(() => H.watershed([[1, 2], [3, null]], { row: 1, col: 1 }), /NoData/);
+  assert.throws(() => H.watershed([[1, 2], [3, 4]], { row: 4, col: 4 }), /outside/);
+});
