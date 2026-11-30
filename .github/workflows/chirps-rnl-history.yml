@@ -39,7 +39,7 @@ jobs:
       - name: Extract requested historical window
         env:
           START_DATE: ${{ inputs.start_date || '2024-01-01' }}
-          END_DATE: ${{ github.event_name == 'push' && '2024-01-03' || inputs.end_date || '2024-12-31' }}
+          END_DATE: ${{ github.event_name == 'push' && '2024-01-31' || inputs.end_date || '2024-12-31' }}
         run: |
           python scripts/chirps_rnl_cog_extract.py --start "$START_DATE" --end "$END_DATE" --output /tmp/chirps_rnl_history.json
       - name: Validate archive and print city coverage summary
@@ -95,7 +95,7 @@ jobs:
           PY
       - name: Extract SAT and RNL for the exact same dates from CHC source
         run: |
-          python scripts/chirps_extract.py --start "2024-01-01" --end "2024-01-03" --output /tmp/chirps_sat_rnl_same_period.json --max-days 14
+          python scripts/chirps_extract.py --start "2024-01-01" --end "2024-01-31" --output /tmp/chirps_sat_rnl_same_period.json --max-days 31
       - name: Validate paired SAT/RNL archive
         run: |
           python - <<'PY'
@@ -106,7 +106,7 @@ jobs:
           assert payload["units"] == "mm/day"
           assert set(payload["series"]) == {"sat", "rnl"}
           assert len(payload["cities"]) == 13
-          dates = ["2024-01-01", "2024-01-02", "2024-01-03"]
+          dates = [(dt.date(2024, 1, 1) + dt.timedelta(days=i)).isoformat() for i in range(31)]
           assert payload["date_range"] == {"start": dates[0], "end": dates[-1], "days": 3}
           for product in ("sat", "rnl"):
               assert set(payload["series"][product]) == set(payload["cities"])
@@ -121,7 +121,7 @@ jobs:
       - name: Upload paired archive for review (does not publish or commit)
         uses: actions/upload-artifact@v4
         with:
-          name: chirps-sat-rnl-paired-2024-01-${{ github.run_id }}
+          name: chirps-sat-rnl-paired-2024-01-full-${{ github.run_id }}
           path: /tmp/chirps_sat_rnl_same_period.json
           if-no-files-found: error
           retention-days: 14
