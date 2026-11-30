@@ -99,7 +99,7 @@ jobs:
           }, ensure_ascii=False, indent=2))
           PY
       - name: Extract SAT and RNL for the exact same dates from CHC source
-        timeout-minutes: 25
+        timeout-minutes: 60
         env:
           START_DATE: ${{ inputs.start_date || '2024-01-01' }}
           END_DATE: ${{ github.event_name == 'push' && '2024-01-31' || inputs.end_date || '2024-12-31' }}
@@ -156,14 +156,14 @@ jobs:
       - name: Upload paired archive for review (does not publish or commit)
         uses: actions/upload-artifact@v4
         with:
-          name: chirps-sat-rnl-paired-2024-01-full-${{ github.run_id }}
+          name: chirps-sat-rnl-paired-${{ inputs.start_date || '2024-01-01' }}-${{ github.event_name == 'push' && '2024-01-31' || inputs.end_date || '2024-12-31' }}-${{ github.run_id }}
           path: /tmp/chirps_sat_rnl_same_period.json
           if-no-files-found: error
           retention-days: 14
       - name: Upload independent RNL COG extraction for review
         uses: actions/upload-artifact@v4
         with:
-          name: chirps-rnl-cog-2024-01-${{ github.run_id }}
+          name: chirps-rnl-cog-${{ inputs.start_date || '2024-01-01' }}-${{ github.event_name == 'push' && '2024-01-31' || inputs.end_date || '2024-12-31' }}-${{ github.run_id }}
           path: /tmp/chirps_rnl_history.json
           if-no-files-found: error
           retention-days: 14
