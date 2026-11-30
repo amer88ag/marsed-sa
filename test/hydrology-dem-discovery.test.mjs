@@ -37,3 +37,16 @@ test("rejects malformed bbox input through public validation", async () => {
     /Invalid WGS84 bbox/
   );
 });
+
+test("fails rather than returning silently truncated pagination", async () => {
+  const fetchImpl = async url => {
+    if (url === "https://api.test/") return { ok: true, json: async () => ({ links: [{ rel: "search", href: "/search", method: "GET" }] }) };
+    const u = new URL(url);
+    const page = Number(u.searchParams.get("page") || 1);
+    return { ok: true, json: async () => ({ features: [], links: page === 1 ? [{ rel: "next", href: "/search?page=2" }] : [] }) };
+  };
+  await assert.rejects(
+    () => discover({ catalog: "https://api.test/", bbox: [42, 17, 43, 18], maxPages: 1, fetchImpl }),
+    /pagination limit reached/
+  );
+});
