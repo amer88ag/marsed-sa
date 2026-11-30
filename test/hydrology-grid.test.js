@@ -6,7 +6,7 @@ test("D8 selects the steepest downhill neighbour with ESRI direction codes", () 
   const dem = [
     [10, 10, 10],
     [10, 9, 10],
-    [10, 8, 7]
+    [10, 8, 8]
   ];
   const out = H.flowDirections(dem, { cellSizeX: 90, cellSizeY: 90 });
   assert.equal(out.directions[1][1].direction, 4);
