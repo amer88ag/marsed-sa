@@ -26,7 +26,16 @@
     const map = new Map();
     (records || []).forEach(function (r) {
       const date = r && (r.date || r.valid_date);
-      if (typeof date === "string") map.set(date, toValue(r.precipitation_mm !== undefined ? r.precipitation_mm : r.value));
+      if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        throw new TypeError("Invalid CHIRPS date: " + date);
+      }
+      const parts = date.split("-").map(Number);
+      const check = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      if (check.getUTCFullYear() !== parts[0] || check.getUTCMonth() !== parts[1] - 1 || check.getUTCDate() !== parts[2]) {
+        throw new TypeError("Invalid CHIRPS date: " + date);
+      }
+      if (map.has(date)) throw new TypeError("Duplicate CHIRPS date: " + date);
+      map.set(date, toValue(r.precipitation_mm !== undefined ? r.precipitation_mm : r.value));
     });
     return map;
   }
