@@ -147,6 +147,12 @@ class ChirpsRnlCogExtractTests(unittest.TestCase):
         new=self._archive(["2024-01-01"],None)
         self.assertEqual(MODULE.merge_datasets(old,new)["series"]["rnl"]["abha"][0]["precipitation_mm"],0.5)
 
+    def test_archive_merge_rejects_inconsistent_date_coverage_between_cities(self):
+        old=self._archive(["2024-01-01"],0.5)
+        old["series"]["rnl"]["abha"].append({"date":"2024-01-02","precipitation_mm":0.1})
+        with self.assertRaisesRegex(ValueError,"Inconsistent date coverage"):
+            MODULE.merge_datasets(old,self._archive(["2024-01-03"],0.25))
+
     def test_archive_merge_rejects_conflicting_valid_values(self):
         old=self._archive(["2024-01-01"],0.5)
         new=self._archive(["2024-01-01"],0.75)
