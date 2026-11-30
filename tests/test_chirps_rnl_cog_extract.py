@@ -74,9 +74,13 @@ class ChirpsRnlCogExtractTests(unittest.TestCase):
             calls.append((src,dst,lons,lats))
             return ([500]*len(lons),[500]*len(lats))
         import sys
-        from types import SimpleNamespace
+        from types import ModuleType, SimpleNamespace
         from unittest.mock import patch
-        with patch.dict(sys.modules,{"rasterio.warp":SimpleNamespace(transform=transform)}):
+        rasterio_package = ModuleType("rasterio")
+        rasterio_package.__path__ = []
+        warp_module = ModuleType("rasterio.warp")
+        warp_module.transform = transform
+        with patch.dict(sys.modules,{"rasterio":rasterio_package,"rasterio.warp":warp_module}):
             payload=MODULE.extract_dataset("2024-01-01","2024-01-01",searcher=lambda *_:[item],opener=lambda _:raster)
         self.assertEqual(calls[0][0:2],("EPSG:4326","EPSG:3857"))
         self.assertEqual(raster.sampled,[(500,500)]*13)
