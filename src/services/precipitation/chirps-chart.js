@@ -26,7 +26,7 @@
     const map = new Map();
     (records || []).forEach(function (r) {
       const date = r && (r.date || r.valid_date);
-      if (typeof date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+      if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         throw new TypeError("Invalid CHIRPS date: " + date);
       }
       const parts = date.split("-").map(Number);
