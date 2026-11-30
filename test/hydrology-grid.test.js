@@ -1,0 +1,68 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const H = require("../src/services/hydrology/grid.js");
+
+test("D8 selects the steepest downhill neighbour with ESRI direction codes", () => {
+  const dem = [
+    [10, 10, 10],
+    [10, 9, 10],
+    [10, 8, 7]
+  ];
+  const out = H.flowDirections(dem, { cellSizeX: 90, cellSizeY: 90 });
+  assert.equal(out.directions[1][1].direction, 4);
+  assert.deepEqual(out.directions[1][1].receiver, { row: 2, col: 1 });
+});
+
+test("flow accumulation counts each upstream cell once and includes itself", () => {
+  const dem = [
+    [9, 8, 7],
+    [10, 9, 6],
+    [11, 10, 5]
+  ];
+  const out = H.flowAccumulation(dem);
+  assert.equal(out.processed_cells, 9);
+  assert.equal(out.accumulation[2][2], 9);
+});
+
+test("NoData cells stay null and do not contribute to accumulation", () => {
+  const dem = [
+    [9, null, 7],
+    [8, 6, 5],
+    [7, 5, 4]
+  ];
+  const out = H.flowAccumulation(dem);
+  assert.equal(out.accumulation[0][1], null);
+  assert.equal(out.processed_cells, 8);
+  assert.ok(out.accumulation[2][2] <= 8);
+});
+
+test("flat cells and enclosed sinks are reported without inventing a flow direction", () => {
+  const flat = H.flowDirections([[5, 5], [5, 5]]);
+  assert.equal(flat.directions[0][0].status, "sink_or_flat");
+  const pit = [[9, 9, 9], [9, 1, 9], [9, 9, 9]];
+  const found = H.sinks(pit);
+  assert.ok(found.some(x => x.row === 1 && x.col === 1 && x.status === "sink_or_flat" && !x.edge));
+});
+
+test("downstream trace terminates at a sink and returns elevations", () => {
+  const dem = [
+    [9, 8, 7],
+    [8, 7, 6],
+    [7, 6, 5]
+  ];
+  const result = H.traceDownstream(dem, { row: 0, col: 0 });
+  assert.deepEqual(result.path.map(x => [x.row, x.col]), [[0,0],[1,1],[2,2]]);
+  assert.equal(result.terminal_status, "sink_or_flat");
+});
+
+test("rejects ragged, invalid, or impossible grids and invalid cell sizes", () => {
+  assert.throws(() => H.flowDirections([[1, 2], [3]]), /equal lengths/);
+  assert.throws(() => H.flowDirections([[1, Infinity], [2, 3]]), /finite metres/);
+  assert.throws(() => H.flowDirections([[1, 2], [3, 4]], { cellSizeX: 0 }), /positive finite/);
+  assert.throws(() => H.traceDownstream([[1, 2], [3, 4]], { row: 8, col: 0 }), /outside/);
+  assert.throws(() => H.traceDownstream([[1, null], [3, 4]], { row: 0, col: 1 }), /NoData/);
+});
+
+test("direction codes match the ESRI D8 convention", () => {
+  assert.deepEqual(H.DIRECTIONS.map(d => d.code), [1,2,4,8,16,32,64,128]);
+});
