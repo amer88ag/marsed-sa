@@ -93,10 +93,42 @@ jobs:
               "coverage": summary,
           }, ensure_ascii=False, indent=2))
           PY
-      - name: Upload archive for review (does not publish or commit)
+      - name: Extract SAT and RNL for the exact same dates from CHC source
+        run: |
+          python scripts/chirps_extract.py --start "2024-01-01" --end "2024-01-03" --output /tmp/chirps_sat_rnl_same_period.json --max-days 14
+      - name: Validate paired SAT/RNL archive
+        run: |
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+          payload = json.loads(Path("/tmp/chirps_sat_rnl_same_period.json").read_text(encoding="utf-8"))
+          assert payload["units"] == "mm/day"
+          assert set(payload["series"]) == {"sat", "rnl"}
+          assert len(payload["cities"]) == 13
+          dates = ["2024-01-01", "2024-01-02", "2024-01-03"]
+          assert payload["date_range"] == {"start": dates[0], "end": dates[-1], "days": 3}
+          for product in ("sat", "rnl"):
+              assert set(payload["series"][product]) == set(payload["cities"])
+              for city, rows in payload["series"][product].items():
+                  assert [row["date"] for row in rows] == dates, (product, city)
+                  assert any(row["precipitation_mm"] is not None for row in rows), (product, city)
+                  for row in rows:
+                      value = row["precipitation_mm"]
+                      assert value is None or (isinstance(value, (int, float)) and math.isfinite(value) and value >= 0)
+          print("Paired SAT/RNL archive validated: same 3 dates, all 13 city points.")
+          PY
+      - name: Upload paired archive for review (does not publish or commit)
         uses: actions/upload-artifact@v4
         with:
-          name: chirps-rnl-sa-${{ github.run_id }}
+          name: chirps-sat-rnl-paired-2024-01-${{ github.run_id }}
+          path: /tmp/chirps_sat_rnl_same_period.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload independent RNL COG extraction for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: chirps-rnl-cog-2024-01-${{ github.run_id }}
           path: /tmp/chirps_rnl_history.json
           if-no-files-found: error
           retention-days: 14
