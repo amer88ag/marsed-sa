@@ -162,6 +162,9 @@ def _validated_rows(payload):
                     value = round(number, 2)
                 by_date[row["date"]] = {"date": row["date"], "precipitation_mm": value}
             indexed[product][city_id] = by_date
+        city_date_sets = [set(indexed[product][city_id]) for city_id in CITIES]
+        if city_date_sets and any(dates != city_date_sets[0] for dates in city_date_sets[1:]):
+            raise ValueError(f"Inconsistent date coverage across cities for product {product}")
     return indexed
 
 
