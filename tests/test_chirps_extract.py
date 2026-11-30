@@ -33,6 +33,59 @@ class ChirpsExtractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             date_range("2099-01-01", "2099-01-01")
 
+
+    def test_extract_values_rejects_raster_without_crs(self):
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from scripts import chirps_extract
+
+        dataset = MagicMock()
+        dataset.__enter__.return_value = dataset
+        dataset.count = 1
+        dataset.width = 100
+        dataset.height = 100
+        dataset.crs = None
+        rasterio = MagicMock()
+        rasterio.open.return_value = dataset
+        warp = SimpleNamespace(transform=lambda *args: ([], []))
+        with patch.dict(sys.modules, {"rasterio": rasterio, "rasterio.warp": warp}):
+            with self.assertRaisesRegex(ValueError, "CRS is missing"):
+                chirps_extract.extract_values("sample.tif")
+
+    def test_extract_values_transforms_wgs84_and_skips_points_outside_raster(self):
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from scripts import chirps_extract
+
+        dataset = MagicMock()
+        dataset.__enter__.return_value = dataset
+        dataset.count = 1
+        dataset.width = 100
+        dataset.height = 100
+        dataset.crs = "EPSG:3857"
+        dataset.bounds = SimpleNamespace(left=0, bottom=0, right=1000, top=1000)
+        dataset.sample.return_value = iter([[1.25]])
+        rasterio = MagicMock()
+        rasterio.open.return_value = dataset
+        transformed = []
+        def transform(src, dst, lons, lats):
+            transformed.append((src, dst, lons, lats))
+            return ([500, 2000], [500, 2000])
+        warp = SimpleNamespace(transform=transform)
+
+        with patch.dict(sys.modules, {"rasterio": rasterio, "rasterio.warp": warp}), \
+             patch.object(chirps_extract, "CITIES", {
+                 "inside": {"name": "داخل", "lat": 20, "lon": 40},
+                 "outside": {"name": "خارج", "lat": 21, "lon": 41},
+             }):
+            result = chirps_extract.extract_values("sample.tif")
+
+        self.assertEqual(transformed[0][0:2], ("EPSG:4326", "EPSG:3857"))
+        self.assertEqual(result, {"inside": 1.25, "outside": None})
+        dataset.sample.assert_called_once_with([(500, 500)], indexes=1, masked=True)
+
     def test_build_dataset_records_values_and_provenance(self):
         days = [dt.date(2026, 1, 1)]
         def fake_download(url, path):
