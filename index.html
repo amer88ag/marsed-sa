@@ -17,6 +17,7 @@
 .compare-tools{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13px}.compare-tools select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #d6dee6}.compare-wrap{overflow-x:auto;max-width:100%}.compare{width:100%;border-collapse:collapse;font-size:13px}.compare th,.compare td{padding:7px 6px;border-bottom:1px solid #e6ecf1;text-align:start;white-space:nowrap}.compare th{font-size:12px;color:#4c5b6b;font-weight:600}
 .chirps-regions{margin-top:8px;font-size:13px}.chirps-regions summary{cursor:pointer;color:#20577a}
 .scroll-hint{display:none;font-size:12px;color:#4c5b6b;margin:6px 0}@media (max-width:640px){.scroll-hint{display:block}}
+.compare-summary{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;font-size:13px;color:var(--muted)}.compare-summary b{color:var(--ink)}
 </style>
 <link rel="stylesheet" href="assets/css/observatory-ui.css">
 <style>
@@ -101,6 +102,7 @@ details.sources-wrap{margin:18px 0}details.sources-wrap>summary{font-size:16px}
 <section class="panel" id="compare">
 <div class="panel-head"><h2>مقارنة الطقس بين المدن</h2><span>ناتج نموذج · نفس وقت الصلاحية</span></div>
 <div class="compare-tools"><label for="compareSort">ترتيب حسب</label><select id="compareSort"><option value="registry">ترتيب المدن</option><option value="temperature">الحرارة الآن</option><option value="max">العظمى اليوم</option><option value="precip">هطول اليوم المتوقع</option><option value="elevation">ارتفاع التضاريس</option></select></div>
+<div class="compare-summary" id="compareSummary" aria-live="polite"></div>
 <div class="scroll-hint">الجدول أعرض من الشاشة: مرّره أفقياً لرؤية بقية الأعمدة.</div><div class="compare-wrap"><table class="compare"><thead><tr><th>المدينة</th><th>الحرارة °م</th><th>العظمى/الصغرى °م</th><th>الرطوبة %</th><th>هطول اليوم المتوقع ملم (احتمال)</th><th>الرياح/الهبات كم/س</th><th>ضغط مستوى البحر hPa</th><th>ارتفاع التضاريس م</th></tr></thead><tbody id="compareBody"><tr><td colspan="8">لم يتم جلب البيانات بعد.</td></tr></tbody></table></div>
 <details class="about"><summary>عن هذه المقارنة</summary><div class="data-state" id="compareNote">القيم من طلب واحد لنموذج Open-Meteo لكل المدن؛ ليست رصد محطات. «—» تعني قيمة غير متاحة ولا تُعد صفراً. ارتفاع التضاريس من نموذج 90 م عند نقطة المدينة. الضغط مختزل إلى مستوى سطح البحر لتصح المقارنة بين المدن.</div></details>
 </section>
@@ -131,7 +133,7 @@ details.sources-wrap{margin:18px 0}details.sources-wrap>summary{font-size:16px}
 <section class="panel sources">
 <div class="source"><b>CHIRPS v3 DAILY SAT وDAILY RNL FINAL — الأمطار التاريخية</b><p>منتجان يوميان بدقة تقارب 0.05 درجة. SAT يوزع إجمالي الخماسية باستخدام IMERG Late V07، وRNL يستخدم ERA5. التواريخ تسميات يومية ناتجة عن التفكيك وليست نافذة رصد موحدة للمحطات. القيم المعروضة أقرب خلية شبكية إلى إحداثيات المدينة، وليست متوسط المدينة أو المحافظة ولا قياس محطة أرضية.</p><a href="https://www.chc.ucsb.edu/data/chirps3" target="_blank" rel="noopener">مستودع CHC الرسمي ووصف المنتجات ↗</a><div><span class="tag">عينة مصدر حقيقية — 3 أيام و13 نقطة مدينة لكل منتج؛ ليست تحققاً وطنياً شاملاً</span></div></div>
 <div class="source"><b>NASA GPM IMERG — الأمطار بالأقمار الصناعية</b><p>منتجات متعددة بزمن تأخر ودقة مختلفين. بيانات NASA مجانية مع وجوب الإسناد، ويجب توضيح نوع المنتج (Early أو Late أو Final) وتاريخ المعالجة.</p><a href="https://gpm.nasa.gov/data/imerg" target="_blank" rel="noopener">صفحة IMERG الرسمية ↗</a> · <a href="https://gpm.nasa.gov/data/policy" target="_blank" rel="noopener">سياسة الاستخدام والإسناد ↗</a><div><span class="tag">مصدر مفتوح — التكامل الآلي لم يُفعّل بعد</span></div></div>
-<div class="source"><b>المركز الوطني للأرصاد — NCM</b><p>واجهة API تدعم بيانات تاريخية وحالية وتوقعات وصيغاً جغرافية. تتطلب بيانات دخول؛ لم يتم ربطها لعدم توفر اعتماد API للمشروع، كما أن شروط الخدمة والتكلفة تحتاج مراجعة.</p><a href="https://api-doc.ncm.gov.sa/en/api/getting-started" target="_blank" rel="noopener">توثيق API الرسمي ↗</a><div><span class="tag">تكامل مؤجل لحين توفر اعتماد وشروط استخدام واضحة</span></div></div>
+<div class="source"><b>المركز الوطني للأرصاد — NCM</b><p>غير مرتبط بالمرصد بقرار المالك (2026-11-26): لا تُستخدم بياناته ولا شعاره، ولا يُطلب إذنه شرطاً للتشغيل. القرار لا يعفي المشروع من أي متطلبات نظامية أخرى.</p><div><span class="tag">مستبعد من التكامل</span></div></div>
 <div class="source"><b>الهيئة العامة للمساحة والمعلومات الجيومكانية — الحدود الإدارية الرسمية</b><p>الخريطة الوطنية الرسمية هي المرجع المعتمد لحدود المملكة ومناطقها الإدارية. لم تُحمّل حدود المناطق إلى هذه النسخة بعد؛ يلزم الحصول على الطبقة من المنصة الجيومكانية الوطنية والتحقق من شروط الاستخدام وصيغة التنزيل.</p><a href="https://geosa.gov.sa/en/About/Pages/OfficialSaudiMap.aspx" target="_blank" rel="noopener">الخريطة الوطنية الرسمية ↗</a> · <a href="https://geoportal.sa/" target="_blank" rel="noopener">المنصة الجيومكانية الوطنية ↗</a><div><span class="tag">مرجع رسمي — التكامل المكاني لم يُنفّذ بعد</span></div></div>
 <div class="source"><b>Open-Meteo — بيانات الطقس المعروضة حالياً</b><p>الخطة المجانية مخصصة للاستخدام غير التجاري حتى 10,000 طلب يومياً مع الإسناد وفق CC BY 4.0. القيم في هذه اللوحة من نموذج الطقس وليست رصداً رسمياً. يجب مراجعة الشروط قبل أي استخدام تجاري أو تحميل كثيف.</p><a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">التوثيق الرسمي ↗</a> · <a href="https://open-meteo.com/en/license" target="_blank" rel="noopener">الترخيص والإسناد ↗</a><div><span class="tag">مصدر مساعد للنموذج الأولي</span></div></div>
 </section>
@@ -149,6 +151,7 @@ details.sources-wrap{margin:18px 0}details.sources-wrap>summary{font-size:16px}
 <script src="src/providers/weather/open-meteo/adapter.js"></script>
 <script src="src/providers/precipitation/chirps/adapter.js"></script>
 <script src="src/services/weather/service.js"></script>
+<script src="src/services/weather/city-comparison.js"></script>
 <script src="src/services/precipitation/service.js"></script>
 <script src="src/services/precipitation/aggregate.js"></script>
 <script src="src/services/precipitation/chirps-chart.js"></script>
@@ -314,9 +317,10 @@ function radarPopup(key,item){
 }
 function renderComparison(){
  var body=$("compareBody");if(!body)return;
- var order=Object.keys(places),mode=$("compareSort")?$("compareSort").value:"registry";
- var val=function(key){var d=radarData[key];if(!d)return null;return mode==="temperature"?d.current.temperature:mode==="max"?d.today.temperature_max:mode==="precip"?d.today.precipitation:mode==="elevation"?d.location.elevation_m:null};
- if(mode!=="registry")order.sort(function(a,b){var x=val(a),y=val(b);if((x===null||x===undefined)&&(y===null||y===undefined))return 0;if(x===null||x===undefined)return 1;if(y===null||y===undefined)return -1;return y-x});
+ var keys=Object.keys(places),mode=$("compareSort")?$("compareSort").value:"registry",order=CityComparison.order(keys,radarData,mode);
+ var ex=CityComparison.extremes(keys,radarData),nm=function(x){return x?escapeHtml(places[x.key].name):""};
+ var sum=$("compareSummary");
+ if(sum)sum.innerHTML=ex.available?'<span>الأعلى حرارة الآن: <b>'+(ex.hottest?nm(ex.hottest)+" "+number(ex.hottest.value,1)+"°":"—")+'</b></span><span>الأقل حرارة: <b>'+(ex.coolest?nm(ex.coolest)+" "+number(ex.coolest.value,1)+"°":"—")+'</b></span><span>هطول اليوم المتوقع: <b>'+(ex.wettest===null?"—":ex.any_rain?nm(ex.wettest)+" "+number(ex.wettest.value,1)+" ملم":"لا هطول متوقع في أي مدينة")+'</b></span><span>البيانات: '+ex.available+" من "+ex.total+' مدن</span>':"";
  var cell=function(v,d){return v===null||v===undefined?"—":number(v,d)};
  var rows=order.map(function(key){
   var d=radarData[key],name=escapeHtml(places[key].name);
