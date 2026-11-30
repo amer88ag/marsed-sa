@@ -29,7 +29,7 @@
   // depending on the machine timezone while preserving one-hour differences.
   function hourStamp(value) {
     const s = String(value == null ? "" : value).slice(0, 16);
-    const m = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(s);
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(s);
     if (!m || Number(m[5]) !== 0) return null;
     const parts = m.slice(1).map(Number);
     const stamp = Date.UTC(parts[0], parts[1] - 1, parts[2], parts[3]);
