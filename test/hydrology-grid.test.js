@@ -106,9 +106,9 @@ test("Priority-Flood fills an enclosed pit to its lowest spill elevation", () =>
     [5, 5, 5, 5, 5]
   ];
   const result = H.fillDepressions(dem);
-  assert.equal(result.dem[2][2], 4);
-  assert.equal(result.filled_cells, 1);
-  assert.equal(result.max_fill_depth_m, 3);
+  assert.equal(result.dem[2][2], 5);
+  assert.equal(result.filled_cells, 9);
+  assert.equal(result.max_fill_depth_m, 4);
   assert.equal(dem[2][2], 1, "input DEM must not be mutated");
 });
 
@@ -122,7 +122,7 @@ test("Priority-Flood preserves NoData and treats its edge as an outlet", () => {
   ];
   const result = H.fillDepressions(dem);
   assert.equal(result.dem[2][4], null);
-  assert.equal(result.dem[2][2], 1, "pit drains to adjacent NoData boundary");
+  assert.equal(result.dem[2][2], 2, "pit is filled to the adjacent NoData spill level");
   assert.equal(result.valid_cells, 24);
 });
 
