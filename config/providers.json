@@ -255,6 +255,94 @@
       "rate_limit": "Follow NASA guidance",
       "health_status": "not_monitored",
       "notes": "Curated list: absence of an event does not mean it did not occur."
+    },
+    {
+      "id": "hyg-database",
+      "name": "HYG Database v4.1 (astronexus)",
+      "official_url": "https://github.com/astronexus/HYG-Database",
+      "domain": "astronomy",
+      "products": [
+        "star_catalogue"
+      ],
+      "auth_mode": "none",
+      "license_status": "research_reviewed",
+      "license": "CC BY-SA 4.0 (derived subset data/sky/stars.json shared under the same licence)",
+      "attribution": "HYG Database by David Nash (astronexus), CC BY-SA 4.0",
+      "coverage": "All stars to V 6.5 (naked eye), J2000 positions, distances, magnitudes, spectra",
+      "rate_limit": "Static file bundled with the site",
+      "health_status": "not_monitored",
+      "notes": "Bundled; rebuilt with scripts/build_sky.py. Companions within 1′ of their primary are merged."
+    },
+    {
+      "id": "d3-celestial",
+      "name": "d3-celestial constellation lines (Olaf Frohn)",
+      "official_url": "https://github.com/ofrohn/d3-celestial",
+      "domain": "astronomy",
+      "products": [
+        "constellation_lines"
+      ],
+      "auth_mode": "none",
+      "license_status": "research_reviewed",
+      "license": "BSD-3-Clause",
+      "attribution": "Constellation lines © 2015 Olaf Frohn (d3-celestial)",
+      "coverage": "88 IAU constellations, stick figures",
+      "rate_limit": "Static file bundled with the site",
+      "health_status": "not_monitored",
+      "notes": "Illustrative figures, not physical links between stars."
+    },
+    {
+      "id": "astronomy-engine",
+      "name": "Astronomy Engine 2.1.19 (Don Cross)",
+      "official_url": "https://github.com/cosinekitty/astronomy",
+      "domain": "astronomy",
+      "products": [
+        "ephemeris",
+        "rise_set",
+        "moon_phase",
+        "eclipses"
+      ],
+      "auth_mode": "none",
+      "license_status": "research_reviewed",
+      "license": "MIT",
+      "attribution": "Astronomy Engine by Don Cross, MIT",
+      "coverage": "Sun, Moon, planets; ±1 arcminute vs JPL Horizons (per the project)",
+      "rate_limit": "Local computation",
+      "health_status": "not_monitored",
+      "notes": "Vendored in vendor/astronomy-engine/2.1.19."
+    },
+    {
+      "id": "noaa-wmm",
+      "name": "World Magnetic Model WMM2025 (NOAA NCEI / BGS)",
+      "official_url": "https://www.ncei.noaa.gov/products/world-magnetic-model",
+      "domain": "geomagnetism",
+      "products": [
+        "magnetic_declination"
+      ],
+      "auth_mode": "none",
+      "license_status": "research_reviewed",
+      "license": "Public domain (U.S. Government work)",
+      "attribution": "NOAA NCEI & British Geological Survey, WMM2025",
+      "coverage": "Global, valid 2024-11-13 to 2029-11-13",
+      "rate_limit": "Local computation",
+      "health_status": "not_monitored",
+      "notes": "Coefficients vendored in vendor/wmm/2025; evaluator verified against the 12 official test values."
+    },
+    {
+      "id": "imo-meteor-calendar",
+      "name": "IMO Meteor Shower Calendar 2026 — Working List",
+      "official_url": "https://www.imo.net/resources/calendar/",
+      "domain": "astronomy",
+      "products": [
+        "meteor_showers"
+      ],
+      "auth_mode": "none",
+      "license_status": "research_reviewed",
+      "license": "Facts (dates, radiants, ZHR) cited with attribution",
+      "attribution": "International Meteor Organization, Meteor Shower Calendar 2026 (J. Rendtel, ed.), Table 5",
+      "coverage": "13 major showers",
+      "rate_limit": "Static table",
+      "health_status": "not_monitored",
+      "notes": "Peaks computed yearly from the solar longitude of maximum."
     }
   ]
 }

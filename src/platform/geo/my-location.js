@@ -1,0 +1,74 @@
+// Opt-in device location for the weather pages ("موقعي الحالي").
+// The browser asks the user for permission; nothing is requested without a tap.
+// Coordinates are rounded to 2 decimals (about 1 km) before they leave this module,
+// so only the rounded point reaches the forecast APIs. Coordinates are never stored:
+// pages may remember only that "here" was the chosen option.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.MyLocation = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+  const KEY = "here";
+  const NAME = "موقعي الحالي";
+
+  function round2(v) { return Math.round(Number(v) * 100) / 100; }
+
+  function place(lat, lon) {
+    const a = round2(lat), b = round2(lon);
+    if (!isFinite(a) || !isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return null;
+    return { id: KEY, name: NAME, lat: a, lon: b, approximate: true };
+  }
+
+  // Great-circle distance in km.
+  function distanceKm(a, b) {
+    const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  // Nearest registered place, for a human label only ("قرب أبها · 12 كم").
+  function nearest(point, places) {
+    let best = null;
+    Object.keys(places || {}).forEach(function (k) {
+      const p = places[k];
+      if (!p || !isFinite(p.lat) || !isFinite(p.lon)) return;
+      const d = distanceKm(point, p);
+      if (!best || d < best.km) best = { key: k, name: p.name, km: d };
+    });
+    return best;
+  }
+
+  function label(point, places) {
+    const n = nearest(point, places);
+    const coords = point.lat.toFixed(2) + "°، " + point.lon.toFixed(2) + "°";
+    if (!n) return NAME + " (" + coords + ")";
+    return NAME + " · قرب " + n.name + " (" + (n.km < 1 ? "أقل من 1" : Math.round(n.km)) + " كم) · " + coords;
+  }
+
+  function errorText(err) {
+    const code = err && err.code;
+    if (code === 1) return "لم تسمح بالوصول إلى الموقع. فعّله من إعدادات المتصفح أو اختر مدينة من القائمة.";
+    if (code === 3) return "انتهت مهلة تحديد الموقع. حاول مجدداً أو اختر مدينة من القائمة.";
+    if (code === "unsupported") return "المتصفح لا يدعم تحديد الموقع. اختر مدينة من القائمة.";
+    if (code === "insecure") return "تحديد الموقع يتطلب اتصالاً آمناً (https). اختر مدينة من القائمة.";
+    return "تعذّر تحديد الموقع الحالي. اختر مدينة من القائمة.";
+  }
+
+  // Resolves to a rounded place; rejects with {code, message}. `nav` is injectable for tests.
+  function request(nav, opts) {
+    nav = nav || (typeof navigator !== "undefined" ? navigator : null);
+    return new Promise(function (resolve, reject) {
+      const fail = function (e) { reject({ code: e && e.code, message: errorText(e) }); };
+      if (typeof window !== "undefined" && window.isSecureContext === false) return fail({ code: "insecure" });
+      if (!nav || !nav.geolocation) return fail({ code: "unsupported" });
+      nav.geolocation.getCurrentPosition(function (pos) {
+        const p = place(pos.coords.latitude, pos.coords.longitude);
+        if (!p) return fail({ code: "invalid" });
+        resolve(p);
+      }, fail, Object.assign({ enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }, opts || {}));
+    });
+  }
+
+  return { KEY, NAME, round2, place, distanceKm, nearest, label, errorText, request };
+});

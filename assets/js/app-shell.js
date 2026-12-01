@@ -18,7 +18,7 @@
     { slug: "satellite", label: "صور الأقمار", icon: "🛰", ring: "#b27cf0" },
     { slug: "earth-memory", label: "ذاكرة الأرض", icon: "🌍", ring: "#7cb8f0" },
     { slug: "flights", label: "الطيران", icon: "✈", ring: "#8a8cf0" },
-    { slug: "sat-radar", label: "رادار الأقمار", icon: "◎", ring: "#d07cf0" },
+    { slug: "sat-radar", label: "الفلك", icon: "◎", ring: "#d07cf0", also: ["sky", "moon"] },
     { slug: "", label: "اللوحة", icon: "▦", ring: "#a9b8d6", href: "index.html" }
   ];
   function current() {
@@ -55,7 +55,7 @@
       s.textContent = it.icon;
       a.appendChild(s);
       a.appendChild(document.createTextNode(it.label));
-      if (it.slug === here) a.setAttribute("aria-current", "page");
+      if (it.slug === here || (it.also && it.also.indexOf(here) >= 0)) a.setAttribute("aria-current", "page");
       nav.appendChild(a);
     });
     dock.appendChild(nav);

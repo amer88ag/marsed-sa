@@ -336,6 +336,31 @@
       ],
       "data_class": "model_forecast",
       "safety_notice": "نمط عام بتباعد ~165 كم؛ ليست رادار أمطار."
+    },
+    {
+      "id": "sky-guide",
+      "title": "دليل السماء – تعرّف على نجومك",
+      "category": "astronomy",
+      "description": "خريطة سماء تفاعلية ووضع كاميرا لأسماء النجوم والكوكبات والكواكب من موقع المستخدم، مع بطاقة لكل نجم وزخات الشهب وأطوار القمر.",
+      "status": "research",
+      "ui_entry": "sky/index.html",
+      "provider_ids": [
+        "hyg-database",
+        "d3-celestial",
+        "astronomy-engine",
+        "noaa-wmm",
+        "imo-meteor-calendar",
+        "open-meteo"
+      ],
+      "capabilities": [
+        "sky_map",
+        "augmented_reality",
+        "star_search",
+        "plate_solving",
+        "offline"
+      ],
+      "data_class": "computed_astronomy",
+      "safety_notice": "مواقع محسوبة وليست رصداً؛ الظهور الفعلي يتوقف على الظلام والتلوث الضوئي والغيوم. لا تنظر إلى الشمس."
     }
   ]
 }
