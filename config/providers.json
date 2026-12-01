@@ -343,6 +343,57 @@
       "rate_limit": "Static table",
       "health_status": "not_monitored",
       "notes": "Peaks computed yearly from the solar longitude of maximum."
+    },
+    {
+      "id": "nasa-svs-lroc",
+      "name": "NASA SVS CGI Moon Kit — LRO LROC WAC colour mosaic",
+      "official_url": "https://svs.gsfc.nasa.gov/4720",
+      "domain": "astronomy",
+      "products": [
+        "lunar_reference_map"
+      ],
+      "auth_mode": "none",
+      "license_status": "research_reviewed",
+      "license": "Public domain (NASA); credit NASA's Scientific Visualization Studio",
+      "attribution": "NASA's Scientific Visualization Studio (LRO/LROC)",
+      "coverage": "Whole Moon, equirectangular 2k and 4k",
+      "rate_limit": "Static files bundled with the site",
+      "health_status": "not_monitored",
+      "notes": "Copied unmodified from NASA's nasa/virgo repository (Git LFS, hash verified). Reference mosaic, not tonight's Moon."
+    },
+    {
+      "id": "usgs-planetary-nomenclature",
+      "name": "Gazetteer of Planetary Nomenclature (IAU WGPSN / USGS)",
+      "official_url": "https://planetarynames.wr.usgs.gov/",
+      "domain": "astronomy",
+      "products": [
+        "lunar_feature_names"
+      ],
+      "auth_mode": "none",
+      "license_status": "research_reviewed",
+      "license": "Public domain (U.S. Government work)",
+      "attribution": "IAU WGPSN; USGS Astrogeology Science Center",
+      "coverage": "2,022 named lunar features (lettered satellite craters excluded)",
+      "rate_limit": "Static file bundled with the site",
+      "health_status": "not_monitored",
+      "notes": "Export MOON_nomenclature_center_pts (2026-06-06), built with scripts/build_moon.py."
+    },
+    {
+      "id": "nasa-nssdca-lunar-sites",
+      "name": "NASA NSSDCA — Spacecraft on the Moon",
+      "official_url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html",
+      "domain": "astronomy",
+      "products": [
+        "landing_sites"
+      ],
+      "auth_mode": "none",
+      "license_status": "research_reviewed",
+      "license": "Public domain (NASA); attribution given",
+      "attribution": "NASA NSSDCA (D. R. Williams)",
+      "coverage": "28 soft landings 1966–2025",
+      "rate_limit": "Static table",
+      "health_status": "not_monitored",
+      "notes": "Cross-checked against IAU 'Statio' features (< 3 km)."
     }
   ]
 }

@@ -361,6 +361,29 @@
       ],
       "data_class": "computed_astronomy",
       "safety_notice": "مواقع محسوبة وليست رصداً؛ الظهور الفعلي يتوقف على الظلام والتلوث الضوئي والغيوم. لا تنظر إلى الشمس."
+    },
+    {
+      "id": "moon-camera",
+      "title": "كاميرا القمر – تصوير واستكشاف القمر",
+      "category": "astronomy",
+      "description": "تصوير القمر بالكاميرا مع طوره ومسافته وقطره الظاهري ومواعيد الخسوف والكسوف، وخريطة قمرية تفاعلية، ومطابقة الصورة بالخريطة، وسجل صور محلي.",
+      "status": "research",
+      "ui_entry": "moon/index.html",
+      "provider_ids": [
+        "astronomy-engine",
+        "nasa-svs-lroc",
+        "usgs-planetary-nomenclature",
+        "nasa-nssdca-lunar-sites"
+      ],
+      "capabilities": [
+        "camera_capture",
+        "lunar_map",
+        "image_matching",
+        "photo_log",
+        "offline"
+      ],
+      "data_class": "computed_astronomy",
+      "safety_notice": "الخريطة مرجع مركّب وليست صورة الليلة؛ أسماء المعالم على الصورة تراكب محسوب. لا تنظر إلى الشمس."
     }
   ]
 }

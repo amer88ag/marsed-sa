@@ -288,11 +288,11 @@
     } else if (o.kind === "moon") {
       h = "<h2>القمر</h2><dl><dt>الطور</dt><dd>" + S.moon.phase_ar + " · إضاءة " + Math.round(S.moon.illumination * 100) + "٪</dd>" + pos + "<dt>المصدر</dt><dd>محسوب بـ Astronomy Engine</dd></dl>";
     } else {
-      h = "<h2>الشمس</h2><dl>" + pos + "</dl><p class=\"note\">لا تنظر إلى الشمس مباشرة ولا عبر الكاميرا أو أي منظار.</p>";
+      h = "<h2>الشمس</h2><dl>" + pos + "</dl><p class=\"sub-txt\">لا تنظر إلى الشمس مباشرة ولا عبر الكاميرا أو أي منظار.</p>";
     }
-    if (g) h += "<p class=\"note\"><b>إرشاد الكاميرا:</b> " + esc(g.text) + "</p>";
-    else if (o.alt <= 0) h += "<p class=\"note\">الجرم تحت الأفق الآن.</p>";
-    else h += "<p class=\"note\">للعثور عليه: انظر نحو " + E.compassAr(o.az) + " وارفع نظرك " + Math.round(o.alt) + "° فوق الأفق (قبضة اليد الممدودة ≈ 10°).</p>";
+    if (g) h += "<p class=\"sub-txt\"><b>إرشاد الكاميرا:</b> " + esc(g.text) + "</p>";
+    else if (o.alt <= 0) h += "<p class=\"sub-txt\">الجرم تحت الأفق الآن.</p>";
+    else h += "<p class=\"sub-txt\">للعثور عليه: انظر نحو " + E.compassAr(o.az) + " وارفع نظرك " + Math.round(o.alt) + "° فوق الأفق (قبضة اليد الممدودة ≈ 10°).</p>";
     el.innerHTML = h; el.hidden = false;
   }
 
@@ -305,7 +305,7 @@
       if (E.normalizeAr("القمر").indexOf(nq) >= 0 || "moon".indexOf(q.toLowerCase()) === 0) out.push({ o: { kind: "moon" }, label: "القمر", sub: "" });
       E.search(S.index, q, 8).forEach(function (s) { out.push({ o: { kind: "star", i: s.idx }, label: E.arabicName(s, S.names).text, sub: (s.name_en || E.scientificName(s) || "") + " · قدر " + f1(s.mag, 1) }); });
     }
-    $("results").innerHTML = out.length || !q ? "" : "<p class=\"note\">لا توجد نتيجة في الفهرس (نجوم حتى القدر 6.5 والكواكب والقمر).</p>";
+    $("results").innerHTML = out.length || !q ? "" : "<p class=\"sub-txt\">لا توجد نتيجة في الفهرس (نجوم حتى القدر 6.5 والكواكب والقمر).</p>";
     out.forEach(function (r) {
       var b = document.createElement("button"); b.type = "button";
       var c = current(r.o);
@@ -325,32 +325,32 @@
       for (var i = 0; i < S.stars.length && rows.length < n; i++) { var v = E.visibility(S.stars[i].mag, S.hor[i].alt, S.cond); if (v.id === "visible" || v.id === "marginal") rows.push([i, v]); }
       h = "<div class=\"row\" style=\"margin-bottom:6px\"><button type=\"button\" id=\"top10\" aria-pressed=\"" + (n === 10) + "\">ألمع 10</button><button type=\"button\" id=\"top20\" aria-pressed=\"" + (n === 20) + "\">ألمع 20</button></div>";
       h += rows.length ? "<table><tr><th>النجم</th><th>القدر</th><th>الاتجاه</th><th>الارتفاع</th><th></th></tr>" + rows.map(function (r) { var s = S.stars[r[0]], hh = S.hor[r[0]]; return "<tr><td>" + esc(E.arabicName(s, S.names).text) + "<br><small class=\"badge " + r[1].id + "\">" + esc(r[1].id === "visible" ? "يُرى غالباً" : "على حد الرؤية") + "</small></td><td>" + f1(s.mag, 1) + "</td><td>" + E.compassAr(hh.az) + "</td><td>" + f1(hh.alt, 0) + "°</td><td>" + pick({ kind: "star", i: r[0] }) + "</td></tr>"; }).join("") + "</table>"
-        : "<p class=\"note\">لا توجد نجوم مرجّح ظهورها بالعين الآن (" + esc(S.cond.notes.join("، ") || "حسب حد الرؤية المقدّر") + ").</p>";
-      h += "<p class=\"note\">الترتيب حسب السطوع، ويشمل فقط ما يرجح ظهوره بعد احتساب الارتفاع وامتصاص الجو والشفق والقمر والتلوث الضوئي" + (S.cloud === null ? " (الغيوم غير محتسبة لعدم توفرها)" : "") + ".</p>";
+        : "<p class=\"sub-txt\">لا توجد نجوم مرجّح ظهورها بالعين الآن (" + esc(S.cond.notes.join("، ") || "حسب حد الرؤية المقدّر") + ").</p>";
+      h += "<p class=\"sub-txt\">الترتيب حسب السطوع، ويشمل فقط ما يرجح ظهوره بعد احتساب الارتفاع وامتصاص الجو والشفق والقمر والتلوث الضوئي" + (S.cloud === null ? " (الغيوم غير محتسبة لعدم توفرها)" : "") + ".</p>";
     } else if (S.list === "later") {
       var nw = E.nightWindow(S.obs, S.date), end = nw.sunrise ? new Date(nw.sunrise) : new Date(S.date.getTime() + 10 * 3600000), rowsL = [];
       for (var j = 0; j < S.stars.length && rowsL.length < 15; j++) {
         var s2 = S.stars[j]; if (s2.mag > 2.5 || S.hor[j].alt > 0) continue;
         var rs = E.starRiseSet(s2, S.obs, S.date); if (rs.rise && new Date(rs.rise) < end) rowsL.push([j, rs]);
       }
-      h = "<p class=\"note\">الغروب " + t(nw.sunset) + " · بداية الظلام الفلكي " + t(nw.dusk_astronomical) + " · نهايته " + t(nw.dawn_astronomical) + " · الشروق " + t(nw.sunrise) + "</p>";
-      h += rowsL.length ? "<table><tr><th>النجم اللامع</th><th>يشرق</th><th>من جهة</th><th></th></tr>" + rowsL.sort(function (a, b) { return a[1].rise < b[1].rise ? -1 : 1; }).map(function (r) { var s = S.stars[r[0]]; return "<tr><td>" + esc(E.arabicName(s, S.names).text) + " (" + f1(s.mag, 1) + ")</td><td>" + t(r[1].rise) + "</td><td>الشرق" + (s.dec > 20 ? " الشمالي" : s.dec < -20 ? " الجنوبي" : "") + "</td><td>" + pick({ kind: "star", i: r[0] }) + "</td></tr>"; }).join("") + "</table>" : "<p class=\"note\">لا نجوم لامعة (قدر ≤ 2.5) تشرق قبل الفجر.</p>";
+      h = "<p class=\"sub-txt\">الغروب " + t(nw.sunset) + " · بداية الظلام الفلكي " + t(nw.dusk_astronomical) + " · نهايته " + t(nw.dawn_astronomical) + " · الشروق " + t(nw.sunrise) + "</p>";
+      h += rowsL.length ? "<table><tr><th>النجم اللامع</th><th>يشرق</th><th>من جهة</th><th></th></tr>" + rowsL.sort(function (a, b) { return a[1].rise < b[1].rise ? -1 : 1; }).map(function (r) { var s = S.stars[r[0]]; return "<tr><td>" + esc(E.arabicName(s, S.names).text) + " (" + f1(s.mag, 1) + ")</td><td>" + t(r[1].rise) + "</td><td>الشرق" + (s.dec > 20 ? " الشمالي" : s.dec < -20 ? " الجنوبي" : "") + "</td><td>" + pick({ kind: "star", i: r[0] }) + "</td></tr>"; }).join("") + "</table>" : "<p class=\"sub-txt\">لا نجوم لامعة (قدر ≤ 2.5) تشرق قبل الفجر.</p>";
     } else if (S.list === "sys") {
       h = "<table><tr><th>الجرم</th><th>القدر</th><th>الحالة</th><th></th></tr>" + S.planets.map(function (p) { var v = E.visibility(p.mag, p.alt, S.cond); return "<tr><td>" + esc(p.name_ar) + "</td><td>" + f1(p.mag, 1) + "</td><td><small class=\"badge " + v.id + "\">" + esc(v.ar) + "</small>" + (p.alt > 0 ? "<br>" + E.compassAr(p.az) + " · " + f1(p.alt, 0) + "°" : "") + "</td><td>" + pick({ kind: "planet", p: { id: p.id } }) + "</td></tr>"; }).join("") + "</table>";
-      h += "<p class=\"note\"><b>القمر:</b> " + S.moon.phase_ar + "، إضاءة " + Math.round(S.moon.illumination * 100) + "٪. الأطوار القادمة: " + E.nextMoonPhases(S.date, 4).map(function (m) { return m.label + " " + dt(m.date); }).join(" · ") + "</p>";
-      h += "<p class=\"note\">أورانوس على حد الرؤية بالعين في سماء مظلمة جداً، ونبتون لا يُرى إلا بمنظار.</p>";
+      h += "<p class=\"sub-txt\"><b>القمر:</b> " + S.moon.phase_ar + "، إضاءة " + Math.round(S.moon.illumination * 100) + "٪. الأطوار القادمة: " + E.nextMoonPhases(S.date, 4).map(function (m) { return m.label + " " + dt(m.date); }).join(" · ") + "</p>";
+      h += "<p class=\"sub-txt\">أورانوس على حد الرؤية بالعين في سماء مظلمة جداً، ونبتون لا يُرى إلا بمنظار.</p>";
     } else if (S.list === "meteors") {
       var mp = E.meteorPeaks(S.date);
       h = "<table><tr><th>الزخة</th><th>الذروة المتوقعة</th><th>المعدل عند الذروة (ZHR)</th><th>القمر</th></tr>" + mp.map(function (m) { return "<tr><td>" + esc(m.ar) + "<br><small>" + esc(m.en) + " · نشطة " + esc(m.active) + "</small></td><td>" + dt(m.peak) + "</td><td>" + m.zhr + "</td><td>" + Math.round(m.moon_illumination * 100) + "٪</td></tr>"; }).join("") + "</table>";
-      h += "<p class=\"note\">المصدر: " + esc(E.METEOR_SOURCE) + ". موعد الذروة محسوب من خط طول الشمس عند الذروة (λ☉)، وقد يتقدم أو يتأخر ساعات. ZHR معدل نظري في سماء مثالية والمشع في سمت الرأس؛ العدد الفعلي أقل غالباً، وضوء القمر يقلله.</p>";
+      h += "<p class=\"sub-txt\">المصدر: " + esc(E.METEOR_SOURCE) + ". موعد الذروة محسوب من خط طول الشمس عند الذروة (λ☉)، وقد يتقدم أو يتأخر ساعات. ZHR معدل نظري في سماء مثالية والمشع في سمت الرأس؛ العدد الفعلي أقل غالباً، وضوء القمر يقلله.</p>";
     } else if (S.list === "lp") {
-      h = "<p class=\"note\">التلوث الضوئي يرفع سطوع السماء فيختفي النجم الخافت. حدد مستوى سماء موقعك (مقياس بورتل) من القائمة أعلاه؛ لا توجد لدينا خريطة تلوث ضوئي مجانية مفتوحة نقرأ منها قيمة موقعك تلقائياً، لذلك يبقى الاختيار يدوياً.</p><table><tr><th>المستوى</th><th>الوصف</th><th>أخفت نجم يُرى تقريباً</th></tr>" +
-        Object.keys(E.BORTLE).map(function (k) { return "<tr" + (Number(k) === S.bortle ? " style=\"background:rgba(61,143,224,.2)\"" : "") + "><td>" + k + "</td><td>" + esc(E.BORTLE[k].ar) + "</td><td>" + E.BORTLE[k].nelm + "</td></tr>"; }).join("") + "</table><p class=\"note\">المرجع: مقياس بورتل (Bortle 2001). الأرقام متوسطات تقريبية؛ وتكيّف العين مع الظلام 20–30 دقيقة يحسّن الرؤية. الغبار والرطوبة يرفعان امتصاص الجو قرب الأفق.</p>";
+      h = "<p class=\"sub-txt\">التلوث الضوئي يرفع سطوع السماء فيختفي النجم الخافت. حدد مستوى سماء موقعك (مقياس بورتل) من القائمة أعلاه؛ لا توجد لدينا خريطة تلوث ضوئي مجانية مفتوحة نقرأ منها قيمة موقعك تلقائياً، لذلك يبقى الاختيار يدوياً.</p><table><tr><th>المستوى</th><th>الوصف</th><th>أخفت نجم يُرى تقريباً</th></tr>" +
+        Object.keys(E.BORTLE).map(function (k) { return "<tr" + (Number(k) === S.bortle ? " style=\"background:rgba(61,143,224,.2)\"" : "") + "><td>" + k + "</td><td>" + esc(E.BORTLE[k].ar) + "</td><td>" + E.BORTLE[k].nelm + "</td></tr>"; }).join("") + "</table><p class=\"sub-txt\">المرجع: مقياس بورتل (Bortle 2001). الأرقام متوسطات تقريبية؛ وتكيّف العين مع الظلام 20–30 دقيقة يحسّن الرؤية. الغبار والرطوبة يرفعان امتصاص الجو قرب الأفق.</p>";
     } else if (S.list === "learn") {
       var named = S.stars.filter(function (s) { return s.name_ar; }).slice(0, 40);
-      h = "<p class=\"note\"><b>الكوكبة</b> منطقة من السماء حددها الاتحاد الفلكي الدولي (88 كوكبة)، والخطوط بين نجومها رسوم توضيحية لتسهيل التعرف وليست روابط حقيقية؛ فنجوم الكوكبة الواحدة قد تفصل بينها مئات السنين الضوئية.</p><p class=\"note\"><b>الأسماء العربية الموروثة:</b> كثير من أسماء النجوم العالمية أصلها عربي، مثل الدبران (Aldebaran) والنسر الواقع (Vega عبر «واقع») ورجل الجبار (Rigel) ومنكب الجوزاء (Betelgeuse). القائمة أدناه أشهرها في فهرسنا:</p>" +
+      h = "<p class=\"sub-txt\"><b>الكوكبة</b> منطقة من السماء حددها الاتحاد الفلكي الدولي (88 كوكبة)، والخطوط بين نجومها رسوم توضيحية لتسهيل التعرف وليست روابط حقيقية؛ فنجوم الكوكبة الواحدة قد تفصل بينها مئات السنين الضوئية.</p><p class=\"sub-txt\"><b>الأسماء العربية الموروثة:</b> كثير من أسماء النجوم العالمية أصلها عربي، مثل الدبران (Aldebaran) والنسر الواقع (Vega عبر «واقع») ورجل الجبار (Rigel) ومنكب الجوزاء (Betelgeuse). القائمة أدناه أشهرها في فهرسنا:</p>" +
         "<table><tr><th>الاسم العربي</th><th>الاسم العالمي</th><th>الكوكبة</th><th></th></tr>" + named.map(function (s) { var c = S.cons.filter(function (x) { return x.id === s.con; })[0]; return "<tr><td>" + esc(s.name_ar) + "</td><td>" + esc(s.name_en || "") + "</td><td>" + esc(c ? c.ar : s.con) + "</td><td>" + pick({ kind: "star", i: s.idx }) + "</td></tr>"; }).join("") + "</table>" +
-        "<p class=\"note\">مرجع الأسماء: Kunitzsch & Smart, A Dictionary of Modern Star Names (2006)، مع اختيار ما ثبت أصله العربي فقط.</p>";
+        "<p class=\"sub-txt\">مرجع الأسماء: Kunitzsch & Smart, A Dictionary of Modern Star Names (2006)، مع اختيار ما ثبت أصله العربي فقط.</p>";
     }
     el.innerHTML = h;
     Array.prototype.forEach.call(el.querySelectorAll("[data-pick]"), function (b) { b.onclick = function () { var o = JSON.parse(b.getAttribute("data-pick")); if (o.kind === "planet") o.p = S.planets.filter(function (p) { return p.id === o.p.id; })[0]; select(o, true); }; });
@@ -454,7 +454,7 @@
     for (var i = 0; i < S.stars.length && items.length < 10; i++) if (S.hor[i].alt > 10 && S.stars[i].mag < 2.2) items.push({ o: { kind: "star", i: i }, label: E.arabicName(S.stars[i], S.names).text });
     S.planets.forEach(function (p) { if (p.alt > 10 && p.mag < 1.5) items.unshift({ o: { kind: "planet", p: p }, label: p.name_ar + " (كوكب)" }); });
     if (S.moon.alt > 5) items.unshift({ o: { kind: "moon" }, label: "القمر" });
-    $("calList").innerHTML = items.length ? "" : "<p class=\"note\">لا توجد أجرام لامعة فوق 10° الآن.</p>";
+    $("calList").innerHTML = items.length ? "" : "<p class=\"sub-txt\">لا توجد أجرام لامعة فوق 10° الآن.</p>";
     items.forEach(function (it) { var b = document.createElement("button"); b.type = "button"; b.textContent = it.label; b.onclick = function () { AR.calTarget = it.o; Array.prototype.forEach.call($("calList").children, function (x) { x.setAttribute("aria-pressed", x === b); }); $("calDone").disabled = false; }; $("calList").appendChild(b); });
     $("calModal").hidden = false;
   };

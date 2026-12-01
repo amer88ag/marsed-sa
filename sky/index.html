@@ -46,7 +46,7 @@ button:disabled{opacity:.5}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:0 0 auto;font-size:12px;padding:6px 11px;border-radius:16px}
 table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:start;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.07)}th{color:var(--sub);font-weight:500}
 td button{padding:2px 8px;font-size:12px}
-.note{font-size:12px;color:var(--sub);line-height:1.8}
+.sub-txt{font-size:12px;color:var(--sub);line-height:1.8}
 .foot{font-size:11px;color:var(--sub);line-height:1.9;padding:6px 4px 14px}.foot a{color:var(--acc)}
 details summary{cursor:pointer;color:var(--acc);font-size:13px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:20}.modal[hidden]{display:none}.modal .card{max-width:420px;width:92%;max-height:80vh;overflow:auto}
@@ -55,7 +55,7 @@ details summary{cursor:pointer;color:var(--acc);font-size:13px}
 </head>
 <body class="app-skin">
 <div class="wrap">
-<nav class="astro-tabs" aria-label="خدمات الفلك"><a href="../sat-radar/">الأقمار الصناعية</a><a href="./" aria-current="page">دليل السماء</a></nav>
+<nav class="astro-tabs" aria-label="خدمات الفلك"><a href="../sat-radar/">الأقمار الصناعية</a><a href="./" aria-current="page">دليل السماء</a><a href="../moon/">كاميرا القمر</a></nav>
 <h1>دليل السماء – تعرّف على نجومك</h1>
 <p class="lead">مواقع النجوم والكواكب والقمر محسوبة على جهازك من موقعك ووقتك. هذه حسابات فلكية وليست رصداً؛ ظهور النجم فعلياً يتوقف على الظلام والتلوث الضوئي والغيوم.</p>
 
@@ -80,7 +80,7 @@ details summary{cursor:pointer;color:var(--acc);font-size:13px}
   <div class="mapbtns"><button id="zin" type="button" aria-label="تقريب">＋</button><button id="zout" type="button" aria-label="تبعيد">－</button><button id="zreset" type="button" aria-label="السماء كاملة">⌂</button></div>
  </div>
  <div class="toggles" role="group" aria-label="خيارات الخريطة"><button type="button" data-t="lines" aria-pressed="true">خطوط الكوكبات</button><button type="button" data-t="conNames" aria-pressed="true">أسماء الكوكبات</button><button type="button" data-t="names" aria-pressed="true">أسماء النجوم</button><button type="button" data-t="faint" aria-pressed="false">النجوم الخافتة</button><button type="button" data-t="path" aria-pressed="false">مسار النجم الليلة</button></div>
- <p class="note">اسحب لتحريك السماء، وقرّب بإصبعين أو بالأزرار، واضغط على نجم لعرض بطاقته. مركز الخريطة الافتراضي سمت الرأس: الشمال أعلى والجنوب أسفل والشرق يساراً.</p>
+ <p class="sub-txt">اسحب لتحريك السماء، وقرّب بإصبعين أو بالأزرار، واضغط على نجم لعرض بطاقته. مركز الخريطة الافتراضي سمت الرأس: الشمال أعلى والجنوب أسفل والشرق يساراً.</p>
 </div>
 
 <div id="arPane" hidden>
@@ -88,11 +88,11 @@ details summary{cursor:pointer;color:var(--acc);font-size:13px}
   <div class="arinfo" id="arInfo">اضغط «تشغيل الكاميرا والحساسات». سيطلب المتصفح إذن الكاميرا والحركة.</div>
   <div class="arbar"><button id="arStart" class="pri" type="button">تشغيل الكاميرا والحساسات</button><button id="arCal" type="button" disabled>معايرة على نجم</button><button id="arMatch" type="button" disabled>مطابقة صورة النجوم</button></div>
  </div>
- <div class="row" style="margin-top:8px"><label>مجال رؤية الكاميرا الأفقي (درجة)<input id="fov" type="range" min="35" max="100" step="1" value="62"></label><span class="note" id="fovVal">62°</span></div>
- <p class="note">البوصلة وحدها لا تكفي لتحديد النجوم بدقة. ابدأ بالمعايرة على نجم لامع تعرفه، ثم استخدم «مطابقة صورة النجوم» في سماء مظلمة لتصحيح الاتجاه ومجال الرؤية من صورة الكاميرا نفسها.</p>
+ <div class="row" style="margin-top:8px"><label>مجال رؤية الكاميرا الأفقي (درجة)<input id="fov" type="range" min="35" max="100" step="1" value="62"></label><span class="sub-txt" id="fovVal">62°</span></div>
+ <p class="sub-txt">البوصلة وحدها لا تكفي لتحديد النجوم بدقة. ابدأ بالمعايرة على نجم لامع تعرفه، ثم استخدم «مطابقة صورة النجوم» في سماء مظلمة لتصحيح الاتجاه ومجال الرؤية من صورة الكاميرا نفسها.</p>
 </div>
 
-<section class="card search" style="margin-top:10px"><label class="note" for="q">ابحث عن نجم أو كوكب بالاسم العربي أو العالمي</label><input id="q" type="search" placeholder="مثال: سهيل، الشعرى، Vega، المريخ" autocomplete="off" style="width:100%;margin-top:4px"><div class="results" id="results"></div></section>
+<section class="card search" style="margin-top:10px"><label class="sub-txt" for="q">ابحث عن نجم أو كوكب بالاسم العربي أو العالمي</label><input id="q" type="search" placeholder="مثال: سهيل، الشعرى، Vega، المريخ" autocomplete="off" style="width:100%;margin-top:4px"><div class="results" id="results"></div></section>
 
 <section class="card sheet" id="card" hidden aria-live="polite"></section>
 
@@ -104,7 +104,7 @@ details summary{cursor:pointer;color:var(--acc);font-size:13px}
 <p class="foot" id="foot">المصادر: فهرس النجوم <a href="https://github.com/astronexus/HYG-Database">HYG Database v4.1</a> (David Nash، رخصة CC BY-SA 4.0؛ الملف المشتق منشور بالرخصة نفسها) · خطوط الكوكبات <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> (Olaf Frohn، BSD-3) · حسابات الكواكب والقمر والشمس <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (Don Cross، MIT) · الانحراف المغناطيسي من نموذج WMM2025 (NOAA/BGS، ملكية عامة) · زخات الشهب من تقويم IMO 2026 · الغيوم من Open-Meteo (CC BY 4.0) عند توفر الاتصال. الأسماء العربية الموروثة لمجموعة مختارة من النجوم؛ وبقية النجوم بتسمية منهجية (حرف باير + اسم الكوكبة).</p>
 </div>
 
-<div class="modal" id="calModal" hidden><div class="card"><h2 style="margin:0 0 6px;font-size:17px">معايرة على نجم</h2><p class="note">اختر جرماً تراه بوضوح، ثم وجّه الدائرة في منتصف الشاشة إليه واضغط «تم».</p><div id="calList" class="results"></div><div class="row" style="margin-top:8px"><button id="calDone" class="pri" type="button" disabled>تم</button><button id="calReset" type="button">إلغاء المعايرة</button><button id="calClose" type="button">إغلاق</button></div></div></div>
+<div class="modal" id="calModal" hidden><div class="card"><h2 style="margin:0 0 6px;font-size:17px">معايرة على نجم</h2><p class="sub-txt">اختر جرماً تراه بوضوح، ثم وجّه الدائرة في منتصف الشاشة إليه واضغط «تم».</p><div id="calList" class="results"></div><div class="row" style="margin-top:8px"><button id="calDone" class="pri" type="button" disabled>تم</button><button id="calReset" type="button">إلغاء المعايرة</button><button id="calClose" type="button">إغلاق</button></div></div></div>
 
 <script src="../vendor/astronomy-engine/2.1.19/astronomy.browser.min.js"></script>
 <script src="../src/platform/http/client.js"></script>
