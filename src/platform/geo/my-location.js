@@ -1,6 +1,6 @@
 // Opt-in device location for the weather pages ("موقعي الحالي").
 // The browser asks the user for permission; nothing is requested without a tap.
-// Coordinates are rounded to 2 decimals (about 1 km) before they leave this module,
+// Coordinates are rounded to 1 decimal (about 11 km) before they leave this module,
 // so only the rounded point reaches the forecast APIs. Coordinates are never stored:
 // pages may remember only that "here" was the chosen option.
 (function (root, factory) {
