@@ -1,4 +1,4 @@
-// Opt-in device location for the weather pages ("موقعي الحالي").
+// Opt-in device location ("موقعي الحالي") for the sky guide and the moon camera.
 // The browser asks the user for permission; nothing is requested without a tap.
 // Coordinates are rounded to 1 decimal (about 11 km) before they leave this module,
 // so only the rounded point reaches the forecast APIs. Coordinates are never stored:
@@ -43,7 +43,8 @@
     const n = nearest(point, places);
     const coords = point.lat.toFixed(1) + "°، " + point.lon.toFixed(1) + "°";
     if (!n) return NAME + " (" + coords + ")";
-    return NAME + " · قرب " + n.name + " (" + (n.km < 1 ? "أقل من 1" : Math.round(n.km)) + " كم) · " + coords;
+    // The point is rounded to 0.1° (≈ 11 km), so distances under ~15 km are not meaningful.
+    return NAME + " · " + (n.km < 15 ? "في منطقة " + n.name : "على بعد نحو " + Math.round(n.km / 5) * 5 + " كم من " + n.name) + " · " + coords + " (تقريبي)";
   }
 
   function errorText(err) {
@@ -70,5 +71,5 @@
     });
   }
 
-  return { KEY, NAME, round1, round2: round1, place, distanceKm, nearest, label, errorText, request };
+  return { KEY, NAME, round1, place, distanceKm, nearest, label, errorText, request };
 });

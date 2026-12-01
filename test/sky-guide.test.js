@@ -285,3 +285,41 @@ test("page wiring: astronomy section, offline cache, sources, no keys", () => {
   assert.match(app, /navigator\.serviceWorker\.register\("sw\.js", \{ scope: "\.\/" \}\)/, "service worker limited to /sky/");
   assert.match(sw, /origin !== self\.location\.origin\) return/, "cross-origin requests are not cached");
 });
+
+// ---------- privacy (location and network) ----------
+test("privacy: device location is rounded to 0.1° (≈ 11 km) and the old 2-decimal helper is gone", () => {
+  const ML = require("../src/platform/geo/my-location.js");
+  const p = ML.place(18.223, 42.567);
+  assert.deepEqual([p.lat, p.lon], [18.2, 42.6]);
+  assert.equal(ML.round2, undefined, "no helper whose name says 2 decimals");
+  assert.equal(ML.round1(-33.87), -33.9);
+  const places = require("../src/platform/geo/cities.js").placesFor("asir");
+  assert.match(ML.label({ lat: 18.2, lon: 42.5 }, places), /في منطقة أبها/, "no km precision claimed below the rounding");
+  assert.doesNotMatch(ML.label({ lat: 18.2, lon: 42.5 }, places), /\(\d+ كم\)/);
+});
+
+test("privacy: reopening a page never requests GPS by itself (the GPS choice is not restored)", () => {
+  for (const f of ["sky/sky-app.js", "moon/moon-app.js"]) {
+    const src = fs.readFileSync(f, "utf8");
+    assert.match(src, /sel\.value = saved && saved !== MyLocation\.KEY && places\[saved\] \? saved :/, f + ": a saved 'here' falls back to a city");
+    assert.doesNotMatch(src, /getCurrentPosition|watchPosition/, f + ": location only through MyLocation.request");
+    // MyLocation.request is reached only from the place chooser (user action) …
+    const calls = src.match(/MyLocation\.request\(/g) || [];
+    assert.equal(calls.length, 1, f + ": one call site");
+    assert.match(src, /if \(v === MyLocation\.KEY\) \{[^]*?MyLocation\.request\(/, f + ": … inside the 'موقعي الحالي' branch");
+    assert.doesNotMatch(src, /localStorage\.setItem\([^)]*\b(lat|lon)\b/, f + ": coordinates are never stored");
+  }
+});
+
+test("privacy: no cloud request (and so no location sent) until the user ticks the option", () => {
+  const html = fs.readFileSync("sky/index.html", "utf8"), src = fs.readFileSync("sky/sky-app.js", "utf8");
+  const box = html.match(/<input id="cloudOptIn"[^>]*>/);
+  assert.ok(box, "opt-in checkbox exists"); assert.doesNotMatch(box[0], /checked/, "unticked by default");
+  assert.match(html, /يرسل موقعاً تقريبياً بدقة نحو 11 كم/, "the page says what is sent");
+  const fn = src.slice(src.indexOf("function fetchCloud()"), src.indexOf("// ---------- computation"));
+  assert.match(fn, /\|\| !\$\("cloudOptIn"\)\.checked\) return;/, "returns before any request when unticked");
+  assert.match(fn, /MyLocation\.round1\(S\.place\.lat\)/, "coarse coordinates even for cities and manual entry");
+  assert.ok(fn.indexOf("cloudOptIn") < fn.indexOf("HttpClient.request"), "the check comes first");
+  assert.equal((src.match(/HttpClient\.request\(/g) || []).length, 1, "the cloud lookup is the only network call with a location");
+  assert.doesNotMatch(src, /localStorage\.setItem\("marsed\.sky\.cloud/, "the opt-in is not remembered");
+});

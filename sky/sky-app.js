@@ -103,7 +103,7 @@
     if (!S.cond) return;
     var c = S.cond, phase = { day: "نهار", civil: "شفق مدني", nautical: "شفق بحري", astronomical: "شفق فلكي", night: "ليل مظلم" }[c.phase];
     var parts = ["السماء: " + phase, "حد الرؤية المقدّر: قدر " + f1(c.limit_mag), "القمر: " + S.moon.phase_ar + " " + Math.round(S.moon.illumination * 100) + "٪" + (S.moon.alt > 0 ? " (فوق الأفق)" : " (تحت الأفق)"),
-      S.cloud === null ? "الغيوم: غير متاحة (لم تُجلب)" : "الغيوم الآن: " + Math.round(S.cloud) + "٪ (نموذج Open-Meteo)", "الانحراف المغناطيسي: " + f1(S.decl) + "°" + (S.decl >= 0 ? " شرقاً" : " غرباً")];
+      S.cloud === null ? ($("cloudOptIn").checked ? "الغيوم: غير متاحة الآن" : "الغيوم: غير مفعّلة (اختياري)") : "الغيوم الآن: " + Math.round(S.cloud) + "٪ (نموذج Open-Meteo)", "الانحراف المغناطيسي: " + f1(S.decl) + "°" + (S.decl >= 0 ? " شرقاً" : " غرباً")];
     $("cond").innerHTML = parts.map(function (p) { return "<span>" + esc(p) + "</span>"; }).join("") + (c.notes.length ? "<span>" + esc(c.notes.join(" · ")) + "</span>" : "");
   }
 
