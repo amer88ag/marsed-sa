@@ -22,7 +22,7 @@
       sel.appendChild(og);
     });
     var saved = null; try { saved = localStorage.getItem("marsed.moon.place"); } catch (e) {}
-    sel.value = saved === MyLocation.KEY || (saved && places[saved]) ? saved : (places.abha ? "abha" : Object.keys(places)[0]);
+    sel.value = saved && saved !== MyLocation.KEY && places[saved] ? saved : (places.abha ? "abha" : Object.keys(places)[0]);
   })();
   function setPlace(p) { S.place = p; S.obs = new A.Observer(p.lat, p.lon, p.elev || 0); refresh(); }
   function choosePlace() {
