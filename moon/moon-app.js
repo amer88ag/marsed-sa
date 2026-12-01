@@ -69,14 +69,11 @@
     var i = S.info; return { cx: cx, cy: cy, r: r, rot: -i.parallactic, mirror: false, axis_pa: i.axis_pa, lib: i.libration, sun: i.subsolar };
   }
   function drawPhase() {
-    var c = $("phaseImg"), x = c.getContext("2d"), W = c.width, H = c.height, img = x.createImageData(W, H);
-    // Oriented as seen from the site (zenith up, via the parallactic angle).
-    var geo = geoNow(W / 2, H / 2, W / 2 - 4), F = MoonMatch.frame(geo);
-    for (var y = 0; y < H; y++) for (var xx = 0; xx < W; xx++) {
-      var v = MoonMatch.renderAt(xx + 0.5, y + 0.5, geo, S.map, F), k = 4 * (y * W + xx);
-      if (v === null) { img.data[k + 3] = 0; continue; }
-      var g = Math.min(255, 30 + v * 1.6); img.data[k] = g; img.data[k + 1] = g; img.data[k + 2] = g * 0.97; img.data[k + 3] = 255;
-    }
+    var c = $("phaseImg"), x = c.getContext("2d"), W = c.width, H = c.height, img = x.createImageData(W, H), i = S.info;
+    // Oriented as seen from the site (zenith up, via the parallactic angle); realistic lighting from NASA's
+    // colour mosaic, camera-like exposure, and the colour a low Moon takes through the atmosphere.
+    var geo = geoNow(W / 2, H / 2, W / 2 - 3);
+    img.data.set(MoonMatch.renderRealistic(W, H, geo, S.map, { phaseAngle: i.phase_angle, illumination: i.illumination, altitude: i.alt > 0 ? i.alt : 45 }));
     x.putImageData(img, 0, 0);
   }
 
@@ -94,7 +91,7 @@
       var z = Math.sqrt(1 - rr), lat = Math.asin(z * Math.sin(lat0) + yn * Math.cos(lat0)) / D2R, lon = lon0 + Math.atan2(xn, z * Math.cos(lat0) - yn * Math.sin(lat0)) / D2R;
       lon = ((lon + 540) % 360) - 180;
       var tx = Math.min(tex.w - 1, ((lon + 180) / 360 * tex.w) | 0), ty = Math.min(tex.h - 1, ((90 - lat) / 180 * tex.h) | 0), ti = 4 * (ty * tex.w + tx);
-      var shade = 1; if (S.toggles.tonight && sun) { var ci = MoonMatch.incidence(lat, lon, sun); shade = ci > 0 ? 0.35 + 0.65 * Math.min(1, ci * 1.6) : 0.12; }
+      var shade = 1; if (S.toggles.tonight && sun) { var ci = MoonMatch.incidence(lat, lon, sun), t = Math.max(0, Math.min(1, (ci + 0.035) / 0.085)); t = t * t * (3 - 2 * t); shade = 0.07 + t * (0.45 + 0.55 * Math.min(1, Math.max(0, ci) * 1.8)); }
       for (var sy = 0; sy < step && py + sy < H; sy++) for (var sx = 0; sx < step && px + sx < W; sx++) { var k = 4 * ((py + sy) * W + px + sx); img.data[k] = tex.rgba[ti] * shade; img.data[k + 1] = tex.rgba[ti + 1] * shade; img.data[k + 2] = tex.rgba[ti + 2] * shade; img.data[k + 3] = 255; }
     }
     mx.putImageData(img, 0, 0);

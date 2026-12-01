@@ -26,7 +26,7 @@ select,input,button{font:inherit;color:var(--txt);background:rgba(255,255,255,.0
 select option{color:#111}button{cursor:pointer}button.pri{background:#3d8fe0;border-color:#3d8fe0;color:#fff}button[aria-pressed=true]{background:#3d8fe0;border-color:#3d8fe0;color:#fff}button:disabled{opacity:.5}
 input[type=range]{padding:0}
 .status{font-size:12px;color:var(--sub);line-height:1.8;margin:4px 2px 8px}.status.error{color:var(--bad)}
-.now{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}.now canvas{width:120px;height:120px}
+.now{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:center}.now canvas{width:140px;height:140px;border-radius:50%;background:#000}
 .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px;font-size:13px}.facts div small{display:block;color:var(--sub);font-size:11px}.facts b{font-size:15px}
 .modes{display:flex;gap:6px;margin:0 0 8px}.modes button{flex:1}
 .camwrap{position:relative;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line);aspect-ratio:3/4;max-height:70vh}
@@ -60,8 +60,8 @@ details summary{cursor:pointer;color:var(--acc);font-size:13px}
 <p class="status" id="status" role="status">جارٍ الحساب…</p>
 
 <section class="card" id="nowCard">
- <div class="now"><canvas id="phaseImg" width="240" height="240" aria-label="محاكاة شكل القمر الآن"></canvas>
-  <div><h2 id="phaseName">—</h2><div class="facts" id="facts"></div><p class="tag">الشكل محاكاة من الخريطة المرجعية والحسابات، وليس صورة حقيقية.</p></div></div>
+ <div class="now"><canvas id="phaseImg" width="420" height="420" aria-label="محاكاة واقعية لشكل القمر الآن"></canvas>
+  <div><h2 id="phaseName">—</h2><div class="facts" id="facts"></div><p class="tag">محاكاة واقعية: سطح القمر من صور NASA الحقيقية، والإضاءة والاتجاه واللون محسوبة لموقعك الآن. ليست صورة التُقطت الليلة.</p></div></div>
  <details style="margin-top:8px"><summary>الشروق والغروب ومسار القمر خلال الساعات القادمة</summary><div id="pathBox"></div></details>
  <details style="margin-top:6px"><summary>مواعيد الخسوف والكسوف القادمة</summary><div id="eclBox"></div></details>
 </section>

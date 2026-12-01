@@ -156,6 +156,68 @@
     return out;
   }
 
+  // ---------- realistic display rendering (not used for matching) ----------
+  // Lunar-Lambert reflectance (McEwen 1996: L falls with phase angle), a soft terminator (finite Sun
+  // and relief), faint earthshine on the night side, the LROC colour mosaic desaturated to the Moon's
+  // near-neutral colour, atmospheric reddening for a low Moon, filmic tone curve and an anti-aliased limb.
+  // opts: {phaseAngle (deg), illumination (0–1), altitude (deg), exposure}
+  function sampleRGB(map, lat, lon) {
+    const x = ((lon + 180) / 360) * map.w, y = ((90 - lat) / 180) * map.h;
+    const x0 = Math.min(map.w - 1, Math.max(0, Math.floor(x))), y0 = Math.min(map.h - 1, Math.max(0, Math.floor(y)));
+    const x1 = (x0 + 1) % map.w, y1 = Math.min(map.h - 1, y0 + 1), fx = x - Math.floor(x), fy = y - Math.floor(y);
+    const px = function (xx, yy, c) { return map.rgba ? map.rgba[4 * (yy * map.w + xx) + c] : map.data[yy * map.w + xx]; };
+    const out = [0, 0, 0];
+    for (let c = 0; c < 3; c++) out[c] = (px(x0, y0, c) * (1 - fx) + px(x1, y0, c) * fx) * (1 - fy) + (px(x0, y1, c) * (1 - fx) + px(x1, y1, c) * fx) * fy;
+    return out;
+  }
+  function smooth(e0, e1, x) { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
+  function realisticPixel(px, py, geo, map, F, o) {
+    let x = (px - geo.cx) / geo.r; const y = (geo.cy - py) / geo.r; const rr = Math.sqrt(x * x + y * y);
+    const edge = 1 / geo.r; if (rr > 1 + edge) return null;
+    const cover = smooth(1 + edge, 1 - edge, rr);
+    const pull = rr > 0.9999 ? 0.9999 / rr : 1; // limb pixels: sample just inside the disk
+    const s = imageToSeleno(geo.cx + (px - geo.cx) * pull, geo.cy + (py - geo.cy) * pull, geo, F);
+    if (!s) return null;
+    const mu0 = incidence(s.lat, s.lon, geo.sun), mu = Math.max(1e-3, incidence(s.lat, s.lon, geo.lib));
+    const L = Math.max(0, Math.min(1, 1 - (o.phaseAngle || 0) / 140));
+    const day = smooth(-0.035, 0.05, mu0); // soft terminator
+    const m0 = Math.max(0, mu0);
+    let refl = day * ((1 - L) * m0 + 2 * L * m0 / (m0 + mu));
+    const earthshine = 0.004 * Math.max(0, 1 - (o.illumination || 0)) * (1 - day); // faint: visible only on thin crescents, as in photos
+    refl += earthshine;
+    const c = sampleRGB(map, s.lat, s.lon), g = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    const sat = 0.18; // the Moon is close to neutral grey; keep a hint of the mosaic's colour
+    const tint = [1.0, 0.975, 0.93];
+    const alt = o.altitude === undefined ? 45 : o.altitude;
+    const X = alt > 0 ? 1 / (Math.sin(alt * D2R) + 0.50572 * Math.pow(alt + 6.07995, -1.6364)) : 40;
+    const Xc = Math.min(X, 10), ext = [Math.exp(-0.08 * (Xc - 1)), Math.exp(-0.12 * (Xc - 1)), Math.exp(-0.21 * (Xc - 1))]; // more blue lost near the horizon
+    const lin = [0, 0, 0];
+    for (let k = 0; k < 3; k++) lin[k] = Math.max(0, refl * ((g + (c[k] - g) * sat) / 255) * tint[k] * (ext[k] / ext[0]));
+    const exp = o.exposure || 2.3, rgb = [0, 0, 0];
+    for (let k = 0; k < 3; k++) rgb[k] = 255 * (1 - Math.exp(-lin[k] * exp * 1.6)); // filmic shoulder: bright highlands do not clip
+    return { rgb: rgb, lin: lin, a: cover };
+  }
+  // Renders RGBA (Uint8ClampedArray) of size w×h. Exposure is set the way a camera meters the Moon:
+  // the brightest lit area (95th percentile) is placed near the top of the tone curve, so a thin
+  // crescent looks as bright as it does to the eye instead of a dim sliver (opts.exposure overrides).
+  function renderRealistic(w, h, geo, map, opts) {
+    const out = new Uint8ClampedArray(w * h * 4), F = frame(geo), o = Object.assign({}, opts || {}), px = new Array(w * h);
+    const lum = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = realisticPixel(x + 0.5, y + 0.5, geo, map, F, Object.assign({}, o, { exposure: 1 }));
+      px[y * w + x] = p; if (p) { const l = 0.299 * p.lin[0] + 0.587 * p.lin[1] + 0.114 * p.lin[2]; if (l > 0.01) lum.push(l); }
+    }
+    let exposure = o.exposure;
+    if (!exposure) { lum.sort(function (a, b) { return a - b; }); const p95 = lum.length ? lum[Math.floor(lum.length * 0.95)] : 0.3; exposure = Math.min(12, 1.15 / Math.max(0.02, p95)); }
+    for (let i = 0; i < w * h; i++) {
+      const p = px[i]; if (!p) continue; const k = 4 * i;
+      for (let c = 0; c < 3; c++) out[k + c] = 255 * (1 - Math.exp(-p.lin[c] * exposure * 1.6));
+      out[k + 3] = Math.round(255 * p.a);
+    }
+    out.exposure = exposure;
+    return out;
+  }
+
   // NCC between the photo and the rendering on a polar sample grid inside the disk.
   // With detail=true also returns the partial correlation after removing the lighting/shape term
   // (rendering with a flat albedo): only the maria/highland pattern counts, so a lamp, a window or a
@@ -248,5 +310,5 @@
     return out;
   }
 
-  return { otsu, detectDisk, frame, imageToSeleno, selenoToImage, incidence, renderAt, render, ncc, analyze, visibleFeatures, fitCircle };
+  return { otsu, detectDisk, frame, imageToSeleno, selenoToImage, incidence, renderAt, render, renderRealistic, realisticPixel, ncc, analyze, visibleFeatures, fitCircle };
 });

@@ -170,3 +170,24 @@ test("page wiring: astronomy tabs, offline cache, sources, labels, no keys", () 
   assert.match(app, /withLoc"\)\.checked/, "photo location only when the user ticks it");
   assert.match(sw, /origin !== self\.location\.origin\) return/);
 });
+
+test("realistic display rendering: camera-like exposure, near-neutral colour, earthshine, low-Moon colour", () => {
+  const W = 160, H = 160, render = (date, alt) => {
+    const i = MA.info(new Date(date), ABHA), geo = { cx: 80, cy: 80, r: 76, rot: 0, mirror: false, axis_pa: i.axis_pa, lib: i.libration, sun: i.subsolar };
+    return { img: MM.renderRealistic(W, H, geo, MAP, { phaseAngle: i.phase_angle, illumination: i.illumination, altitude: alt }), geo };
+  };
+  const stats = (img) => { let lit = [], dark = [], rS = 0, bS = 0; for (let k = 0; k < img.length; k += 4) { if (img[k + 3] < 255) continue; const l = (img[k] + img[k + 1] + img[k + 2]) / 3; (l > 40 ? lit : dark).push(l); if (l > 40) { rS += img[k]; bS += img[k + 2]; } } lit.sort((a, b) => a - b); return { lit, dark, rb: rS / Math.max(1, bS) }; };
+  const full = stats(render("2026-12-24T01:28:00Z", 60).img);
+  assert.ok(full.lit.length > 0.95 * Math.PI * 76 * 76 * 0.9, "full Moon lit everywhere");
+  assert.ok(full.lit[Math.floor(full.lit.length * 0.95)] > 200, "highlands bright, not grey");
+  assert.ok(full.rb > 1.0 && full.rb < 1.15, "near-neutral warm grey high in the sky: R/B " + full.rb.toFixed(3));
+  const cres = stats(render("2026-12-12T15:30:00Z", 30).img);
+  assert.ok(cres.lit.length > 0 && cres.lit[Math.floor(cres.lit.length * 0.95)] > 190, "a thin crescent is exposed like a camera would, not a dim sliver");
+  const nightMean = cres.dark.reduce((a, b) => a + b, 0) / cres.dark.length;
+  assert.ok(nightMean > 0.3 && nightMean < 20, "faint earthshine on the night side: " + nightMean.toFixed(2));
+  const low = stats(render("2026-12-24T01:28:00Z", 4).img);
+  assert.ok(low.rb > full.rb + 0.25, "a low Moon is yellow-orange through the atmosphere: R/B " + low.rb.toFixed(3));
+  // The display renderer does not change the geometry used for matching.
+  const g = render("2026-12-20T20:00:00Z", 45).geo;
+  assert.equal(MM.renderAt(80, 80, g, MAP) === null, false);
+});
