@@ -30,7 +30,7 @@
     var mo = document.createElement("option"); mo.value = "manual"; mo.textContent = "إحداثيات يدوية"; mo.hidden = true; sel.appendChild(mo);
     for (var b = 1; b <= 9; b++) { var ob = document.createElement("option"); ob.value = b; ob.textContent = b + " — " + E.BORTLE[b].ar + " (حد الرؤية ≈ " + E.BORTLE[b].nelm + ")"; $("bortle").appendChild(ob); }
     var saved = null, savedB = null; try { saved = localStorage.getItem("marsed.sky.place"); savedB = localStorage.getItem("marsed.sky.bortle"); } catch (e) {}
-    sel.value = saved === MyLocation.KEY || (saved && places[saved]) ? saved : (places.abha ? "abha" : Object.keys(places)[0]);
+    sel.value = saved && saved !== MyLocation.KEY && places[saved] ? saved : (places.abha ? "abha" : Object.keys(places)[0]);
     S.bortle = savedB && E.BORTLE[savedB] ? Number(savedB) : 5; $("bortle").value = S.bortle;
   })();
 
@@ -72,13 +72,13 @@
     var key = S.place.lat.toFixed(2) + "," + S.place.lon.toFixed(2);
     var url = "https://api.open-meteo.com/v1/forecast?latitude=" + S.place.lat.toFixed(2) + "&longitude=" + S.place.lon.toFixed(2) + "&current=cloud_cover&timezone=auto";
     HttpClient.request(url, { timeoutMs: 12000 }).then(function (p) {
-      if (!S.place || key !== S.place.lat.toFixed(2) + "," + S.place.lon.toFixed(2)) return;
+      if (!S.place || key !== MyLocation.round1(S.place.lat).toFixed(1) + "," + MyLocation.round1(S.place.lon).toFixed(1)) return;
       var c = p && p.current ? p.current.cloud_cover : null;
       if (c !== null && c !== undefined && isFinite(c)) { S.cloud = c; S.cloudFor = p.current.time; refresh(true); }
     }).catch(function () { S.cloud = null; renderCond(); });
   }
 
-  // ---------- computation ----------
+  $("cloudOptIn").addEventListener("change", function () { S.cloud = null; S.cloudFor = null; if (this.checked) fetchCloud(); else { renderCond(); refresh(true); } });\n\n  // ---------- computation ----------
   function compute() {
     S.frame = E.frame(S.date, S.obs);
     S.hor = S.stars.map(function (s) { return E.starHorizontal(S.frame, s); });
