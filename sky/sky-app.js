@@ -68,17 +68,24 @@
 
   // ---------- clouds (optional network) ----------
   function fetchCloud() {
-    if (!S.place || typeof HttpClient === "undefined") return;
-    var key = S.place.lat.toFixed(2) + "," + S.place.lon.toFixed(2);
-    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + S.place.lat.toFixed(2) + "&longitude=" + S.place.lon.toFixed(2) + "&current=cloud_cover&timezone=auto";
+    if (!S.place || typeof HttpClient === "undefined" || !$("cloudOptIn").checked) return;
+    var lat = MyLocation.round1(S.place.lat), lon = MyLocation.round1(S.place.lon);
+    var key = lat.toFixed(1) + "," + lon.toFixed(1);
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat.toFixed(1) + "&longitude=" + lon.toFixed(1) + "&current=cloud_cover&timezone=auto";
     HttpClient.request(url, { timeoutMs: 12000 }).then(function (p) {
-      if (!S.place || key !== MyLocation.round1(S.place.lat).toFixed(1) + "," + MyLocation.round1(S.place.lon).toFixed(1)) return;
+      if (!$("cloudOptIn").checked || !S.place || key !== MyLocation.round1(S.place.lat).toFixed(1) + "," + MyLocation.round1(S.place.lon).toFixed(1)) return;
       var c = p && p.current ? p.current.cloud_cover : null;
       if (c !== null && c !== undefined && isFinite(c)) { S.cloud = c; S.cloudFor = p.current.time; refresh(true); }
     }).catch(function () { S.cloud = null; renderCond(); });
   }
 
-  $("cloudOptIn").addEventListener("change", function () { S.cloud = null; S.cloudFor = null; if (this.checked) fetchCloud(); else { renderCond(); refresh(true); } });\n\n  // ---------- computation ----------
+  $("cloudOptIn").addEventListener("change", function () {
+    S.cloud = null; S.cloudFor = null;
+    if (this.checked) fetchCloud();
+    else { renderCond(); refresh(true); }
+  });
+
+  // ---------- computation ----------
   function compute() {
     S.frame = E.frame(S.date, S.obs);
     S.hor = S.stars.map(function (s) { return E.starHorizontal(S.frame, s); });
