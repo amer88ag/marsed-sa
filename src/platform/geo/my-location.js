@@ -12,10 +12,10 @@
   const KEY = "here";
   const NAME = "موقعي الحالي";
 
-  function round2(v) { return Math.round(Number(v) * 100) / 100; }
+  function round1(v) { return Math.round(Number(v) * 10) / 10; }
 
   function place(lat, lon) {
-    const a = round2(lat), b = round2(lon);
+    const a = round1(lat), b = round1(lon);
     if (!isFinite(a) || !isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return null;
     return { id: KEY, name: NAME, lat: a, lon: b, approximate: true };
   }
@@ -41,7 +41,7 @@
 
   function label(point, places) {
     const n = nearest(point, places);
-    const coords = point.lat.toFixed(2) + "°، " + point.lon.toFixed(2) + "°";
+    const coords = point.lat.toFixed(1) + "°، " + point.lon.toFixed(1) + "°";
     if (!n) return NAME + " (" + coords + ")";
     return NAME + " · قرب " + n.name + " (" + (n.km < 1 ? "أقل من 1" : Math.round(n.km)) + " كم) · " + coords;
   }
@@ -70,5 +70,5 @@
     });
   }
 
-  return { KEY, NAME, round2, place, distanceKm, nearest, label, errorText, request };
+  return { KEY, NAME, round1, round2: round1, place, distanceKm, nearest, label, errorText, request };
 });
