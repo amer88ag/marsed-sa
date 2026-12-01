@@ -36,6 +36,16 @@ test("catalogue: naked-eye HYG subset with licence, sane values and Arabic names
   assert.equal(hip(24608).multiple, 2, "Capella keeps its multiple-system count");
 });
 
+test("licence files and attribution for redistributed data are in the repository", () => {
+  const hyg = fs.readFileSync("data/sky/LICENSE-HYG.md", "utf8"), bsd = fs.readFileSync("data/sky/LICENSE-d3-celestial.txt", "utf8"), readme = fs.readFileSync("data/sky/README.md", "utf8");
+  assert.match(hyg, /CC BY-SA 4\.0/); assert.match(hyg, /creativecommons\.org\/licenses\/by-sa\/4\.0/); assert.match(hyg, /Changes made/);
+  assert.match(bsd, /Copyright \(c\) 2015, Olaf Frohn/); assert.match(bsd, /Redistribution and use in source and binary forms/);
+  assert.match(readme, /IMO Meteor Shower Calendar 2026/);
+  assert.match(fs.readFileSync("vendor/astronomy-engine/2.1.19/LICENSE", "utf8"), /MIT License[\s\S]*Don Cross/);
+  const page = fs.readFileSync("sky/index.html", "utf8");
+  assert.match(page, /creativecommons\.org\/licenses\/by-sa\/4\.0/); assert.match(page, /www\.imo\.net/);
+});
+
 test("unknown distance stays null, never 0 or 100000 pc converted", () => {
   assert.ok(CAT.every((s) => s.dist_ly === null || (s.dist_ly > 0 && s.dist_ly < 326156)));
 });
