@@ -66,8 +66,11 @@
       nav.geolocation.getCurrentPosition(function (pos) {
         const p = place(pos.coords.latitude, pos.coords.longitude);
         if (!p) return fail({ code: "invalid" });
+        // The device's own accuracy estimate (metres), for display; the coordinates stay rounded.
+        if (isFinite(pos.coords.accuracy)) p.gps_accuracy_m = Math.round(pos.coords.accuracy);
         resolve(p);
-      }, fail, Object.assign({ enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }, opts || {}));
+        // High accuracy and a reading at most 1 minute old: a stale or Wi-Fi/cell fix can be kilometres off.
+      }, fail, Object.assign({ enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }, opts || {}));
     });
   }
 

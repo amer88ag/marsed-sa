@@ -34,6 +34,16 @@
     return wrap(Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) * R2D);
   }
   function qibla(lat, lon) { return bearing(lat, lon, KAABA.lat, KAABA.lon); }
+  // Largest change of the Qibla bearing anywhere inside a square of ±halfDeg around (lat, lon):
+  // how much the 0.1° location rounding (halfDeg 0.05) can move the Qibla direction.
+  function qiblaUncertainty(lat, lon, halfDeg) {
+    const q0 = qibla(lat, lon), h = halfDeg === undefined ? 0.05 : halfDeg; let m = 0;
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+      if (Math.abs(i) !== 4 && Math.abs(j) !== 4) continue; // edge of the square
+      m = Math.max(m, Math.abs(diff(qibla(lat + i * h / 4, lon + j * h / 4), q0)));
+    }
+    return m;
+  }
   function distanceKm(lat1, lon1, lat2, lon2) {
     const p1 = lat1 * D2R, p2 = lat2 * D2R, dp = p2 - p1, dl = (lon2 - lon1) * D2R;
     const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
@@ -66,5 +76,5 @@
   const NAMES = ["شمال", "شمال شمال شرق", "شمال شرق", "شرق شمال شرق", "شرق", "شرق جنوب شرق", "جنوب شرق", "جنوب جنوب شرق", "جنوب", "جنوب جنوب غرب", "جنوب غرب", "غرب جنوب غرب", "غرب", "غرب شمال غرب", "شمال غرب", "شمال شمال غرب"];
   function name16(az) { return NAMES[Math.round(wrap(az) / 22.5) % 16]; }
 
-  return { KAABA, wrap, diff, rawHeading, bearing, qibla, distanceKm, referenceAzimuth, calibrationOffset, circularStd, quality, name16 };
+  return { KAABA, wrap, diff, rawHeading, bearing, qibla, qiblaUncertainty, distanceKm, referenceAzimuth, calibrationOffset, circularStd, quality, name16 };
 });

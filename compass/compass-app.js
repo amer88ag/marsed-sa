@@ -67,13 +67,17 @@
       $("hdg").textContent = Math.round(v) + "°";
       $("hdgName").textContent = C.name16(v) + (S.ref === "true" ? " (حقيقي)" : " (مغناطيسي)");
       var q = qiblaRef(), d = C.diff(q, v);
-      $("qline").innerHTML = "القبلة: <b>" + f(q, 1) + "°</b> — " + (Math.abs(d) <= 2 ? "<span class=\"lock\">أنت متجه إلى القبلة ✓</span>" : "استدر " + (d > 0 ? "يميناً " : "يساراً ") + Math.round(Math.abs(d)) + "°");
+      var u = qiblaUnc(), tol = Math.max(2, u);
+      if (u > 10) $("qline").innerHTML = "<b>القبلة غير متاحة بدقة هنا.</b><br><span class=\"sub-txt\">أنت قريب جداً من الكعبة، وتقريب الموقع لنحو 11 كم (لحماية خصوصيتك) يجعل الاتجاه يختلف حتى " + Math.round(u) + "°. اعتمد على قبلة المسجد أو اختر مدينة من القائمة.</span>";
+      else $("qline").innerHTML = "القبلة: <b>" + f(q, 1) + "°</b>" + (u >= 0.1 ? " <span class=\"sub-txt\">(±" + f(u, 1) + "°)</span>" : "") + " — " + (Math.abs(d) <= tol ? "<span class=\"lock\">أنت متجه إلى القبلة ✓</span>" : "استدر " + (d > 0 ? "يميناً " : "يساراً ") + Math.round(Math.abs(d)) + "°") +
+        (S.place.approximate ? "<br><span class=\"sub-txt\">" + (u >= 2 ? "<b>تنبيه:</b> قربك من مكة يكبّر أثر تقريب الموقع (لحماية خصوصيتك يُقرّب لنحو 11 كم)، فقد يختلف الاتجاه حتى " + f(u, 1) + "°. قارنه بقبلة مسجد قريب." : "الخطأ المحتمل بسبب تقريب الموقع ±" + f(u, 1) + "°") + "</span>" : "<br><span class=\"sub-txt\">محسوبة لمركز " + X.esc(S.place.name) + "؛ اختر «موقعي الحالي» إن كنت بعيداً عن المركز.</span>");
       var spread = C.circularStd(S.hist), qu = C.quality(S.iosAcc, spread);
       $("info").textContent = (S.mode === "flat" ? "الجوال مسطح: الاتجاه هو أعلى الجوال" : "الجوال مرفوع: الاتجاه هو ما تنظر إليه الكاميرا") + " · الانحراف المغناطيسي " + f(S.decl, 1) + "°" + (S.cal ? " · معايرة مطبّقة " + (S.cal.offset >= 0 ? "+" : "") + f(S.cal.offset, 1) + "°" : "");
       $("quality").innerHTML = "<span class=\"badge lvl-" + qu.id + "\">" + X.esc(qu.ar) + "</span>" + (S.hasNorth ? "" : "<br><b>هذا المتصفح لا يعطي اتجاهاً مرجعه الشمال</b>؛ الاتجاه نسبي إلى أن تعايِر بالظل أو القمر.");
     } else if (S.lastEvent) { $("hdg").textContent = "—°"; $("hdgName").textContent = "وجّه الجوال أفقياً أو ارفعه أمامك"; }
     requestAnimationFrame(loop);
   }
+  function qiblaUnc() { if (S.uncFor !== S.place) { S.uncFor = S.place; S.unc = S.place.approximate ? C.qiblaUncertainty(S.place.lat, S.place.lon, 0.05) : 0; } return S.unc; }
   function qiblaRef() { var q = C.qibla(S.place.lat, S.place.lon); return S.ref === "true" ? q : C.wrap(q - S.decl); }
   function ref(v) { S.ref = v; $("refTrue").setAttribute("aria-pressed", v === "true"); $("refMag").setAttribute("aria-pressed", v === "mag"); drawRose(); }
   $("refTrue").onclick = function () { ref("true"); }; $("refMag").onclick = function () { ref("mag"); };
@@ -88,7 +92,7 @@
     // Qibla, Sun, Moon markers (their true azimuths, shown in the chosen reference).
     var shift = S.ref === "true" ? 0 : -S.decl;
     function mark(az, sym, col, label, dim) { var rad = (az + shift) * Math.PI / 180, x = Math.sin(rad) * 80, y = -Math.cos(rad) * 80; return "<g opacity=\"" + (dim ? 0.35 : 1) + "\"><line x1=\"0\" y1=\"0\" x2=\"" + x.toFixed(1) + "\" y2=\"" + y.toFixed(1) + "\" stroke=\"" + col + "\" stroke-width=\"2\" stroke-dasharray=\"" + (label === "القبلة" ? "0" : "3 3") + "\"/><text x=\"" + x.toFixed(1) + "\" y=\"" + (y + 6).toFixed(1) + "\" font-size=\"18\" text-anchor=\"middle\">" + sym + "</text></g>"; }
-    g += mark(C.qibla(S.place.lat, S.place.lon), "🕋", "#5fe39a", "القبلة", false);
+    if (qiblaUnc() <= 10) g += mark(C.qibla(S.place.lat, S.place.lon), "🕋", "#5fe39a", "القبلة", false);
     if (S.sun) g += mark(S.sun.az, "☀", "#ffcf5a", "الشمس", S.sun.alt < 0);
     if (S.moon) g += mark(S.moon.az, "☾", "#e9e4d8", "القمر", S.moon.alt < 0);
     if (S.ref === "true" && Math.abs(S.decl) >= 0.5) { var rm = S.decl * Math.PI / 180; g += "<line x1=\"" + (Math.sin(rm) * 118).toFixed(1) + "\" y1=\"" + (-Math.cos(rm) * 118).toFixed(1) + "\" x2=\"" + (Math.sin(rm) * 150).toFixed(1) + "\" y2=\"" + (-Math.cos(rm) * 150).toFixed(1) + "\" stroke=\"#7cc4ff\" stroke-width=\"3\"/>"; }

@@ -258,3 +258,20 @@ test("camera guide is wired into the sky camera and can be hidden", () => {
   assert.match(sky, /guideStep\(W, H, d, fov, pose\);/);
   assert.match(sky, /localStorage\.setItem\("marsed\.sky\.guide"/);
 });
+test("compass: Qibla uncertainty from the 0.1° location rounding is computed and shown honestly", () => {
+  assert.ok(CP.qiblaUncertainty(24.7, 46.7) < 1, "Riyadh well under 1°");
+  assert.ok(CP.qiblaUncertainty(21.5, 39.2) > 4, "Jeddah: several degrees");
+  assert.ok(CP.qiblaUncertainty(21.4, 39.9) > 10, "inside Makkah the rounded direction is meaningless");
+  const app = fs.readFileSync("compass/compass-app.js", "utf8");
+  assert.match(app, /if \(u > 10\) \$\("qline"\)\.innerHTML = "<b>القبلة غير متاحة بدقة هنا\.<\/b>/);
+  assert.match(app, /if \(qiblaUnc\(\) <= 10\) g \+= mark\(/);
+});
+test("device location: high accuracy and a fresh fix requested; coordinates still rounded to 0.1°", () => {
+  const ML = require("../src/platform/geo/my-location.js");
+  let opts = null;
+  const nav = { geolocation: { getCurrentPosition: (ok, _f, o) => { opts = o; ok({ coords: { latitude: 21.4512, longitude: 39.8734, accuracy: 14.6 } }); } } };
+  return ML.request(nav).then(p => {
+    assert.equal(opts.enableHighAccuracy, true); assert.ok(opts.maximumAge <= 60000);
+    assert.deepEqual([p.lat, p.lon], [21.5, 39.9]); assert.equal(p.gps_accuracy_m, 15);
+  });
+});

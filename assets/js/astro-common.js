@@ -28,7 +28,7 @@
       const v = sel.value; try { localStorage.setItem(storageKey, v); } catch (e) {}
       if (v === MyLocation.KEY) {
         status("جارٍ تحديد موقعك… سيطلب المتصفح الإذن.");
-        return MyLocation.request().then(function (p) { p.name = MyLocation.label(p, places); onPlace(p); })
+        return MyLocation.request().then(function (p) { p.name = MyLocation.label(p, places) + (p.gps_accuracy_m ? " · دقة الجهاز ±" + (p.gps_accuracy_m >= 1000 ? (p.gps_accuracy_m / 1000).toFixed(1) + " كم" : p.gps_accuracy_m + " م") : ""); onPlace(p); })
           .catch(function (err) { sel.value = fallback; status(err.message + " استُخدمت مدينة بدلاً منه.", true); onPlace(Object.assign({ key: fallback }, places[fallback])); });
       }
       onPlace(Object.assign({ key: v }, places[v])); return Promise.resolve();
