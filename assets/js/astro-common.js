@@ -1,0 +1,45 @@
+// Shared helpers for the astronomy pages: place selector (cities + opt-in GPS), time formatting, escaping.
+// Privacy: GPS is requested only when the user picks «موقعي الحالي» (never restored automatically on reopen);
+// coordinates come back rounded to 0.1° (≈ 11 km) from MyLocation and are not stored.
+(function (root) {
+  "use strict";
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function f(x, n) { return x === null || x === undefined || !isFinite(x) ? "—" : Number(x).toFixed(n === undefined ? 1 : n); }
+  const LOC = "ar-SA-u-nu-latn-ca-gregory";
+  function t(d) { return d ? new Date(d).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit", hour12: false }) : "—"; }
+  function dt(d) { return d ? new Date(d).toLocaleString(LOC, { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false }) : "—"; }
+  function day(d) { return d ? new Date(d).toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "—"; }
+  function status(msg, err) { const s = $("status"); if (!s) return; s.textContent = msg; s.classList.toggle("error", !!err); }
+
+  // Fills <select id=selectId> and calls onPlace(place) now and on every change.
+  function placePicker(selectId, storageKey, onPlace) {
+    const sel = $(selectId), places = {};
+    const o = document.createElement("option"); o.value = MyLocation.KEY; o.textContent = "📍 موقعي الحالي (GPS)"; sel.appendChild(o);
+    [["منطقة عسير", CityRegistry.placesFor("asir")], ["مدن المملكة", CityRegistry.placesFor("dashboard")]].forEach(function (g) {
+      const og = document.createElement("optgroup"); og.label = g[0];
+      Object.keys(g[1]).forEach(function (k) { if (places[k]) return; places[k] = g[1][k]; const op = document.createElement("option"); op.value = k; op.textContent = g[1][k].name; og.appendChild(op); });
+      sel.appendChild(og);
+    });
+    let saved = null; try { saved = localStorage.getItem(storageKey); } catch (e) {}
+    const fallback = places.riyadh ? "riyadh" : Object.keys(places)[0];
+    sel.value = saved && saved !== MyLocation.KEY && places[saved] ? saved : fallback;
+    function choose() {
+      const v = sel.value; try { localStorage.setItem(storageKey, v); } catch (e) {}
+      if (v === MyLocation.KEY) {
+        status("جارٍ تحديد موقعك… سيطلب المتصفح الإذن.");
+        return MyLocation.request().then(function (p) { p.name = MyLocation.label(p, places); onPlace(p); })
+          .catch(function (err) { sel.value = fallback; status(err.message + " استُخدمت مدينة بدلاً منه.", true); onPlace(Object.assign({ key: fallback }, places[fallback])); });
+      }
+      onPlace(Object.assign({ key: v }, places[v])); return Promise.resolve();
+    }
+    sel.addEventListener("change", choose);
+    return { choose: choose, places: places };
+  }
+
+  function download(name, text, type) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type || "text/plain" })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  root.Astro = { $: $, esc: esc, f: f, t: t, dt: dt, day: day, status: status, placePicker: placePicker, download: download };
+})(typeof globalThis !== "undefined" ? globalThis : this);

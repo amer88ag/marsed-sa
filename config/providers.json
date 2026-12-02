@@ -121,7 +121,8 @@
         "VIIRS_SNPP_CorrectedReflectance_TrueColor",
         "MODIS_Terra_CorrectedReflectance_TrueColor",
         "MODIS_Aqua_CorrectedReflectance_TrueColor",
-        "MODIS_Terra_CorrectedReflectance_Bands721"
+        "MODIS_Terra_CorrectedReflectance_Bands721",
+        "BlackMarble_2016"
       ],
       "auth_mode": "none",
       "license_status": "approved_with_conditions",
@@ -130,7 +131,7 @@
       "coverage": "Global daily daytime imagery; tile matrix GoogleMapsCompatible_Level9",
       "rate_limit": "Follow GIBS usage guidance; no bulk scraping",
       "health_status": "not_monitored",
-      "notes": "Live availability not verified from the development sandbox; tile content is checked in the browser when CORS allows."
+      "notes": "Live availability not verified from the development sandbox; tile content is checked in the browser when CORS allows. BlackMarble_2016 (VIIRS night lights composite, 2016) is used by the night page to rank darker places nearby, loaded only on user tap; the layer id and tile path follow the GIBS layer list but were not reachable from the development sandbox."
     },
     {
       "id": "copernicus-dem",

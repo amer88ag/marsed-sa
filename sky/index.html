@@ -17,6 +17,7 @@
 body{margin:0;color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);padding-bottom:calc(var(--dock-h,112px) + 18px)}
 .wrap{max-width:980px;margin:auto;padding:12px 12px 0}
 h1{font-size:20px;margin:6px 2px 2px}.lead{color:var(--sub);font-size:12px;margin:0 2px 10px;line-height:1.7}
+.arid{min-height:1.4em;text-align:center;font-size:15px;margin:6px 0;color:#ffe9a8}.arid button{margin-inline-start:8px;font-size:12px}
 .astro-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}.astro-tabs::-webkit-scrollbar{display:none}
 .astro-tabs a{flex:0 0 auto;text-decoration:none;color:var(--sub);border:1px solid var(--line);border-radius:18px;padding:7px 13px;font-size:13px;background:var(--card)}
 .astro-tabs a[aria-current=page]{background:#3d8fe0;color:#fff;border-color:#3d8fe0}
@@ -55,7 +56,7 @@ details summary{cursor:pointer;color:var(--acc);font-size:13px}
 </head>
 <body class="app-skin">
 <div class="wrap">
-<nav class="astro-tabs" aria-label="خدمات الفلك"><a href="../sat-radar/">الأقمار الصناعية</a><a href="./" aria-current="page">دليل السماء</a><a href="../moon/">كاميرا القمر</a></nav>
+<nav class="astro-tabs" aria-label="خدمات الفلك"><a href="../sat-radar/">الأقمار الصناعية</a><a href="./" aria-current="page">دليل السماء</a><a href="../moon/">كاميرا القمر</a><a href="../night/">الليلة</a><a href="../hilal/">الهلال</a><a href="../eclipse/">الكسوف والخسوف</a><a href="../calendar/">التقويم الفلكي</a></nav>
 <h1>دليل السماء – تعرّف على نجومك</h1>
 <p class="lead">مواقع النجوم والكواكب والقمر محسوبة على جهازك من موقعك ووقتك. هذه حسابات فلكية وليست رصداً؛ ظهور النجم فعلياً يتوقف على الظلام والتلوث الضوئي والغيوم.</p>
 
@@ -87,7 +88,8 @@ details summary{cursor:pointer;color:var(--acc);font-size:13px}
 <div id="arPane" hidden>
  <div id="arWrap"><video id="cam" playsinline muted autoplay></video><canvas id="ar"></canvas><div class="cross" aria-hidden="true"></div>
   <div class="arinfo" id="arInfo">اضغط «تشغيل الكاميرا والحساسات». سيطلب المتصفح إذن الكاميرا والحركة.</div>
-  <div class="arbar"><button id="arStart" class="pri" type="button">تشغيل الكاميرا والحساسات</button><button id="arCal" type="button" disabled>معايرة على نجم</button><button id="arMatch" type="button" disabled>مطابقة صورة النجوم</button></div>
+  <div class="arbar"><button id="arStart" class="pri" type="button">تشغيل الكاميرا والحساسات</button><button id="arCal" type="button" disabled>معايرة على نجم</button><button id="arMatch" type="button" disabled>مطابقة صورة النجوم</button><button id="arSats" type="button" aria-pressed="false" title="يُحمّل عناصر مدارية من CelesTrak">إظهار الأقمار الصناعية</button></div>
+  <div class="arid" id="arId" role="status" aria-live="polite"></div>
  </div>
  <div class="row" style="margin-top:8px"><label>مجال رؤية الكاميرا الأفقي (درجة)<input id="fov" type="range" min="35" max="100" step="1" value="62"></label><span class="sub-txt" id="fovVal">62°</span></div>
  <p class="sub-txt">البوصلة وحدها لا تكفي لتحديد النجوم بدقة. ابدأ بالمعايرة على نجم لامع تعرفه، ثم استخدم «مطابقة صورة النجوم» في سماء مظلمة لتصحيح الاتجاه ومجال الرؤية من صورة الكاميرا نفسها.</p>
@@ -116,6 +118,10 @@ details summary{cursor:pointer;color:var(--acc);font-size:13px}
 <script src="../src/services/sky/device-pose.js"></script>
 <script src="../src/services/sky/star-match.js"></script>
 <script src="../src/services/sky/ar-view.js"></script>
+<script src="../src/services/sky/point-identify.js"></script>
+<script src="../vendor/satellite.js/6.0.1/satellite.min.js"></script>
+<script src="../src/platform/data/source-state.js"></script>
+<script src="../src/services/space/sat-radar.js"></script>
 <script src="sky-app.js"></script>
 <script src="../assets/js/app-shell.js"></script>
 </body>

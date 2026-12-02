@@ -350,14 +350,16 @@
         "astronomy-engine",
         "noaa-wmm",
         "imo-meteor-calendar",
-        "open-meteo"
+        "open-meteo",
+        "celestrak"
       ],
       "capabilities": [
         "sky_map",
         "augmented_reality",
         "star_search",
         "plate_solving",
-        "offline"
+        "offline",
+        "point_identify"
       ],
       "data_class": "computed_astronomy",
       "safety_notice": "مواقع محسوبة وليست رصداً؛ الظهور الفعلي يتوقف على الظلام والتلوث الضوئي والغيوم. لا تنظر إلى الشمس."
@@ -384,6 +386,82 @@
       ],
       "data_class": "computed_astronomy",
       "safety_notice": "الخريطة مرجع مركّب وليست صورة الليلة؛ أسماء المعالم على الصورة تراكب محسوب. لا تنظر إلى الشمس."
+    },
+    {
+      "id": "night-sky",
+      "title": "الليلة – هل السماء مناسبة للرصد؟",
+      "category": "astronomy",
+      "description": "تقييم ساعة بساعة لجودة الليلة للرصد من توقعات الغيوم والرطوبة والغبار والرياح وضوء القمر، ومرور محطة الفضاء الدولية مع ملف تقويم وتنبيه، وأحداث الأسبوعين القادمين، وأماكن أظلم قريبة من الأضواء الليلية.",
+      "status": "research",
+      "ui_entry": "night/index.html",
+      "provider_ids": [
+        "open-meteo",
+        "astronomy-engine",
+        "celestrak",
+        "nasa-gibs"
+      ],
+      "capabilities": [
+        "night_quality_score",
+        "iss_passes",
+        "calendar_export",
+        "dark_site_finder"
+      ],
+      "data_class": "computed_astronomy",
+      "safety_notice": "تقييم مبني على توقعات نماذج الطقس وليس رصداً؛ مواقع المحطة محسوبة من عناصر مدارية. لا تقد إلى أماكن نائية ليلاً دون استعداد."
+    },
+    {
+      "id": "hilal",
+      "title": "إمكانية رؤية الهلال",
+      "category": "astronomy",
+      "description": "تقدير فلكي لإمكانية رؤية هلال الشهر الهجري بعد الغروب بمعياري عودة ويالوب، لكل مدينة وعلى خريطة المملكة.",
+      "status": "research",
+      "ui_entry": "hilal/index.html",
+      "provider_ids": [
+        "astronomy-engine"
+      ],
+      "capabilities": [
+        "crescent_visibility",
+        "visibility_map"
+      ],
+      "data_class": "computed_astronomy",
+      "safety_notice": "تقدير فلكي وليس إعلاناً؛ دخول الشهر الهجري يثبت بإعلان رسمي من الجهات المختصة."
+    },
+    {
+      "id": "eclipse-sim",
+      "title": "الكسوف والخسوف من مدينتك",
+      "category": "astronomy",
+      "description": "محاكاة محسوبة لشكل الكسوف أو الخسوف القادم كما يبدو من موقع المستخدم، مع العد التنازلي وملف تقويم.",
+      "status": "research",
+      "ui_entry": "eclipse/index.html",
+      "provider_ids": [
+        "astronomy-engine"
+      ],
+      "capabilities": [
+        "eclipse_simulation",
+        "countdown",
+        "calendar_export"
+      ],
+      "data_class": "computed_astronomy",
+      "safety_notice": "لا تنظر إلى الشمس دون نظارة كسوف معتمدة (ISO 12312-2). الألوان توضيحية."
+    },
+    {
+      "id": "astro-calendar",
+      "title": "التقويم الفلكي السنوي",
+      "category": "astronomy",
+      "description": "أحداث السنة الفلكية لموقع المستخدم: أطوار القمر والحضيض والأوج والكسوف والخسوف وزخات الشهب والاقترانات والتقابلات والفصول؛ قابل للطباعة ويُصدَّر كملف ICS.",
+      "status": "research",
+      "ui_entry": "calendar/index.html",
+      "provider_ids": [
+        "astronomy-engine",
+        "imo-meteor-calendar"
+      ],
+      "capabilities": [
+        "annual_calendar",
+        "print",
+        "calendar_export"
+      ],
+      "data_class": "computed_astronomy",
+      "safety_notice": "أوقات محسوبة؛ ذروات الشهب تقريبية بيوم في السنوات غير 2026."
     }
   ]
 }

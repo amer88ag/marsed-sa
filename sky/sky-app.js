@@ -449,11 +449,57 @@
       if (tq && tq.x > 0 && tq.y > 0 && tq.x < W && tq.y < H) { ax.strokeStyle = "#ff4d6d"; ax.lineWidth = 3 * d; ax.beginPath(); ax.arc(tq.x, tq.y, 22 * d, 0, 7); ax.stroke(); }
       else if (o.alt > 0) { var ang = Math.atan2(-g.d_alt, g.d_az); ax.save(); ax.translate(W / 2, H / 2); ax.rotate(ang); ax.fillStyle = "#ff4d6d"; ax.beginPath(); ax.moveTo(90 * d, 0); ax.lineTo(60 * d, -16 * d); ax.lineTo(60 * d, 16 * d); ax.fill(); ax.restore(); }
     }
+    identifyCentre(W, H, d, fov, pose);
     if (AR.msg && Date.now() - AR.msg.t < 8000) info += "<br><b>" + esc(AR.msg.text) + "</b>";
     if (M) info += "<br>آخر مطابقة صورة: " + M.inliers + " نجوم متطابقة · خطأ ≈ " + f1(M.err_deg, 2) + "°";
     $("arInfo").innerHTML = info;
     requestAnimationFrame(loop);
   }
+
+  // ---------- «وجّه لتعرف»: what is at the centre of the view ----------
+  function arCandidates() {
+    var c = [];
+    for (var i = 0; i < S.stars.length; i++) { var s = S.stars[i]; if (s.mag > 4.5) break; var h = S.hor[i]; if (h.alt < -1) continue; c.push({ kind: "star", i: i, alt: h.alt, az: h.az, mag: s.mag, label: E.arabicName(s, S.names).text }); }
+    S.planets.forEach(function (p) { c.push({ kind: "planet", p: p, alt: p.alt, az: p.az, mag: p.mag, label: p.name_ar }); });
+    c.push({ kind: "moon", alt: S.moon.alt, az: S.moon.az, mag: S.moon.mag, label: "القمر" });
+    (AR.satPos || []).forEach(function (x) { c.push(x); });
+    return c;
+  }
+  function updateSats() {
+    if (!AR.sats || Date.now() - (AR.satT || 0) < 1000) return;
+    AR.satT = Date.now(); var now = S.live ? new Date() : S.date, obs = { lat: S.place.lat, lon: S.place.lon, height_m: 0 }, out = [];
+    AR.sats.forEach(function (sat) { var q = SatRadar.positionAt(sat, now, obs); if (q && q.elevation_deg > 0) out.push({ kind: "satellite", alt: q.elevation_deg, az: q.azimuth_deg, mag: 3, label: sat.name, id: sat.id, lit: safeLit(sat, now, obs), range_km: q.range_km }); });
+    AR.satPos = out;
+  }
+  function safeLit(sat, now, obs) { try { var v = SatRadar.visibilityAt(sat, now, obs, 0); return v ? v.sunlit : null; } catch (e) { return null; } }
+  function identifyCentre(W, H, d, fov, pose) {
+    updateSats();
+    (AR.satPos || []).forEach(function (x) { var q = arProject(x.alt, x.az, W, H, pose, fov); if (!q) return; ax.fillStyle = "#6ef0b0"; ax.font = (12 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText("✦ " + x.label, q.x, q.y + 4 * d); });
+    var r = PointIdentify.identify(arCandidates(), { alt: pose.alt, az: pose.az }, fov);
+    // Reticle: its radius matches the capture radius.
+    var rp = Math.max(14 * d, r.radius / fov * W);
+    ax.strokeStyle = r.best ? "#ffe9a8" : "rgba(255,255,255,.5)"; ax.lineWidth = 1.5 * d; ax.beginPath(); ax.arc(W / 2, H / 2, rp, 0, 7); ax.stroke();
+    ax.beginPath(); ax.moveTo(W / 2 - 6 * d, H / 2); ax.lineTo(W / 2 + 6 * d, H / 2); ax.moveTo(W / 2, H / 2 - 6 * d); ax.lineTo(W / 2, H / 2 + 6 * d); ax.stroke();
+    var key = r.best ? r.best.kind + ":" + (r.best.i !== undefined ? r.best.i : r.best.p ? r.best.p.id : r.best.id || "") : "";
+    if (key === AR.idKey && Date.now() - (AR.idT || 0) < 1000) return;
+    AR.idKey = key; AR.idT = Date.now(); AR.idBest = r.best;
+    var el = $("arId");
+    if (!r.best) { el.textContent = AR.motion ? "وجّه الدائرة إلى نجم أو كوكب لمعرفة اسمه" : ""; return; }
+    var b = r.best, kind = { star: "نجم", planet: "كوكب", moon: "", satellite: "قمر صناعي" }[b.kind];
+    var extra = b.kind === "satellite" ? " — موقع محسوب" + (b.lit === false ? "، في ظل الأرض الآن (لا يُرى)" : "") : b.kind === "star" || b.kind === "planet" ? " · قدر " + f1(b.mag, 1) : "";
+    el.innerHTML = "<b>" + esc(b.label) + "</b>" + (kind ? " <span class=\"sub-txt\">(" + kind + ")</span>" : "") + esc(extra) + (b.kind !== "satellite" ? "<button type=\"button\" id=\"arIdMore\">التفاصيل</button>" : "");
+    var more = $("arIdMore"); if (more) more.onclick = function () { var o = AR.idBest; if (!o) return; select(o.kind === "star" ? { kind: "star", i: o.i } : o.kind === "planet" ? { kind: "planet", p: o.p } : { kind: "moon" }, true); };
+  }
+  $("arSats").onclick = function () {
+    var btn = $("arSats");
+    if (AR.sats) { AR.sats = null; AR.satPos = []; btn.setAttribute("aria-pressed", "false"); btn.textContent = "إظهار الأقمار الصناعية"; return; }
+    btn.disabled = true; btn.textContent = "جارٍ التحميل…";
+    Promise.all([SatRadar.loadGroup("stations"), SatRadar.loadGroup("visual")]).then(function (g) {
+      var seen = {}; AR.sats = g[0].satellites.concat(g[1].satellites).filter(function (s) { if (seen[s.id]) return false; seen[s.id] = 1; return true; });
+      AR.satT = 0; btn.setAttribute("aria-pressed", "true"); btn.textContent = "إخفاء الأقمار (" + AR.sats.length + ")";
+    }).catch(function (e) { AR.msg = { t: Date.now(), text: "تعذّر تحميل العناصر المدارية: " + (e && e.message ? e.message : e) }; btn.textContent = "إظهار الأقمار الصناعية"; })
+      .then(function () { btn.disabled = false; });
+  };
 
   // Calibration on a known object.
   $("arCal").onclick = function () {

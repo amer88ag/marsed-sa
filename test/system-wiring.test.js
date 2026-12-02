@@ -10,7 +10,7 @@ const Registry = require("../src/platform/registry/registry.js");
 const services = require("../config/services.json");
 const providers = require("../config/providers.json");
 
-const PAGES = ["index.html", "seasons/index.html", "elevation/index.html", "satellite/index.html", "satellite/coverage.html", "admin/index.html", "earth-memory/index.html", "flights/index.html", "sat-radar/index.html", "models/index.html", "air/index.html", "layers/index.html", "app/index.html", "events/index.html", "sky/index.html", "moon/index.html"];
+const PAGES = ["index.html", "seasons/index.html", "elevation/index.html", "satellite/index.html", "satellite/coverage.html", "admin/index.html", "earth-memory/index.html", "flights/index.html", "sat-radar/index.html", "models/index.html", "air/index.html", "layers/index.html", "app/index.html", "events/index.html", "sky/index.html", "moon/index.html", "night/index.html", "hilal/index.html", "eclipse/index.html", "calendar/index.html"];
 
 function walk(dir, out) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -49,7 +49,7 @@ test("new services are research-stage, not silently activated", () => {
 //   test tooling    : tools/**  (test-only hosts allowed here and ONLY here)
 //   not scanned     : test/** and test-support/** — they use made-up hosts
 //                     (x.test, w.test…) as fetch doubles and never reach the network.
-const PAGE_SCRIPTS = ["sky/sky-app.js", "moon/moon-app.js"]; // page logic kept next to its page
+const PAGE_SCRIPTS = ["sky/sky-app.js", "moon/moon-app.js", "night/night-app.js", "hilal/hilal-app.js", "eclipse/eclipse-app.js", "calendar/calendar-app.js", "assets/js/astro-common.js"]; // page logic kept next to its page
 const PRODUCTION_FILES = () => walk("src", []).concat(walk("scripts", []), PAGES, PAGE_SCRIPTS);
 const TOOL_FILES = () => walk("tools", []);
 
@@ -100,7 +100,8 @@ const NON_DATA_HOSTS = {
   "globe.adsbexchange.com": "outbound link to the free ADS-B Exchange live map (no data fetched)",
   "www.lightningmaps.org": "outbound link to the LightningMaps live map (no data fetched; Blitzortung data not redistributed)",
   "www.windy.com": "outbound link to Windy (no embed, no data fetched)",
-  "zoom.earth": "outbound link to Zoom Earth (no data fetched)"
+  "zoom.earth": "outbound link to Zoom Earth (no data fetched)",
+  "earthobservatory.nasa.gov": "NASA Black Marble attribution / documentation link (night page)"
 };
 // Test-only hosts: local servers and placeholders used by tools/browser-smoke.
 const TOOL_ONLY_HOSTS = {

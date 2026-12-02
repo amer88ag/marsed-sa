@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060d1f">
+<meta name="description" content="الكسوف والخسوف من مدينتك — محاكاة متحركة لشكل الحدث كما سيبدو من موقعك مع العد التنازلي.">
+<link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icons/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="مرصد السعودية">
+<title>الكسوف والخسوف من مدينتك | مرصد السعودية</title>
+<link rel="stylesheet" href="../assets/css/app-skin.css">
+<link rel="stylesheet" href="../assets/css/astro.css">
+</head>
+<body class="app-skin">
+<div class="wrap">
+<nav class="astro-tabs" aria-label="خدمات الفلك"><a href="../sat-radar/">الأقمار الصناعية</a><a href="../sky/">دليل السماء</a><a href="../moon/">كاميرا القمر</a><a href="../night/">الليلة</a><a href="../hilal/">الهلال</a><a href="./" aria-current="page">الكسوف والخسوف</a><a href="../calendar/">التقويم الفلكي</a></nav>
+<h1>الكسوف والخسوف من مدينتك</h1>
+<p class="lead">محاكاة محسوبة لشكل الحدث كما سيبدو من موقعك. <b>لا تنظر إلى الشمس أبداً</b> بالعين أو عبر الكاميرا أو المنظار دون نظارة كسوف معتمدة (ISO 12312-2).</p>
+<section class="card"><div class="row"><label>المدينة<select id="place"></select></label><label>الحدث<select id="kind"><option value="solar">كسوف الشمس القادم المرئي من موقعك</option><option value="lunar">خسوف القمر القادم</option></select></label></div></section>
+<p class="status" id="status" role="status">جارٍ الحساب…</p>
+<section class="card" id="card" hidden>
+ <h2 id="title"></h2>
+ <div class="big" id="count" style="font-size:22px"></div>
+ <p class="sub-txt" id="facts"></p>
+ <canvas id="sim" class="sim" width="560" height="560" aria-label="محاكاة الكسوف أو الخسوف"></canvas>
+ <div class="row no-print" style="margin-top:8px"><button type="button" id="play" class="pri">تشغيل</button><label>الوقت<input type="range" id="scrub" min="0" max="120" value="60"></label></div>
+ <p class="sub-txt" id="frameInfo"></p>
+ <p class="tag">محاكاة: الأحجام والمواقع محسوبة، والألوان توضيحية (لون القمر الأحمر في الخسوف يتفاوت فعلياً حسب حالة الغلاف الجوي للأرض).</p>
+ <div class="row no-print"><button type="button" id="ics">إضافة إلى التقويم</button></div>
+</section>
+<p class="foot">الحسابات: <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT)؛ نصف قطري ظل الأرض وشبه ظلها بطريقة Meeus (الفصل 54) مع تكبير 1/50 المعتاد للغلاف الجوي.</p>
+</div>
+<script src="../vendor/astronomy-engine/2.1.19/astronomy.browser.min.js"></script>
+<script src="../src/platform/geo/cities.js"></script>
+<script src="../src/platform/geo/my-location.js"></script>
+<script src="../src/services/sky/sky-engine.js"></script>
+<script src="../src/services/sky/eclipse-sim.js"></script>
+<script src="../src/services/sky/sky-events.js"></script>
+<script src="../assets/js/astro-common.js"></script>
+<script src="eclipse-app.js"></script>
+<script src="../assets/js/app-shell.js"></script>
+</body>
+</html>

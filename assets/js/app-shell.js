@@ -18,7 +18,7 @@
     { slug: "satellite", label: "صور الأقمار", icon: "🛰", ring: "#b27cf0" },
     { slug: "earth-memory", label: "ذاكرة الأرض", icon: "🌍", ring: "#7cb8f0" },
     { slug: "flights", label: "الطيران", icon: "✈", ring: "#8a8cf0" },
-    { slug: "sat-radar", label: "الفلك", icon: "◎", ring: "#d07cf0", also: ["sky", "moon"] },
+    { slug: "sat-radar", label: "الفلك", icon: "◎", ring: "#d07cf0", also: ["sky", "moon", "night", "hilal", "eclipse", "calendar"] },
     { slug: "", label: "اللوحة", icon: "▦", ring: "#a9b8d6", href: "index.html" }
   ];
   function current() {
