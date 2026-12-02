@@ -277,7 +277,7 @@ test("page wiring: astronomy section, offline cache, sources, no keys", () => {
   for (const m of sw.matchAll(/"(\.\.?\/[^"]*)"/g)) { const p = require("path").join("sky", m[1]); assert.ok(m[1] === "./" || fs.existsSync(p), "cached asset exists: " + m[1]); }
   assert.match(html, /href="\.\.\/sat-radar\/">الأقمار الصناعية/);
   assert.match(fs.readFileSync("sat-radar/index.html", "utf8"), /href="\.\.\/sky\/"/);
-  assert.match(fs.readFileSync("assets/js/app-shell.js", "utf8"), /slug: "sat-radar", label: "الفلك".*also: \["sky", "moon", "night", "hilal", "eclipse", "calendar"\]/);
+  assert.match(fs.readFileSync("assets/js/app-shell.js", "utf8"), /slug: "sat-radar", label: "الفلك".*also: \["sky", "moon", "night", "hilal", "eclipse", "calendar", "compass"\]/);
   assert.match(html, /CC BY-SA 4\.0/); assert.match(html, /BSD-3/); assert.match(html, /MIT/); assert.match(html, /WMM2025/);
   assert.doesNotMatch(html + app, /api[_-]?key|apikey|secret|token=/i);
   assert.match(app, /requestPermission/, "iOS motion permission asked on tap");

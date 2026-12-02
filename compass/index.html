@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060d1f">
+<meta name="description" content="بوصلة بالشمال الحقيقي واتجاه القبلة، مع تصحيح الانحراف المغناطيسي ومعايرة على ظل الشمس أو القمر.">
+<link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icons/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="مرصد السعودية">
+<title>البوصلة والقبلة | مرصد السعودية</title>
+<link rel="stylesheet" href="../assets/css/app-skin.css">
+<link rel="stylesheet" href="../assets/css/astro.css">
+<style>
+#dial{display:block;width:min(86vw,340px);height:auto;margin:6px auto;touch-action:none}
+.readout{text-align:center}.readout .big{font-size:52px}.readout .nm{font-size:18px;color:var(--txt);margin-top:4px}
+.qline{text-align:center;font-size:15px;margin:4px 0}.qline b{color:#5fe39a}
+.lock{color:#5fe39a;font-weight:700}
+.seg{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.seg button[aria-pressed=true]{background:#3d8fe0;color:#fff;border-color:#3d8fe0}
+</style>
+</head>
+<body class="app-skin">
+<div class="wrap">
+<nav class="astro-tabs" aria-label="خدمات الفلك"><a href="../sat-radar/">الأقمار الصناعية</a><a href="../sky/">دليل السماء</a><a href="../moon/">كاميرا القمر</a><a href="../night/">الليلة</a><a href="../hilal/">الهلال</a><a href="../eclipse/">الكسوف والخسوف</a><a href="../calendar/">التقويم الفلكي</a><a href="./" aria-current="page">البوصلة</a></nav>
+<h1>البوصلة والقبلة</h1>
+<p class="lead">الشمال الحقيقي بعد تصحيح الانحراف المغناطيسي (نموذج WMM2025)، واتجاه القبلة من موقعك. بوصلة الجوال تتأثر بالمعادن والسيارات والمغناطيس؛ لأدق نتيجة عايِرها على ظل الشمس أو على القمر.</p>
+<section class="card no-print"><div class="row"><label>الموقع<select id="place"></select></label></div></section>
+<p class="status" id="status" role="status">اختر الموقع ثم اضغط «تشغيل البوصلة».</p>
+
+<section class="card">
+ <div class="row" style="justify-content:center"><button type="button" id="start" class="pri">تشغيل البوصلة</button></div>
+ <svg id="dial" viewBox="-160 -160 320 320" aria-label="قرص البوصلة">
+  <g id="rose"></g>
+  <polygon points="0,-150 -9,-132 9,-132" fill="#ff4d6d"/>
+ </svg>
+ <div class="readout"><div class="big" id="hdg">—°</div><div class="nm" id="hdgName">—</div></div>
+ <p class="qline" id="qline"></p>
+ <div class="seg" style="margin:8px 0"><button type="button" id="refTrue" aria-pressed="true">الشمال الحقيقي</button><button type="button" id="refMag" aria-pressed="false">الشمال المغناطيسي</button></div>
+ <p class="sub-txt" id="info" style="text-align:center"></p>
+ <p class="sub-txt" id="quality" style="text-align:center"></p>
+</section>
+
+<section class="card">
+ <h2>معايرة دقيقة</h2>
+ <p class="sub-txt">موقع الشمس والقمر في السماء معروف بدقة من الحسابات الفلكية، فيمكن تصحيح البوصلة عليهما.</p>
+ <div id="calShadow" class="sub-txt"></div>
+ <div id="calMoon" class="sub-txt" style="margin-top:8px"></div>
+ <p class="sub-txt" id="calState"></p>
+ <div class="row"><button type="button" id="calReset">إلغاء المعايرة</button></div>
+</section>
+
+<section class="card">
+ <h3>كيف تستخدمها بدقة</h3>
+ <p class="sub-txt">• ضع الجوال مسطحاً والشاشة للأعلى: يدل السهم الأحمر على اتجاه أعلى الجوال. وإذا رفعته عمودياً يُحسب الاتجاه الذي تنظر إليه الكاميرا الخلفية.<br>• ابتعد متراً على الأقل عن السيارات والحديد والسماعات وأغطية الجوال المغناطيسية.<br>• إن ظهرت رسالة «غير معايرة» حرّك الجوال في الهواء على شكل الرقم 8 عدة مرات.<br>• اتجاه القبلة محسوب بالدائرة العظمى إلى الكعبة المشرفة (الطريقة المعتمدة في حساب القبلة)، ويُستحسن مقارنته بقبلة مسجد قريب.</p>
+</section>
+<p class="foot">الانحراف المغناطيسي: <a href="https://www.ncei.noaa.gov/products/world-magnetic-model">WMM2025</a> (NOAA/BGS، ملكية عامة) · الشمس والقمر: <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT). لا تُرسل قراءات الحساسات ولا الموقع إلى أي جهة؛ كل الحساب على جهازك.</p>
+</div>
+<script src="../vendor/astronomy-engine/2.1.19/astronomy.browser.min.js"></script>
+<script src="../src/platform/geo/cities.js"></script>
+<script src="../src/platform/geo/my-location.js"></script>
+<script src="../src/services/sky/sky-engine.js"></script>
+<script src="../src/services/sky/magnetic-declination.js"></script>
+<script src="../src/services/sky/device-pose.js"></script>
+<script src="../src/services/sky/compass.js"></script>
+<script src="../assets/js/astro-common.js"></script>
+<script src="compass-app.js"></script>
+<script src="../assets/js/app-shell.js"></script>
+</body>
+</html>

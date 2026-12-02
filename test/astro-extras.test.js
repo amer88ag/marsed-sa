@@ -140,7 +140,7 @@ test("point-identify: picks the object at the centre, prefers bright ones, respe
 });
 
 // ---------- wiring and privacy ----------
-const NEW_PAGES = ["night", "hilal", "eclipse", "calendar"];
+const NEW_PAGES = ["night", "hilal", "eclipse", "calendar", "compass"];
 test("new astronomy pages: scripts exist, shared tabs, no direct geolocation, no keys", () => {
   for (const p of NEW_PAGES) {
     const html = fs.readFileSync(p + "/index.html", "utf8"), app = fs.readFileSync(p + "/" + p + "-app.js", "utf8");
@@ -185,4 +185,39 @@ test("identification circle is optional (off by default) and shows the full card
   assert.match(sky, /localStorage\.getItem\("marsed\.sky\.idcircle"\) === "1"/);
   assert.match(sky, /if \(!AR\.idOn\) \{ el\.hidden = true; return; \}/);
   assert.match(sky, /cardHtml\(current\(/);
+});
+
+// ---------- compass ----------
+const CP = require("../src/services/sky/compass.js");
+test("compass: Qibla bearings match published values (±0.1°)", () => {
+  // Widely published great-circle Qibla directions: London 118.99°, New York 58.48°, Jakarta 295.15°.
+  for (const [lat, lon, want] of [[51.5074, -0.1278, 118.99], [40.7128, -74.006, 58.48], [-6.2088, 106.8456, 295.15]]) {
+    assert.ok(Math.abs(CP.qibla(lat, lon) - want) <= 0.1, lat + " " + CP.qibla(lat, lon));
+  }
+  assert.ok(Math.abs(CP.distanceKm(51.5074, -0.1278, CP.KAABA.lat, CP.KAABA.lon) - 4794) < 15);
+});
+test("compass: heading from DeviceOrientation (flat → top edge, upright → camera; W3C alpha is counter-clockwise)", () => {
+  assert.equal(CP.rawHeading(0, 0, 0, 0).heading, 0);
+  assert.equal(CP.rawHeading(30, 0, 0, 0).heading, 330);
+  assert.equal(CP.rawHeading(90, 0, 0, 0).heading, 270);
+  const up = CP.rawHeading(30, 90, 0, 0); assert.equal(up.mode, "upright"); assert.ok(Math.abs(up.heading - 330) < 1e-6);
+  assert.equal(CP.rawHeading(0, 0, 0, 90).heading, 90, "landscape: screen-up is the device x axis");
+  assert.equal(CP.rawHeading(0, 0, 0, 0).mode, "flat");
+});
+test("compass: calibration on the Sun's shadow / Moon gives the signed correction; quality and spread", () => {
+  assert.equal(CP.referenceAzimuth("shadow", 200, 0), 20);
+  assert.equal(CP.referenceAzimuth("moon", 0, 123), 123);
+  assert.equal(CP.calibrationOffset(355, 5), 10);
+  assert.equal(CP.calibrationOffset(10, 355), -15);
+  assert.ok(CP.circularStd([359, 0, 1]) < 1); assert.ok(CP.circularStd([0, 90, 180, 270]) > 50);
+  assert.equal(CP.quality(-1, 0).id, "bad"); assert.equal(CP.quality(5, 1).id, "good"); assert.equal(CP.quality(15, 1).id, "fair");
+  assert.equal(CP.quality(null, 10).id, "bad"); assert.equal(CP.quality(null, 1).id, "unknown");
+  assert.equal(CP.name16(0), "شمال"); assert.equal(CP.name16(244), "غرب جنوب غرب");
+});
+test("compass page: true north uses WMM, falls back to magnetic only when the model is missing, nothing sent out", () => {
+  const app = fs.readFileSync("compass/compass-app.js", "utf8");
+  assert.match(app, /MagneticDeclination\.compute/);
+  assert.match(app, /if \(!S\.wmm\) \{ ref\("mag"\); \$\("refTrue"\)\.disabled = true; \}/);
+  assert.doesNotMatch(app.replace('fetch("../vendor/wmm/2025/wmm-2025.json")', ""), /fetch\(|XMLHttpRequest|HttpClient/);
+  assert.match(app, /requestPermission/);
 });
