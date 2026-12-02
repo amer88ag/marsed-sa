@@ -221,3 +221,40 @@ test("compass page: true north uses WMM, falls back to magnetic only when the mo
   assert.doesNotMatch(app.replace('fetch("../vendor/wmm/2025/wmm-2025.json")', ""), /fetch\(|XMLHttpRequest|HttpClient/);
   assert.match(app, /requestPermission/);
 });
+
+// ---------- camera guide ----------
+const AG = require("../src/services/sky/ar-guide.js");
+test("camera guide: one instruction at a time — turn first, then tilt, then hold", () => {
+  assert.equal(AG.aim({ alt: 20, az: 100 }, { alt: 40, az: 130 }).action, "right");
+  assert.equal(AG.aim({ alt: 20, az: 100 }, { alt: 40, az: 70 }).action, "left");
+  assert.equal(AG.aim({ alt: 20, az: 130 }, { alt: 45, az: 131 }).action, "up");
+  assert.equal(AG.aim({ alt: 60, az: 130 }, { alt: 30, az: 131 }).action, "down");
+  assert.equal(AG.aim({ alt: 39, az: 129 }, { alt: 40, az: 130 }).action, "hold");
+  assert.equal(AG.aim({ alt: 20, az: 350 }, { alt: 20, az: 10 }).action, "right", "wraps across north");
+  assert.match(AG.aim({ alt: 20, az: 0 }, { alt: 20, az: 170 }).ar, /خلفك/);
+  // Near the zenith tilt comes first (azimuth is meaningless there).
+  assert.equal(AG.aim({ alt: 30, az: 0 }, { alt: 85, az: 120 }).action, "up");
+});
+test("camera guide: steps — sensors, compass, choose, aim, hold, confirm, done", () => {
+  const base = { motion: true, hasCompass: true, spreadDeg: 1, calibrated: false, pose: { alt: 40, az: 130 }, holdMs: 0, matched: false, cameraOk: true, lockDeg: 3 };
+  const T = { alt: 40, az: 130, name: "سهيل" };
+  assert.equal(AG.next(Object.assign({}, base, { motion: null })).step, 1);
+  assert.equal(AG.next(Object.assign({}, base, { motion: false })).step, 1);
+  assert.equal(AG.next(Object.assign({}, base, { hasCompass: false })).action, "calibrate");
+  assert.equal(AG.next(Object.assign({}, base, { spreadDeg: 12 })).action, "figure8");
+  assert.equal(AG.next(Object.assign({}, base, { target: null })).action, "choose");
+  assert.equal(AG.next(Object.assign({}, base, { target: { alt: -5, az: 0, name: "س" } })).action, "choose");
+  assert.equal(AG.next(Object.assign({}, base, { target: T, pose: { alt: 40, az: 100 } })).step, 4);
+  assert.equal(AG.next(Object.assign({}, base, { target: T, holdMs: 300 })).step, 5);
+  assert.equal(AG.next(Object.assign({}, base, { target: T, holdMs: 1500 })).action, "confirm");
+  const done = AG.next(Object.assign({}, base, { target: T, holdMs: 1500, matched: true }));
+  assert.equal(done.action, "done"); assert.ok(done.done.every(Boolean));
+  assert.deepEqual(AG.suggestions([{ alt: 30, mag: 3 }, { alt: 30, mag: -1 }, { alt: 5, mag: -4 }, { alt: 50, mag: 0.5 }], 6).map(x => x.mag), [-1, 0.5]);
+});
+test("camera guide is wired into the sky camera and can be hidden", () => {
+  const html = fs.readFileSync("sky/index.html", "utf8"), sky = fs.readFileSync("sky/sky-app.js", "utf8");
+  assert.match(html, /src="\.\.\/src\/services\/sky\/ar-guide\.js"/);
+  assert.match(html, /id="arGuideToggle"/);
+  assert.match(sky, /guideStep\(W, H, d, fov, pose\);/);
+  assert.match(sky, /localStorage\.setItem\("marsed\.sky\.guide"/);
+});

@@ -388,6 +388,7 @@
       AR.hasCompass = true; offset = (AR.ios || 0) + S.decl;
     } else if (e.absolute || e.type === "deviceorientationabsolute") { AR.hasCompass = true; offset = S.decl; }
     var p = DevicePose.pose(e.alpha, e.beta, e.gamma, screenAngle, offset + AR.calib.d_az); if (!p) return;
+    (AR.azHist = AR.azHist || []).push(p.az); if (AR.azHist.length > 30) AR.azHist.shift();
     AR.smoothAz = DevicePose.smoothAngle(AR.smoothAz, p.az, 0.25);
     AR.pose = { alt: p.alt + AR.calib.d_alt, az: AR.smoothAz, roll: p.roll + (AR.calib.d_roll || 0) };
   }
@@ -414,7 +415,7 @@
   function stopAr() {
     AR.active = false; window.removeEventListener("deviceorientationabsolute", onOrient); window.removeEventListener("deviceorientation", onOrient);
     if (AR.stream) { AR.stream.getTracks().forEach(function (tr) { tr.stop(); }); AR.stream = null; }
-    $("arStart").hidden = false;
+    $("arStart").hidden = false; $("arGuide").hidden = true; $("arWrap").classList.remove("gon");
   }
   $("arStart").onclick = startAr;
   var arc = $("ar"), ax = arc.getContext("2d");
@@ -452,9 +453,10 @@
       var g = E.guide(pose.alt, pose.az, o.alt, o.az), tq = arProject(o.alt, o.az, W, H, pose, fov);
       info += "<br><b>" + esc(objName(o)) + ":</b> " + esc(o.alt <= 0 ? "تحت الأفق الآن" : g.text);
       if (tq && tq.x > 0 && tq.y > 0 && tq.x < W && tq.y < H) { ax.strokeStyle = "#ff4d6d"; ax.lineWidth = 3 * d; ax.beginPath(); ax.arc(tq.x, tq.y, 22 * d, 0, 7); ax.stroke(); }
-      else if (o.alt > 0) { var ang = Math.atan2(-g.d_alt, g.d_az); ax.save(); ax.translate(W / 2, H / 2); ax.rotate(ang); ax.fillStyle = "#ff4d6d"; ax.beginPath(); ax.moveTo(90 * d, 0); ax.lineTo(60 * d, -16 * d); ax.lineTo(60 * d, 16 * d); ax.fill(); ax.restore(); }
+      else if (o.alt > 0 && !AR.guideOn) { var ang = Math.atan2(-g.d_alt, g.d_az); ax.save(); ax.translate(W / 2, H / 2); ax.rotate(ang); ax.fillStyle = "#ff4d6d"; ax.beginPath(); ax.moveTo(90 * d, 0); ax.lineTo(60 * d, -16 * d); ax.lineTo(60 * d, 16 * d); ax.fill(); ax.restore(); }
     }
     identifyCentre(W, H, d, fov, pose);
+    guideStep(W, H, d, fov, pose);
     if (AR.msg && Date.now() - AR.msg.t < 8000) info += "<br><b>" + esc(AR.msg.text) + "</b>";
     if (M) info += "<br>آخر مطابقة صورة: " + M.inliers + " نجوم متطابقة · خطأ ≈ " + f1(M.err_deg, 2) + "°";
     $("arInfo").innerHTML = info;
@@ -521,6 +523,69 @@
     $("arIdToggle").onclick = function () { set(!AR.idOn); };
     set(on);
   })();
+  // ---------- الدليل الإرشادي: one instruction at a time + mini compass ----------
+  function spread(list) { if (!list || list.length < 5) return null; var sx = 0, cy = 0; list.forEach(function (a) { sx += Math.sin(a * Math.PI / 180); cy += Math.cos(a * Math.PI / 180); }); var R = Math.hypot(sx, cy) / list.length; return R >= 1 ? 0 : Math.sqrt(-2 * Math.log(R)) * 180 / Math.PI; }
+  function guideTargets() {
+    var c = [];
+    S.planets.forEach(function (p) { c.push({ o: { kind: "planet", p: { id: p.id } }, alt: p.alt, az: p.az, mag: p.mag, name: p.name_ar }); });
+    if (S.moon) c.push({ o: { kind: "moon" }, alt: S.moon.alt, az: S.moon.az, mag: -10, name: "القمر" });
+    for (var i = 0; i < S.stars.length && S.stars[i].mag <= 2; i++) c.push({ o: { kind: "star", i: i }, alt: S.hor[i].alt, az: S.hor[i].az, mag: S.stars[i].mag, name: E.arabicName(S.stars[i], S.names).text });
+    return ArGuide.suggestions(c, 6);
+  }
+  function miniCompass(heading, targetAz) {
+    var g = "<svg viewBox=\"-32 -32 64 64\" aria-hidden=\"true\"><circle r=\"30\" fill=\"#0b1426\" stroke=\"#2a3b5e\"/>";
+    g += "<g transform=\"rotate(" + (-heading).toFixed(1) + ")\">";
+    [[0, "ش", "#ff4d6d"], [90, "ق", "#cfe0ff"], [180, "ج", "#cfe0ff"], [270, "غ", "#cfe0ff"]].forEach(function (c) { var r = c[0] * Math.PI / 180; g += "<text x=\"" + (Math.sin(r) * 21).toFixed(1) + "\" y=\"" + (-Math.cos(r) * 21 + 4).toFixed(1) + "\" font-size=\"10\" font-weight=\"700\" fill=\"" + c[2] + "\" text-anchor=\"middle\">" + c[1] + "</text>"; });
+    if (targetAz !== null) { var rt = targetAz * Math.PI / 180; g += "<circle cx=\"" + (Math.sin(rt) * 27).toFixed(1) + "\" cy=\"" + (-Math.cos(rt) * 27).toFixed(1) + "\" r=\"4\" fill=\"#ffe9a8\"/>"; }
+    g += "</g><polygon points=\"0,-31 -4,-24 4,-24\" fill=\"#e8eefc\"/><text y=\"4\" font-size=\"11\" fill=\"#e8eefc\" text-anchor=\"middle\">" + Math.round(heading) + "°</text></svg>";
+    return g;
+  }
+  function guideStep(W, H, d, fov, pose) {
+    var el = $("arGuide"); if (!AR.guideOn) { el.hidden = true; return; }
+    var o = S.sel ? current(S.sel) : null, target = o && o.kind !== "sun" ? { alt: o.alt, az: o.az, name: objName(o) } : null;
+    var key0 = S.sel ? JSON.stringify(S.sel.kind === "planet" ? { k: "p", id: S.sel.p.id } : S.sel) : "";
+    var lockDeg = Math.max(1.5, PointIdentify.radiusFor(fov) * 0.6);
+    var near = target ? ArGuide.sep(pose.alt, pose.az, target.alt, target.az) <= lockDeg : false;
+    if (near && !AR.lockSince) { AR.lockSince = Date.now(); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {} }
+    if (!near) AR.lockSince = null;
+    var matched = !!(AR.lastMatch && AR.lastMatch.ok && Date.now() - AR.lastMatch.t < 120000);
+    var g = ArGuide.next({ motion: AR.motion, hasCompass: AR.hasCompass, spreadDeg: spread(AR.azHist), calibrated: !!(AR.calib.d_az || AR.lastMatch), target: target, pose: pose, holdMs: AR.lockSince ? Date.now() - AR.lockSince : 0, matched: matched, cameraOk: !$("arMatch").disabled, lockDeg: lockDeg });
+    // Big arrow for the one action.
+    var cx = W / 2, cy = H / 2, L = 46 * d, dir = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[g.action];
+    if (dir) {
+      var ox = cx + dir[0] * 90 * d, oy = cy + dir[1] * 90 * d;
+      ax.save(); ax.translate(ox, oy); ax.rotate(Math.atan2(dir[1], dir[0])); ax.fillStyle = "rgba(255,233,168,.92)"; ax.strokeStyle = "rgba(0,0,0,.5)"; ax.lineWidth = 2 * d;
+      ax.beginPath(); ax.moveTo(L, 0); ax.lineTo(0, -L * 0.6); ax.lineTo(0, -L * 0.25); ax.lineTo(-L * 0.8, -L * 0.25); ax.lineTo(-L * 0.8, L * 0.25); ax.lineTo(0, L * 0.25); ax.lineTo(0, L * 0.6); ax.closePath(); ax.fill(); ax.stroke(); ax.restore();
+    } else if (g.action === "hold" || g.action === "confirm" || g.action === "done") {
+      ax.strokeStyle = g.action === "done" ? "#5fe39a" : "#ffe9a8"; ax.lineWidth = 4 * d; ax.beginPath(); ax.arc(cx, cy, 30 * d, 0, 7); ax.stroke();
+    }
+    // Panel: rebuild only when the text changes (keeps buttons clickable).
+    var msg = AR.msg && Date.now() - AR.msg.t < 8000 ? AR.msg.text : AR.camErr || "";
+    var stamp = g.step + "|" + g.ar + "|" + Math.round(pose.az / 3) + "|" + (target ? Math.round(target.az) : "") + "|" + msg;
+    if (stamp === AR.gStamp) return; AR.gStamp = stamp;
+    var dots = ""; for (var k = 0; k < g.of; k++) dots += "<i class=\"" + (g.done[k] ? "on" : k === g.step - 1 ? "cur" : "") + "\"></i>";
+    var extra = "";
+    if (g.action === "choose") extra = "<div class=\"chips\">" + guideTargets().map(function (c, i) { return "<button type=\"button\" data-gi=\"" + i + "\">" + esc(c.name) + "</button>"; }).join("") + "</div>";
+    if (g.action === "confirm" && !$("arMatch").disabled) extra = "<div class=\"chips\"><button type=\"button\" id=\"gConfirm\" class=\"pri\">تأكيد بالصورة</button></div>";
+    if (g.action === "done") extra = "<div class=\"chips\"><button type=\"button\" id=\"gInfo\" class=\"pri\">اعرض كل المعلومات</button><button type=\"button\" id=\"gOther\">هدف آخر</button></div>";
+    if (g.action === "calibrate") extra = "<div class=\"chips\"><button type=\"button\" id=\"gCal\">معايرة على نجم</button></div>";
+    if (g.step >= 4 && g.action !== "done") extra += "<div class=\"chips\"><button type=\"button\" id=\"gOther\">تغيير الهدف</button></div>";
+    el.innerHTML = miniCompass(pose.az, target ? target.az : null) + "<div class=\"gtxt\"><div class=\"dots\">" + dots + "</div><div class=\"gstep\">الخطوة " + g.step + " من " + g.of + " · " + esc(g.title) + "</div><div class=\"gmain\">" + esc(g.ar) + "</div>" + (msg ? "<div class=\"gsub\">" + esc(msg) + "</div>" : "") + extra + "</div>";
+    el.hidden = false; $("arWrap").classList.add("gon");
+    var tg = guideTargets();
+    Array.prototype.forEach.call(el.querySelectorAll("[data-gi]"), function (b) { b.onclick = function () { var c = tg[Number(b.getAttribute("data-gi"))]; S.sel = c.o.kind === "planet" ? { kind: "planet", p: S.planets.filter(function (p) { return p.id === c.o.p.id; })[0] } : c.o; renderCard(); AR.lockSince = null; AR.gStamp = null; }; });
+    var b1 = $("gConfirm"); if (b1) b1.onclick = function () { $("arMatch").click(); AR.gStamp = null; };
+    var b2 = $("gInfo"); if (b2) b2.onclick = function () { if (!AR.idOn) $("arIdToggle").click(); AR.idClosed = null; AR.idShown = null; };
+    var b3 = $("gOther"); if (b3) b3.onclick = function () { S.sel = null; renderCard(); AR.gStamp = null; AR.lockSince = null; };
+    var b4 = $("gCal"); if (b4) b4.onclick = function () { $("arCal").click(); };
+  }
+  (function () {
+    var on = true; try { on = localStorage.getItem("marsed.sky.guide") !== "0"; } catch (e) {}
+    function set(v) { AR.guideOn = v; AR.gStamp = null; $("arGuideToggle").setAttribute("aria-pressed", v); $("arGuideToggle").textContent = v ? "إخفاء الدليل" : "الدليل الإرشادي"; if (!v) { $("arGuide").hidden = true; $("arWrap").classList.remove("gon"); } try { localStorage.setItem("marsed.sky.guide", v ? "1" : "0"); } catch (e) {} }
+    $("arGuideToggle").onclick = function () { set(!AR.guideOn); };
+    set(on);
+  })();
+
   $("arSats").onclick = function () {
     var btn = $("arSats");
     if (AR.sats) { AR.sats = null; AR.satPos = []; btn.setAttribute("aria-pressed", "false"); btn.textContent = "إظهار الأقمار الصناعية"; return; }

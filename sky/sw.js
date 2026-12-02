@@ -2,13 +2,13 @@
 // catalogue so the basic sky map works without a connection after the first visit.
 // Network-first for everything, falling back to the cache; cross-origin requests (clouds) are not cached.
 "use strict";
-const CACHE = "marsed-sky-v2";
+const CACHE = "marsed-sky-v3";
 const ASSETS = [
   "./", "./index.html", "./sky-app.js",
   "../data/sky/stars.json", "../data/sky/constellations.json", "../config/sky-names-ar.json", "../vendor/wmm/2025/wmm-2025.json",
   "../vendor/astronomy-engine/2.1.19/astronomy.browser.min.js",
   "../src/platform/http/client.js", "../src/platform/geo/cities.js", "../src/platform/geo/my-location.js",
-  "../src/services/sky/sky-engine.js", "../src/services/sky/magnetic-declination.js", "../src/services/sky/device-pose.js", "../src/services/sky/star-match.js", "../src/services/sky/ar-view.js", "../src/services/sky/point-identify.js",
+  "../src/services/sky/sky-engine.js", "../src/services/sky/magnetic-declination.js", "../src/services/sky/device-pose.js", "../src/services/sky/star-match.js", "../src/services/sky/ar-view.js", "../src/services/sky/point-identify.js", "../src/services/sky/ar-guide.js",
   "../vendor/satellite.js/6.0.1/satellite.min.js", "../src/platform/data/source-state.js", "../src/services/space/sat-radar.js",
   "../assets/css/app-skin.css", "../assets/js/app-shell.js", "../assets/icons/icon.svg",
 ];
