@@ -324,3 +324,16 @@ test("eclipse page: countdown timer is not duplicated and empty results are hand
   assert.match(app, /function none\(msg\)/);
   assert.match(app, /if \(!S\.frames\.length\) return;/);
 });
+test("place picker: a refused GPS request returns to the previous city and keeps the reason visible", () => {
+  const src = fs.readFileSync("assets/js/astro-common.js", "utf8");
+  assert.match(src, /const back = last && last !== MyLocation\.KEY && places\[last\] \? last : fallback;/);
+  assert.match(src, /notice = err\.message/);
+  assert.match(src, /s\.textContent = msg \+ \(notice \? "\\n⚠️ " \+ notice : ""\);/);
+});
+test("location refusal message explains how to allow it on an iPhone", () => {
+  const ML = require("../src/platform/geo/my-location.js");
+  const had = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { value: { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" }, configurable: true });
+  try { assert.match(ML.errorText({ code: 1 }), /مواقع Safari/); } finally { if (had) Object.defineProperty(globalThis, "navigator", had); else delete globalThis.navigator; }
+  assert.doesNotMatch(ML.errorText({ code: 1 }), /مواقع Safari/);
+});

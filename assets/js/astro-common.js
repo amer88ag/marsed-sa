@@ -11,7 +11,14 @@
   function t(d) { return d ? new Date(d).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: TZ }) : "—"; }
   function dt(d) { return d ? new Date(d).toLocaleString(LOC, { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: TZ }) : "—"; }
   function day(d) { return d ? new Date(d).toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ }) : "—"; }
-  function status(msg, err) { const s = $("status"); if (!s) return; s.textContent = msg; s.classList.toggle("error", !!err); }
+  // A location problem stays visible under later status messages until the user picks a place again.
+  let notice = null;
+  function status(msg, err) {
+    const s = $("status"); if (!s) return;
+    s.textContent = msg + (notice ? "\n⚠️ " + notice : "");
+    s.style.whiteSpace = "pre-line";
+    s.classList.toggle("error", !!err || !!notice);
+  }
 
   // Fills <select id=selectId> and calls onPlace(place) now and on every change.
   function placePicker(selectId, storageKey, onPlace) {
@@ -25,14 +32,21 @@
     let saved = null; try { saved = localStorage.getItem(storageKey); } catch (e) {}
     const fallback = places.riyadh ? "riyadh" : Object.keys(places)[0];
     sel.value = saved && saved !== MyLocation.KEY && places[saved] ? saved : fallback;
+    let last = sel.value;
     function choose() {
-      const v = sel.value; try { localStorage.setItem(storageKey, v); } catch (e) {}
+      const v = sel.value; notice = null; try { localStorage.setItem(storageKey, v); } catch (e) {}
       if (v === MyLocation.KEY) {
-        status("جارٍ تحديد موقعك… سيطلب المتصفح الإذن.");
+        status("جارٍ تحديد موقعك… قد يستغرق حتى 20 ثانية، وسيطلب المتصفح الإذن.");
         return MyLocation.request().then(function (p) { p.name = MyLocation.label(p, places) + (p.gps_accuracy_m ? " · دقة الجهاز ±" + (p.gps_accuracy_m >= 1000 ? (p.gps_accuracy_m / 1000).toFixed(1) + " كم" : p.gps_accuracy_m + " م") : ""); onPlace(p); })
-          .catch(function (err) { sel.value = fallback; status(err.message + " استُخدمت مدينة بدلاً منه.", true); onPlace(Object.assign({ key: fallback }, places[fallback])); });
+          .catch(function (err) {
+            // Go back to the city the user had (not always Riyadh) and keep the reason visible.
+            const back = last && last !== MyLocation.KEY && places[last] ? last : fallback;
+            sel.value = back; try { localStorage.setItem(storageKey, back); } catch (e) {}
+            notice = err.message + " (عُرضت " + places[back].name + " بدلاً منه.)";
+            onPlace(Object.assign({ key: back }, places[back])); status($("status") ? $("status").textContent.split("\n⚠️")[0] : "", true);
+          });
       }
-      onPlace(Object.assign({ key: v }, places[v])); return Promise.resolve();
+      last = v; onPlace(Object.assign({ key: v }, places[v])); return Promise.resolve();
     }
     sel.addEventListener("change", choose);
     return { choose: choose, places: places };
