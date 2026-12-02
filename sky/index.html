@@ -18,10 +18,10 @@ body{margin:0;color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Seg
 .wrap{max-width:980px;margin:auto;padding:12px 12px 0}
 h1{font-size:20px;margin:6px 2px 2px}.lead{color:var(--sub);font-size:12px;margin:0 2px 10px;line-height:1.7}
 .idon .cross{display:none}
-.arguide{position:absolute;top:8px;inset-inline:8px;display:flex;gap:10px;align-items:center;background:rgba(6,13,31,.86);border:1px solid var(--line);border-radius:14px;padding:8px 10px;color:var(--txt)}
-.arguide svg{flex:0 0 64px;width:64px;height:64px}.arguide .gtxt{flex:1;min-width:0}
-.arguide .gstep{font-size:11px;color:var(--sub)}.arguide .gmain{font-size:18px;font-weight:700;line-height:1.4}.arguide .gsub{font-size:12px;color:var(--sub);line-height:1.6}
-.arguide .chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.arguide .chips button{font-size:12px;padding:4px 9px}
+.arguide{position:absolute;top:6px;inset-inline:6px;display:flex;gap:8px;align-items:center;max-width:calc(100% - 12px);box-sizing:border-box;background:rgba(6,13,31,.86);border:1px solid var(--line);border-radius:14px;padding:8px 10px;color:var(--txt)}
+.arguide svg{flex:0 0 52px;width:52px;height:52px}.arguide .gtxt{flex:1;min-width:0;overflow:hidden}
+.arguide .gstep{font-size:11px;color:var(--sub)}.arguide .gmain{font-size:15px;font-weight:700;line-height:1.35}.arguide .gsub{font-size:12px;color:var(--sub);line-height:1.6}
+.arguide .chips{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;margin-top:5px;scrollbar-width:none}.arguide .chips button{flex:0 0 auto}.arguide .chips button{font-size:12px;padding:4px 9px}
 .arguide .dots{display:flex;gap:3px;margin-bottom:2px}.arguide .dots i{width:14px;height:4px;border-radius:2px;background:#2a3b5e}.arguide .dots i.on{background:#5fe39a}.arguide .dots i.cur{background:#ffe9a8}
 .gon .arinfo{display:none}
 .idpanel{position:absolute;inset-inline:8px;bottom:58px;max-height:46%;overflow:auto;background:rgba(6,13,31,.88);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.7;color:var(--txt)}
@@ -62,6 +62,10 @@ td button{padding:2px 8px;font-size:12px}
 details summary{cursor:pointer;color:var(--acc);font-size:13px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:20}.modal[hidden]{display:none}.modal .card{max-width:420px;width:92%;max-height:80vh;overflow:auto}
 .cross{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border:2px solid rgba(255,255,255,.8);border-radius:50%;pointer-events:none}
+
+/* iPhone Safari zooms the page when a field under 16px is tapped, and stays zoomed: keep fields at 16px. */
+body.app-skin select,body.app-skin input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),body.app-skin textarea{font-size:16px!important}
+.arbar button{font-size:12px!important;padding:6px 10px!important}
 </style>
 </head>
 <body class="app-skin">

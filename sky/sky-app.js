@@ -427,18 +427,20 @@
     ax.clearRect(0, 0, W, H);
     if (Date.now() - (AR.lastFrame || 0) > 15000) { if (S.live) S.date = new Date(); compute(); AR.lastFrame = Date.now(); }
     var M = AR.lastMatch && AR.lastMatch.ok ? AR.lastMatch : null;
+    // Focus mode (guide aiming at a target): hide lines and names so the target stands out.
+    var F = !!AR.focus;
     // Constellation lines.
     ax.strokeStyle = "rgba(124,196,255,.55)"; ax.lineWidth = 1.2 * d;
-    S.cons.forEach(function (c) { c.lines.forEach(function (seg) { ax.beginPath(); var f = true; seg.forEach(function (pt) { var h = E.horizontalFromVector(S.frame, E.raDecVector(pt[0], pt[1])), q = arProject(h.alt, h.az, W, H, pose, fov); if (!q) { f = true; return; } if (f) { ax.moveTo(q.x, q.y); f = false; } else ax.lineTo(q.x, q.y); }); ax.stroke(); }); });
+    if (!F) S.cons.forEach(function (c) { c.lines.forEach(function (seg) { ax.beginPath(); var f = true; seg.forEach(function (pt) { var h = E.horizontalFromVector(S.frame, E.raDecVector(pt[0], pt[1])), q = arProject(h.alt, h.az, W, H, pose, fov); if (!q) { f = true; return; } if (f) { ax.moveTo(q.x, q.y); f = false; } else ax.lineTo(q.x, q.y); }); ax.stroke(); }); });
     // Stars.
     for (var i = 0; i < S.stars.length; i++) {
-      var s = S.stars[i]; if (s.mag > 4.5) break; var h = S.hor[i]; if (h.alt < -2) continue;
+      var s = S.stars[i]; if (s.mag > (F ? 2.5 : 4.5)) break; var h = S.hor[i]; if (h.alt < -2) continue;
       var q = arProject(h.alt, h.az, W, H, pose, fov); if (!q || q.x < 0 || q.y < 0 || q.x > W || q.y > H) continue;
-      ax.strokeStyle = "rgba(255,255,255,.85)"; ax.lineWidth = 1.2 * d; ax.beginPath(); ax.arc(q.x, q.y, Math.max(3, 9 - s.mag * 1.4) * d, 0, 7); ax.stroke();
-      if (s.name_ar || s.mag < 2) { ax.fillStyle = "#fff"; ax.font = (13 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText(E.arabicName(s, S.names).text, q.x, q.y - 12 * d); }
+      ax.strokeStyle = F ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.85)"; ax.lineWidth = 1.2 * d; ax.beginPath(); ax.arc(q.x, q.y, Math.max(3, 9 - s.mag * 1.4) * d * (F ? 0.6 : 1), 0, 7); ax.stroke();
+      if (!F && (s.name_ar || s.mag < 2)) { ax.fillStyle = "#fff"; ax.font = (13 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText(E.arabicName(s, S.names).text, q.x, q.y - 12 * d); }
     }
-    S.planets.forEach(function (p) { var q = arProject(p.alt, p.az, W, H, pose, fov); if (!q) return; ax.fillStyle = "#ffcf5a"; ax.font = "bold " + (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText("◆ " + p.name_ar, q.x, q.y + 5 * d); });
-    var mq = arProject(S.moon.alt, S.moon.az, W, H, pose, fov); if (mq) { ax.fillStyle = "#f3ead2"; ax.font = (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText("القمر", mq.x, mq.y + 28 * d); }
+    S.planets.forEach(function (p) { var q = arProject(p.alt, p.az, W, H, pose, fov); if (!q) return; ax.fillStyle = F ? "rgba(255,207,90,.45)" : "#ffcf5a"; ax.font = "bold " + (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText(F ? "◆" : "◆ " + p.name_ar, q.x, q.y + 5 * d); });
+    var mq = arProject(S.moon.alt, S.moon.az, W, H, pose, fov); if (mq && !F) { ax.fillStyle = "#f3ead2"; ax.font = (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText("القمر", mq.x, mq.y + 28 * d); }
     // Horizon line.
     ax.strokeStyle = "rgba(127,209,174,.8)"; ax.lineWidth = 2 * d; ax.beginPath(); var fh = true;
     for (var a = 0; a <= 360; a += 2) { var hq = arProject(0, a, W, H, pose, fov); if (!hq) { fh = true; continue; } if (fh) { ax.moveTo(hq.x, hq.y); fh = false; } else ax.lineTo(hq.x, hq.y); }
@@ -452,7 +454,12 @@
     if (o) {
       var g = E.guide(pose.alt, pose.az, o.alt, o.az), tq = arProject(o.alt, o.az, W, H, pose, fov);
       info += "<br><b>" + esc(objName(o)) + ":</b> " + esc(o.alt <= 0 ? "تحت الأفق الآن" : g.text);
-      if (tq && tq.x > 0 && tq.y > 0 && tq.x < W && tq.y < H) { ax.strokeStyle = "#ff4d6d"; ax.lineWidth = 3 * d; ax.beginPath(); ax.arc(tq.x, tq.y, 22 * d, 0, 7); ax.stroke(); }
+      if (tq && tq.x > 0 && tq.y > 0 && tq.x < W && tq.y < H) {
+        var pulse = F ? 1 + 0.15 * Math.sin(Date.now() / 180) : 1;
+        ax.strokeStyle = "#ff4d6d"; ax.lineWidth = 3 * d; ax.beginPath(); ax.arc(tq.x, tq.y, 22 * d * pulse, 0, 7); ax.stroke();
+        if (F) { ax.font = "bold " + (16 * d) + "px sans-serif"; ax.textAlign = "center"; ax.lineWidth = 4 * d; ax.strokeStyle = "rgba(0,0,0,.75)"; ax.strokeText(objName(o), tq.x, tq.y - 30 * d); ax.fillStyle = "#ff8fa3"; ax.fillText(objName(o), tq.x, tq.y - 30 * d);
+          ax.setLineDash([6 * d, 6 * d]); ax.strokeStyle = "rgba(255,77,109,.7)"; ax.lineWidth = 2 * d; ax.beginPath(); ax.moveTo(W / 2, H / 2); ax.lineTo(tq.x, tq.y); ax.stroke(); ax.setLineDash([]); }
+      }
       else if (o.alt > 0 && !AR.guideOn) { var ang = Math.atan2(-g.d_alt, g.d_az); ax.save(); ax.translate(W / 2, H / 2); ax.rotate(ang); ax.fillStyle = "#ff4d6d"; ax.beginPath(); ax.moveTo(90 * d, 0); ax.lineTo(60 * d, -16 * d); ax.lineTo(60 * d, 16 * d); ax.fill(); ax.restore(); }
     }
     identifyCentre(W, H, d, fov, pose);
@@ -483,7 +490,7 @@
     updateSats();
     (AR.satPos || []).forEach(function (x) { var q = arProject(x.alt, x.az, W, H, pose, fov); if (!q) return; ax.fillStyle = "#6ef0b0"; ax.font = (12 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText("✦ " + x.label, q.x, q.y + 4 * d); });
     var el = $("arId");
-    if (!AR.idOn) { el.hidden = true; return; }
+    if (!AR.idOn || AR.focus) { el.hidden = true; AR.idShown = null; return; }
     var r = PointIdentify.identify(arCandidates(), { alt: pose.alt, az: pose.az }, fov);
     var M = AR.lastMatch && AR.lastMatch.ok ? { ageSec: (Date.now() - AR.lastMatch.t) / 1000, errDeg: AR.lastMatch.err_deg } : null;
     var conf = PointIdentify.confidence(r, M);
@@ -534,22 +541,24 @@
   }
   function miniCompass(heading, targetAz) { return ArGuide.compassSvg(heading, targetAz); }
   function guideStep(W, H, d, fov, pose) {
-    var el = $("arGuide"); if (!AR.guideOn) { el.hidden = true; return; }
+    var el = $("arGuide"); if (!AR.guideOn) { el.hidden = true; AR.focus = false; return; }
     var o = S.sel ? current(S.sel) : null, target = o && o.kind !== "sun" ? { alt: o.alt, az: o.az, name: objName(o) } : null;
-    var lockDeg = Math.max(1.5, PointIdentify.radiusFor(fov) * 0.6);
+    var lockDeg = PointIdentify.radiusFor(fov) * 0.8, ringPx = Math.max(16 * d, lockDeg / fov * W);
     var near = target ? ArGuide.sep(pose.alt, pose.az, target.alt, target.az) <= lockDeg : false;
     if (near && !AR.lockSince) { AR.lockSince = Date.now(); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {} }
     if (!near) AR.lockSince = null;
     var matched = !!(AR.lastMatch && AR.lastMatch.ok && Date.now() - AR.lastMatch.t < 120000);
     var g = ArGuide.next({ motion: AR.motion, hasCompass: AR.hasCompass, spreadDeg: spread(AR.azHist), calibrated: !!(AR.calib.d_az || AR.lastMatch), target: target, pose: pose, holdMs: AR.lockSince ? Date.now() - AR.lockSince : 0, matched: matched, cameraOk: !$("arMatch").disabled, lockDeg: lockDeg });
-    // Big arrow for the one action.
-    var cx = W / 2, cy = H / 2, L = 46 * d, dir = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[g.action];
-    if (dir) {
-      var ox = cx + dir[0] * 90 * d, oy = cy + dir[1] * 90 * d;
-      ax.save(); ax.translate(ox, oy); ax.rotate(Math.atan2(dir[1], dir[0])); ax.fillStyle = "rgba(255,233,168,.92)"; ax.strokeStyle = "rgba(0,0,0,.5)"; ax.lineWidth = 2 * d;
+    AR.focus = !!target && g.step >= 4 && g.action !== "done";
+    // Centre circle: bring the target into it.
+    var cx = W / 2, cy = H / 2, L = 46 * d;
+    if (AR.focus || g.action === "done") { ax.strokeStyle = g.action === "hold" || g.action === "confirm" || g.action === "done" ? "#5fe39a" : "rgba(255,255,255,.9)"; ax.lineWidth = 3 * d; ax.beginPath(); ax.arc(cx, cy, ringPx, 0, 7); ax.stroke(); }
+    // Big arrow pointing where the target is ON THE SCREEN (accounts for how the phone is tilted).
+    var tqs = target ? arProject(target.alt, target.az, W, H, pose, fov) : null, nearOnScreen = tqs && tqs.x > 0 && tqs.y > 0 && tqs.x < W && tqs.y < H && Math.hypot(tqs.x - cx, tqs.y - cy) < ringPx + 120 * d;
+    if (!nearOnScreen && g.angle !== null && g.angle !== undefined && ["right", "left", "up", "down"].indexOf(g.action) >= 0) {
+      var ox = cx + Math.cos(g.angle) * (ringPx + 60 * d), oy = cy + Math.sin(g.angle) * (ringPx + 60 * d);
+      ax.save(); ax.translate(ox, oy); ax.rotate(g.angle); ax.fillStyle = "rgba(255,233,168,.92)"; ax.strokeStyle = "rgba(0,0,0,.5)"; ax.lineWidth = 2 * d;
       ax.beginPath(); ax.moveTo(L, 0); ax.lineTo(0, -L * 0.6); ax.lineTo(0, -L * 0.25); ax.lineTo(-L * 0.8, -L * 0.25); ax.lineTo(-L * 0.8, L * 0.25); ax.lineTo(0, L * 0.25); ax.lineTo(0, L * 0.6); ax.closePath(); ax.fill(); ax.stroke(); ax.restore();
-    } else if (g.action === "hold" || g.action === "confirm" || g.action === "done") {
-      ax.strokeStyle = g.action === "done" ? "#5fe39a" : "#ffe9a8"; ax.lineWidth = 4 * d; ax.beginPath(); ax.arc(cx, cy, 30 * d, 0, 7); ax.stroke();
     }
     // Panel: rebuild only when the text changes (keeps buttons clickable).
     var msg = AR.msg && Date.now() - AR.msg.t < 8000 ? AR.msg.text : AR.camErr || "";
@@ -568,7 +577,7 @@
     Array.prototype.forEach.call(el.querySelectorAll("[data-gi]"), function (b) { b.onclick = function () { var c = tg[Number(b.getAttribute("data-gi"))]; S.sel = c.o.kind === "planet" ? { kind: "planet", p: S.planets.filter(function (p) { return p.id === c.o.p.id; })[0] } : c.o; renderCard(); AR.lockSince = null; AR.gStamp = null; }; });
     var b1 = $("gConfirm"); if (b1) b1.onclick = function () { $("arMatch").click(); AR.gStamp = null; };
     var b2 = $("gInfo"); if (b2) b2.onclick = function () { if (!AR.idOn) $("arIdToggle").click(); AR.idClosed = null; AR.idShown = null; };
-    var b3 = $("gOther"); if (b3) b3.onclick = function () { S.sel = null; renderCard(); AR.gStamp = null; AR.lockSince = null; };
+    var b3 = $("gOther"); if (b3) b3.onclick = function () { S.sel = null; renderCard(); AR.gStamp = null; AR.lockSince = null; AR.focus = false; };
     var b4 = $("gCal"); if (b4) b4.onclick = function () { $("arCal").click(); };
   }
   (function () {

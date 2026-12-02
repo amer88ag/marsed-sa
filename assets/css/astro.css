@@ -27,3 +27,6 @@ canvas.sim{display:block;width:100%;max-width:520px;aspect-ratio:1/1;margin:auto
 
 .dim td{opacity:.55}
 @media print{.month{break-inside:avoid}}
+
+/* iPhone Safari zooms the page when a field under 16px is tapped, and stays zoomed: keep fields at 16px. */
+body.app-skin select,body.app-skin input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),body.app-skin textarea{font-size:16px!important}

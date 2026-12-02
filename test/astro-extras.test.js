@@ -183,7 +183,7 @@ test("identification circle is optional (off by default) and shows the full card
   const sky = fs.readFileSync("sky/sky-app.js", "utf8"), html = fs.readFileSync("sky/index.html", "utf8");
   assert.match(html, /id="arIdToggle"[^>]*aria-pressed="false"/);
   assert.match(sky, /localStorage\.getItem\("marsed\.sky\.idcircle"\) === "1"/);
-  assert.match(sky, /if \(!AR\.idOn\) \{ el\.hidden = true; return; \}/);
+  assert.match(sky, /if \(!AR\.idOn \|\| AR\.focus\) \{ el\.hidden = true;/);
   assert.match(sky, /cardHtml\(current\(/);
 });
 
@@ -336,4 +336,31 @@ test("location refusal message explains how to allow it on an iPhone", () => {
   Object.defineProperty(globalThis, "navigator", { value: { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" }, configurable: true });
   try { assert.match(ML.errorText({ code: 1 }), /مواقع Safari/); } finally { if (had) Object.defineProperty(globalThis, "navigator", had); else delete globalThis.navigator; }
   assert.doesNotMatch(ML.errorText({ code: 1 }), /مواقع Safari/);
+});
+test("camera guide arrow follows the target ON THE SCREEN, including when the phone is tilted (roll)", () => {
+  const V = require("../src/services/sky/ar-view.js");
+  let n = 0, seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 3000; i++) {
+    const pose = { alt: rnd() * 80, az: rnd() * 360, roll: (rnd() - 0.5) * 120 }, t = { alt: rnd() * 85 + 2, az: rnd() * 360 };
+    const q = V.project(t.alt, t.az, 400, 800, pose, 60), a = AG.screenAim(pose, t, 3);
+    if (!q || a.angle === null || AG.sep(pose.alt, pose.az, t.alt, t.az) > 70) continue;
+    const d = Math.abs(((Math.atan2(q.y - 400, q.x - 200) - a.angle) * 180 / Math.PI + 540) % 360 - 180);
+    assert.ok(d < 1, "arrow off by " + d.toFixed(1) + "°"); n++;
+  }
+  assert.ok(n > 1000);
+  // Phone rolled 90°: a target to the east appears "up" on the screen, not "right".
+  assert.equal(AG.screenAim({ alt: 30, az: 100, roll: 90 }, { alt: 30, az: 120 }, 3).action, "up");
+  assert.equal(AG.screenAim({ alt: 30, az: 100, roll: 0 }, { alt: 30, az: 120 }, 3).action, "right");
+  // Behind the observer: falls back to turning.
+  assert.equal(AG.screenAim({ alt: 20, az: 0, roll: 0 }, { alt: 20, az: 170 }, 3).action, "right");
+  assert.equal(AG.screenAim({ alt: 20, az: 0, roll: 0 }, { alt: 20, az: 190 }, 3).action, "left");
+});
+test("focus mode hides clutter while aiming and the info panel waits until the target is reached", () => {
+  const sky = fs.readFileSync("sky/sky-app.js", "utf8");
+  assert.match(sky, /if \(!F\) S\.cons\.forEach\(/);
+  assert.match(sky, /if \(!AR\.idOn \|\| AR\.focus\) \{ el\.hidden = true;/);
+  assert.match(sky, /AR\.focus = !!target && g\.step >= 4 && g\.action !== "done";/);
+});
+test("iPhone does not auto-zoom: form fields on astronomy pages are at least 16px", () => {
+  for (const f of ["assets/css/astro.css", "sky/index.html", "moon/index.html"]) assert.match(fs.readFileSync(f, "utf8"), /body\.app-skin select,body\.app-skin input:not\(\[type=checkbox\]\)[^{]*\{font-size:16px!important\}/, f);
 });

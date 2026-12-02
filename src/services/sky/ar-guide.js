@@ -34,6 +34,22 @@
       : { action: dAlt > 0 ? "up" : "down", ar: dAlt > 0 ? "ارفع قليلاً" : "اخفض قليلاً", off: off, d_az: dAz, d_alt: dAlt };
   }
 
+  // Direction ON THE SCREEN from the centre to the target, taking the phone's roll into account
+  // (same gnomonic projection and roll rotation as ArView.project). Falls back to turn/tilt wording
+  // when the target is far outside the view (more than ~75° away or behind).
+  function screenAim(pose, target, lockDeg) {
+    const a = target.alt * R, z = target.az * R, a0 = pose.alt * R, z0 = pose.az * R;
+    const off = sep(pose.alt, pose.az, target.alt, target.az);
+    if (off <= (lockDeg || 3)) return { action: "hold", ar: "ثبّت الجوال — الهدف داخل الدائرة", off: off, angle: null };
+    const cosc = Math.sin(a0) * Math.sin(a) + Math.cos(a0) * Math.cos(a) * Math.cos(z - z0);
+    if (cosc < 0.26) { const f = aim(pose, target, lockDeg); return Object.assign(f, { angle: { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[f.action] }); }
+    const x = Math.cos(a) * Math.sin(z - z0), y = Math.cos(a0) * Math.sin(a) - Math.sin(a0) * Math.cos(a) * Math.cos(z - z0);
+    const r = (pose.roll || 0) * R, c = Math.cos(r), s = Math.sin(r), X = x * c - y * s, Y = x * s + y * c; // screen: X right, Y up
+    const n = Math.round(off), horiz = Math.abs(X) >= Math.abs(Y);
+    const ar = horiz ? (X > 0 ? "حرّك الجوال يميناً" : "حرّك الجوال يساراً") : (Y > 0 ? "ارفع الجوال" : "اخفض الجوال");
+    return { action: horiz ? (X > 0 ? "right" : "left") : (Y > 0 ? "up" : "down"), ar: ar + " · الهدف على بعد " + n + "°", off: off, angle: Math.atan2(-Y, X) };
+  }
+
   // st: { motion: true|false|null, hasCompass, spreadDeg, calibrated, target: {alt, az, name} | null,
   //       pose: {alt, az}, holdMs, matched (recent plate solve), cameraOk, lockDeg }
   // Returns { step (1–6), of: 6, title, ar, action, done: [bool…] }
@@ -47,7 +63,7 @@
     if (!st.target) return { step: 3, of: 6, title: "اختر هدفاً", ar: "اختر نجماً أو كوكباً من القائمة أدناه، أو ابحث عنه بالاسم.", action: "choose", done: done };
     done[2] = true;
     if (st.target.alt <= 0) return { step: 3, of: 6, title: "اختر هدفاً", ar: st.target.name + " تحت الأفق الآن. اختر هدفاً آخر.", action: "choose", done: done };
-    const a = aim(st.pose, st.target, st.lockDeg);
+    const a = screenAim(st.pose, st.target, st.lockDeg);
     if (a.action !== "hold") return Object.assign({ step: 4, of: 6, title: "وجّه الجوال إلى " + st.target.name, done: done }, a);
     done[3] = true;
     if ((st.holdMs || 0) < 1000) return Object.assign({ step: 5, of: 6, title: "ثبّت", done: done }, a);
@@ -69,5 +85,5 @@
     if (targetAz !== null && targetAz !== undefined) { const rt = targetAz * R; g += '<circle cx="' + (Math.sin(rt) * 27).toFixed(1) + '" cy="' + (-Math.cos(rt) * 27).toFixed(1) + '" r="4" fill="#ffe9a8"/>'; }
     return g + '</g><polygon points="0,-31 -4,-24 4,-24" fill="#e8eefc"/><text y="4" font-size="11" fill="#e8eefc" text-anchor="middle">' + Math.round(heading) + "°</text></svg>";
   }
-  return { aim, next, suggestions, sep, compassSvg };
+  return { aim, screenAim, next, suggestions, sep, compassSvg };
 });

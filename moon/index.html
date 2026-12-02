@@ -52,6 +52,9 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:star
 .foot{font-size:11px;color:var(--sub);line-height:1.9;padding:6px 4px 14px}.foot a{color:var(--acc)}
 details summary{cursor:pointer;color:var(--acc);font-size:13px}
 .sheet dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}.sheet dt{color:var(--sub)}.sheet dd{margin:0}
+
+/* iPhone Safari zooms the page when a field under 16px is tapped, and stays zoomed: keep fields at 16px. */
+body.app-skin select,body.app-skin input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),body.app-skin textarea{font-size:16px!important}
 </style>
 </head>
 <body class="app-skin">

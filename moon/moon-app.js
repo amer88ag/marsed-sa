@@ -188,7 +188,7 @@
       G.abs = true; off = (G.iosOff || 0) + G.decl;
     } else if (e.absolute || e.type === "deviceorientationabsolute") { G.abs = true; off = G.decl; }
     var p = DevicePose.pose(e.alpha, e.beta, e.gamma, sa, off); if (!p) return;
-    G.smoothAz = DevicePose.smoothAngle(G.smoothAz, p.az, 0.25); G.pose = { alt: p.alt, az: G.smoothAz };
+    G.smoothAz = DevicePose.smoothAngle(G.smoothAz, p.az, 0.25); G.pose = { alt: p.alt, az: G.smoothAz, roll: p.roll };
   }
   function startGuide() {
     if (!$("guideOn").checked || G.on) return;
@@ -220,14 +220,14 @@
     if (m.alt <= 0) { arrow.hidden = true; ring.classList.remove("lock"); if (!G.rs) G.rs = MoonAstro.riseSet(S.obs, new Date()); guidePanel("القمر تحت الأفق الآن", G.rs && G.rs.rise ? "يشرق الساعة " + t(G.rs.rise) + "." : "", null, null); return; }
     if (G.motion === false) { arrow.hidden = true; guidePanel("القمر جهة " + compass(m.az) + " على ارتفاع " + Math.round(m.alt) + "°", "لم يُسمح بحساسات الحركة، فلا يمكن توجيهك بالأسهم. فعّلها من إعدادات Safari ← «الحركة والاتجاه».", null, null); return; }
     if (!G.pose) { guidePanel("جارٍ قراءة البوصلة…", "أمسك الجوال أمامك والكاميرا الخلفية نحو السماء.", null, null); return; }
-    var a = ArGuide.aim(G.pose, { alt: m.alt, az: m.az }, 5), dirs = { right: 0, down: 90, left: 180, up: -90 };
+    var a = ArGuide.screenAim(G.pose, { alt: m.alt, az: m.az }, 5);
     if (a.action === "hold") {
       arrow.hidden = true; ring.classList.add("lock");
       if (!G.lockSince) { G.lockSince = Date.now(); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {} }
       guidePanel("القمر أمامك ✓ ثبّت الجوال", "قرّب بالزووم حتى يكبر القمر، وخفّض التعريض إن ظهر أبيض بلا تفاصيل، ثم اضغط «التقاط».", G.pose.az, m.az);
     } else {
       G.lockSince = null; ring.classList.remove("lock"); arrow.hidden = false;
-      arrow.style.transform = "rotate(" + dirs[a.action] + "deg) translateX(70px)";
+      arrow.style.transform = "rotate(" + (a.angle * 180 / Math.PI).toFixed(1) + "deg) translateX(70px)";
       guidePanel(a.ar, "القمر جهة " + compass(m.az) + " على ارتفاع " + Math.round(m.alt) + "°" + (G.abs ? "" : " · جهازك لا يعطي اتجاه الشمال، فالاتجاه تقريبي") + ". البوصلة تقريبية؛ عندما يظهر القمر على الشاشة ضعه داخل الدائرة.", G.pose.az, m.az);
     }
   }

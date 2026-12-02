@@ -214,7 +214,7 @@ test("photo quality explains why a match fails: overexposed, halo, small (real f
 test("moon camera has the guide towards the Moon (arrow, ring, compass) and it can be turned off", () => {
   const html = fs.readFileSync("moon/index.html", "utf8"), app = fs.readFileSync("moon/moon-app.js", "utf8");
   for (const id of ["mRing", "mArrow", "mGuide", "guideOn"]) assert.match(html, new RegExp('id="' + id + '"'));
-  assert.match(html, /ar-guide\.js/); assert.match(app, /ArGuide\.aim\(G\.pose, \{ alt: m\.alt, az: m\.az \}, 5\)/);
+  assert.match(html, /ar-guide\.js/); assert.match(app, /ArGuide\.screenAim\(G\.pose, \{ alt: m\.alt, az: m\.az \}, 5\)/);
   assert.match(app, /DeviceOrientationEvent\.requestPermission/);
   assert.match(app, /res\.advice_ar/);
 });
