@@ -268,6 +268,10 @@
   }
   function renderCard() {
     var o = current(S.sel), el = $("card"); if (!o) { el.hidden = true; return; }
+    el.innerHTML = cardHtml(o, true); el.hidden = false;
+  }
+  // Full information for one object. `guide` adds the camera/finding hint.
+  function cardHtml(o, guide) {
     var v = E.visibility(o.mag, o.alt, S.cond), g = AR.active ? E.guide(AR.pose.alt, AR.pose.az, o.alt, o.az) : null, h = "";
     var pos = "<dt>الارتفاع والسمت</dt><dd>" + f1(o.alt) + "° فوق الأفق · سمت " + f1(o.az) + "° (" + E.compassAr(o.az) + ")</dd>";
     if (o.kind === "star") {
@@ -297,10 +301,11 @@
     } else {
       h = "<h2>الشمس</h2><dl>" + pos + "</dl><p class=\"sub-txt\">لا تنظر إلى الشمس مباشرة ولا عبر الكاميرا أو أي منظار.</p>";
     }
+    if (!guide) return h;
     if (g) h += "<p class=\"sub-txt\"><b>إرشاد الكاميرا:</b> " + esc(g.text) + "</p>";
     else if (o.alt <= 0) h += "<p class=\"sub-txt\">الجرم تحت الأفق الآن.</p>";
     else h += "<p class=\"sub-txt\">للعثور عليه: انظر نحو " + E.compassAr(o.az) + " وارفع نظرك " + Math.round(o.alt) + "° فوق الأفق (قبضة اليد الممدودة ≈ 10°).</p>";
-    el.innerHTML = h; el.hidden = false;
+    return h;
   }
 
   // ---------- search ----------
@@ -475,21 +480,47 @@
   function identifyCentre(W, H, d, fov, pose) {
     updateSats();
     (AR.satPos || []).forEach(function (x) { var q = arProject(x.alt, x.az, W, H, pose, fov); if (!q) return; ax.fillStyle = "#6ef0b0"; ax.font = (12 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText("✦ " + x.label, q.x, q.y + 4 * d); });
+    var el = $("arId");
+    if (!AR.idOn) { el.hidden = true; return; }
     var r = PointIdentify.identify(arCandidates(), { alt: pose.alt, az: pose.az }, fov);
-    // Reticle: its radius matches the capture radius.
-    var rp = Math.max(14 * d, r.radius / fov * W);
-    ax.strokeStyle = r.best ? "#ffe9a8" : "rgba(255,255,255,.5)"; ax.lineWidth = 1.5 * d; ax.beginPath(); ax.arc(W / 2, H / 2, rp, 0, 7); ax.stroke();
+    var M = AR.lastMatch && AR.lastMatch.ok ? { ageSec: (Date.now() - AR.lastMatch.t) / 1000, errDeg: AR.lastMatch.err_deg } : null;
+    var conf = PointIdentify.confidence(r, M);
+    // Reticle: its radius matches the capture radius; colour follows the confidence.
+    var rp = Math.max(14 * d, r.radius / fov * W), col = !r.best ? "rgba(255,255,255,.55)" : conf.level === "high" ? "#5fe39a" : conf.level === "ambiguous" ? "#ff8a8a" : "#ffe9a8";
+    ax.strokeStyle = col; ax.lineWidth = 2 * d; ax.beginPath(); ax.arc(W / 2, H / 2, rp, 0, 7); ax.stroke();
     ax.beginPath(); ax.moveTo(W / 2 - 6 * d, H / 2); ax.lineTo(W / 2 + 6 * d, H / 2); ax.moveTo(W / 2, H / 2 - 6 * d); ax.lineTo(W / 2, H / 2 + 6 * d); ax.stroke();
     var key = r.best ? r.best.kind + ":" + (r.best.i !== undefined ? r.best.i : r.best.p ? r.best.p.id : r.best.id || "") : "";
-    if (key === AR.idKey && Date.now() - (AR.idT || 0) < 1000) return;
-    AR.idKey = key; AR.idT = Date.now(); AR.idBest = r.best;
-    var el = $("arId");
-    if (!r.best) { el.textContent = AR.motion ? "وجّه الدائرة إلى نجم أو كوكب لمعرفة اسمه" : ""; return; }
-    var b = r.best, kind = { star: "نجم", planet: "كوكب", moon: "", satellite: "قمر صناعي" }[b.kind];
-    var extra = b.kind === "satellite" ? " — موقع محسوب" + (b.lit === false ? "، في ظل الأرض الآن (لا يُرى)" : "") : b.kind === "star" || b.kind === "planet" ? " · قدر " + f1(b.mag, 1) : "";
-    el.innerHTML = "<b>" + esc(b.label) + "</b>" + (kind ? " <span class=\"sub-txt\">(" + kind + ")</span>" : "") + esc(extra) + (b.kind !== "satellite" ? "<button type=\"button\" id=\"arIdMore\">التفاصيل</button>" : "");
-    var more = $("arIdMore"); if (more) more.onclick = function () { var o = AR.idBest; if (!o) return; select(o.kind === "star" ? { kind: "star", i: o.i } : o.kind === "planet" ? { kind: "planet", p: o.p } : { kind: "moon" }, true); };
+    // Show only after the same object stays in the circle for 0.6 s (no flicker while sweeping).
+    if (key !== AR.idCand) { AR.idCand = key; AR.idSince = Date.now(); }
+    if (Date.now() - AR.idSince < 600) return;
+    var stamp = key + "|" + (conf ? conf.level : "");
+    if (stamp === AR.idShown) return;
+    AR.idShown = stamp; AR.idBest = r.best;
+    if (!r.best) { el.hidden = false; el.innerHTML = "<p class=\"sub-txt\" style=\"margin:0\">ضع الدائرة على نجم أو كوكب لعرض معلوماته.</p>"; return; }
+    if (AR.idClosed === key) { el.hidden = true; return; }
+    var b = r.best, body;
+    if (b.kind === "satellite") {
+      body = "<h2>" + esc(b.label) + " <small class=\"badge\">قمر صناعي</small></h2><dl><dt>رقم NORAD</dt><dd>" + b.id + "</dd><dt>المسافة الآن</dt><dd>" + (b.range_km ? Math.round(b.range_km).toLocaleString("en") + " كم" : "—") + "</dd><dt>الإضاءة</dt><dd>" + (b.lit === false ? "في ظل الأرض الآن (لا يُرى)" : b.lit ? "مضاء بالشمس" : "غير معروف") + "</dd><dt>الارتفاع والسمت</dt><dd>" + f1(b.alt) + "° · " + E.compassAr(b.az) + "</dd><dt>المصدر</dt><dd>موقع محسوب بـ SGP4 من عناصر CelesTrak المدارية، وليس رصداً</dd></dl>";
+    } else {
+      body = cardHtml(current(b.kind === "star" ? { kind: "star", i: b.i } : b.kind === "planet" ? { kind: "planet", p: b.p } : { kind: "moon" }), false);
+    }
+    var alt = r.others.filter(function (x) { return x.kind !== "satellite"; }).map(function (x) { return esc(x.label); });
+    el.innerHTML = "<div class=\"idhead\"><span class=\"conf " + ({ high: "hi", approx: "lo", ambiguous: "amb" }[conf.level]) + "\">الثقة في التعرّف: " + esc(conf.ar) + "</span>" +
+      (conf.level !== "high" && !$("arMatch").disabled ? "<button type=\"button\" id=\"idConfirm\">تأكيد بالصورة</button>" : "") + "<button type=\"button\" id=\"idClose\" aria-label=\"إغلاق\">✕</button></div>" +
+      "<p class=\"sub-txt\" style=\"margin:0 0 4px\">" + esc(conf.note) + (alt.length && conf.level !== "high" ? " أو ربما: " + alt.join("، ") + "." : "") + "</p>" + body;
+    // Keep the panel between the buttons and the circle so the target stays visible.
+    var bar = document.querySelector(".arbar"), wrapH = $("arWrap").clientHeight, barH = bar ? bar.offsetHeight : 48, ringPx = rp / d;
+    el.style.bottom = (barH + 14) + "px"; el.style.maxHeight = Math.max(120, wrapH / 2 - ringPx - barH - 24) + "px";
+    el.hidden = false; el.scrollTop = 0;
+    var c1 = $("idConfirm"); if (c1) c1.onclick = function () { $("arMatch").click(); AR.idShown = null; };
+    $("idClose").onclick = function () { AR.idClosed = key; el.hidden = true; };
   }
+  (function () {
+    var on = false; try { on = localStorage.getItem("marsed.sky.idcircle") === "1"; } catch (e) {}
+    function set(v) { AR.idOn = v; AR.idShown = null; AR.idClosed = null; $("arIdToggle").setAttribute("aria-pressed", v); $("arIdToggle").textContent = v ? "إيقاف دائرة التعريف" : "دائرة التعريف"; $("arWrap").classList.toggle("idon", v); if (!v) $("arId").hidden = true; try { localStorage.setItem("marsed.sky.idcircle", v ? "1" : "0"); } catch (e) {} }
+    $("arIdToggle").onclick = function () { set(!AR.idOn); };
+    set(on);
+  })();
   $("arSats").onclick = function () {
     var btn = $("arSats");
     if (AR.sats) { AR.sats = null; AR.satPos = []; btn.setAttribute("aria-pressed", "false"); btn.textContent = "إظهار الأقمار الصناعية"; return; }
@@ -549,7 +580,7 @@
     }
     AR.calib.d_az += ((pose.az - AR.pose.az + 540) % 360) - 180; AR.calib.d_alt += pose.alt - AR.pose.alt; AR.calib.d_roll = (AR.calib.d_roll || 0) + (pose.roll - AR.pose.roll); AR.smoothAz = null;
     if (fov > 30 && fov < 110) { $("fov").value = Math.round(fov); $("fovVal").textContent = Math.round(fov) + "°"; }
-    AR.lastMatch = { ok: true, inliers: res.inliers, err_deg: res.rms_px * fov / W };
+    AR.lastMatch = { ok: true, t: Date.now(), inliers: res.inliers, err_deg: res.rms_px * fov / W };
     AR.msg = { t: Date.now(), text: "تمت المطابقة: " + res.inliers + " نجوم، وصُحّح الاتجاه ومجال الرؤية." };
     try { localStorage.setItem("marsed.sky.calib", JSON.stringify(AR.calib)); localStorage.setItem("marsed.sky.fov", $("fov").value); } catch (e) {}
   };

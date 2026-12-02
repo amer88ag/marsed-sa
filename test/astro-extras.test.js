@@ -168,3 +168,21 @@ test("AR satellites use the place's lat/lon (Astronomy.Observer has latitude/lon
   assert.doesNotMatch(sky, /S\.obs\.(lat|lon)\b/);
   assert.match(sky, /lat: S\.place\.lat, lon: S\.place\.lon/);
 });
+test("identification confidence: high only after a recent plate solve; rivals make it ambiguous; never 'certain'", () => {
+  const near = PI.identify([{ kind: "star", alt: 40, az: 100, mag: 1, label: "أ" }], { alt: 40.2, az: 100 }, 60);
+  assert.equal(PI.confidence(near, null).level, "approx");
+  assert.equal(PI.confidence(near, { ageSec: 30, errDeg: 0.1 }).level, "high");
+  assert.equal(PI.confidence(near, { ageSec: 300, errDeg: 0.1 }).level, "approx", "old match does not count");
+  const two = PI.identify([{ kind: "star", alt: 40, az: 100, mag: 2, label: "أ" }, { kind: "star", alt: 40.4, az: 100, mag: 2, label: "ب" }], { alt: 40.15, az: 100 }, 60);
+  assert.equal(PI.confidence(two, null).level, "ambiguous");
+  assert.equal(PI.confidence(two, { ageSec: 10, errDeg: 0.1 }).level, "ambiguous", "two stars within 1° stay ambiguous even after a match");
+  assert.equal(PI.confidence({ best: null, others: [], radius: 5 }, null), null);
+  for (const c of [PI.confidence(near, null), PI.confidence(near, { ageSec: 1, errDeg: 0.05 })]) assert.doesNotMatch(c.ar + c.note, /100|مؤكد تماماً|دقيق تماماً/);
+});
+test("identification circle is optional (off by default) and shows the full card in the camera", () => {
+  const sky = fs.readFileSync("sky/sky-app.js", "utf8"), html = fs.readFileSync("sky/index.html", "utf8");
+  assert.match(html, /id="arIdToggle"[^>]*aria-pressed="false"/);
+  assert.match(sky, /localStorage\.getItem\("marsed\.sky\.idcircle"\) === "1"/);
+  assert.match(sky, /if \(!AR\.idOn\) \{ el\.hidden = true; return; \}/);
+  assert.match(sky, /cardHtml\(current\(/);
+});

@@ -32,5 +32,19 @@
     hits.sort(function (a, b) { return a.score - b.score; });
     return { best: hits[0] || null, others: hits.slice(1, 4), radius: radius };
   }
-  return { separation, radiusFor, identify };
+  // How much to trust an identification. Never "certain": the best case is a recent plate solve.
+  //  high      — the camera image was matched to the star catalogue recently and the object sits well inside the error
+  //  ambiguous — another object is almost as close to the centre
+  //  approx    — compass/gyro only (can be off by several degrees)
+  // match: { ageSec, errDeg } from the last successful plate solve, or null.
+  function confidence(result, match) {
+    if (!result || !result.best) return null;
+    const b = result.best, o = result.others[0];
+    const tight = match && match.ageSec <= 120 && b.separation <= Math.max(1, 3 * (match.errDeg || 0));
+    const rival = o && (o.separation - b.separation) < 0.7 && b.kind !== "moon";
+    if (tight && !(o && o.separation <= 1)) return { level: "high", ar: "عالية — بعد مطابقة صورة النجوم", note: "طابقنا صورة الكاميرا بفهرس النجوم قبل " + Math.round(match.ageSec) + " ث (خطأ الاتجاه ≈ " + (match.errDeg || 0).toFixed(2) + "°)." };
+    if (rival) return { level: "ambiguous", ar: "غير مؤكد — أكثر من جرم قريب", note: "يوجد جرم آخر قريب جداً من الدائرة؛ قرّب الدائرة أو اضغط «تأكيد بالصورة»." };
+    return { level: "approx", ar: "تقريبي — من بوصلة الجوال", note: "يعتمد على البوصلة والحساسات وقد يخطئ بضع درجات. للتأكيد اضغط «تأكيد بالصورة» في سماء مظلمة." };
+  }
+  return { separation, radiusFor, identify, confidence };
 });
