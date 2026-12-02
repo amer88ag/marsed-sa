@@ -303,3 +303,24 @@ test("compass page says signal strength and the phone's real satellites are not 
   assert.match(app, /قوة الإشارة لكل قمر: <b>غير متاحة في المتصفح<\/b>/);
   assert.match(app, /\$\("gnssBtn"\)\.onclick = function \(\) \{[\s\S]*SatRadar\.loadGroup\("gnss"\)/, "loaded on tap only");
 });
+
+// ---------- audit fixes (2026-12-02) ----------
+test("hilal «previous conjunction» searches backward (forward search from now−32 d picked a month too early)", () => {
+  const t = A.MakeTime(new Date("2026-11-10T12:00Z"));
+  assert.match(A.SearchMoonPhase(0, t, -32).date.toISOString(), /^2026-11-09/);
+  assert.match(fs.readFileSync("hilal/hilal-app.js", "utf8"), /SearchMoonPhase\(0, A\.MakeTime\(new Date\(\)\), -32\)/);
+});
+test("astronomy pages format times in Saudi time whatever the phone's time zone", () => {
+  const src = fs.readFileSync("assets/js/astro-common.js", "utf8");
+  assert.equal((src.match(/timeZone: TZ/g) || []).length, 3);
+  global.document = { getElementById: () => null };
+  require("../assets/js/astro-common.js");
+  assert.match(globalThis.Astro.t("2026-12-02T15:00:00Z"), /18:00/);
+  delete global.document;
+});
+test("eclipse page: countdown timer is not duplicated and empty results are handled", () => {
+  const app = fs.readFileSync("eclipse/eclipse-app.js", "utf8");
+  assert.match(app, /stop\(\); if \(S\.cd\) \{ clearInterval\(S\.cd\); S\.cd = null; \}/);
+  assert.match(app, /function none\(msg\)/);
+  assert.match(app, /if \(!S\.frames\.length\) return;/);
+});

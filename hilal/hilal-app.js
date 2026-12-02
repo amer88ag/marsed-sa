@@ -13,7 +13,8 @@
 
   function run() {
     var k = Number($("which").value), from = new Date();
-    if (k === -1) from = new Date(A.SearchMoonPhase(0, A.MakeTime(new Date(Date.now() - 32 * 86400000)), 32).date.getTime() - 86400000);
+    // Most recent past conjunction: search BACKWARD from now (a forward search from now−32 d can land a month too early).
+    if (k === -1) from = new Date(A.SearchMoonPhase(0, A.MakeTime(new Date()), -32).date.getTime() - 86400000);
     if (k === 1) from = new Date(A.SearchMoonPhase(0, A.MakeTime(new Date()), 32).date.getTime() + 2 * 86400000);
     var obs = new A.Observer(S.place.lat, S.place.lon, 0), r = S.res = Crescent.aroundNewMoon(obs, from);
     $("sumCard").hidden = false;

@@ -543,7 +543,6 @@
   function guideStep(W, H, d, fov, pose) {
     var el = $("arGuide"); if (!AR.guideOn) { el.hidden = true; return; }
     var o = S.sel ? current(S.sel) : null, target = o && o.kind !== "sun" ? { alt: o.alt, az: o.az, name: objName(o) } : null;
-    var key0 = S.sel ? JSON.stringify(S.sel.kind === "planet" ? { k: "p", id: S.sel.p.id } : S.sel) : "";
     var lockDeg = Math.max(1.5, PointIdentify.radiusFor(fov) * 0.6);
     var near = target ? ArGuide.sep(pose.alt, pose.az, target.alt, target.az) <= lockDeg : false;
     if (near && !AR.lockSince) { AR.lockSince = Date.now(); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {} }

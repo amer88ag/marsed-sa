@@ -6,10 +6,11 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function f(x, n) { return x === null || x === undefined || !isFinite(x) ? "—" : Number(x).toFixed(n === undefined ? 1 : n); }
-  const LOC = "ar-SA-u-nu-latn-ca-gregory";
-  function t(d) { return d ? new Date(d).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit", hour12: false }) : "—"; }
-  function dt(d) { return d ? new Date(d).toLocaleString(LOC, { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false }) : "—"; }
-  function day(d) { return d ? new Date(d).toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "—"; }
+  // All astronomy pages show Saudi time (Asia/Riyadh, UTC+3), whatever the phone's own time zone.
+  const LOC = "ar-SA-u-nu-latn-ca-gregory", TZ = "Asia/Riyadh";
+  function t(d) { return d ? new Date(d).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: TZ }) : "—"; }
+  function dt(d) { return d ? new Date(d).toLocaleString(LOC, { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: TZ }) : "—"; }
+  function day(d) { return d ? new Date(d).toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ }) : "—"; }
   function status(msg, err) { const s = $("status"); if (!s) return; s.textContent = msg; s.classList.toggle("error", !!err); }
 
   // Fills <select id=selectId> and calls onPlace(place) now and on every change.
