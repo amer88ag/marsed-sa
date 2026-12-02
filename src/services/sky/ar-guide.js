@@ -62,5 +62,12 @@
     return list.filter(function (o) { return o.alt > 10 && o.mag !== null && o.mag <= 2; })
       .sort(function (a, b) { return a.mag - b.mag; }).slice(0, max || 6);
   }
-  return { aim, next, suggestions, sep };
+  // Small compass dial (SVG text): turns with the heading; a yellow dot marks the target azimuth.
+  function compassSvg(heading, targetAz) {
+    let g = '<svg viewBox="-32 -32 64 64" aria-hidden="true"><circle r="30" fill="#0b1426" stroke="#2a3b5e"/><g transform="rotate(' + (-heading).toFixed(1) + ')">';
+    [[0, "ش", "#ff4d6d"], [90, "ق", "#cfe0ff"], [180, "ج", "#cfe0ff"], [270, "غ", "#cfe0ff"]].forEach(function (c) { const r = c[0] * R; g += '<text x="' + (Math.sin(r) * 21).toFixed(1) + '" y="' + (-Math.cos(r) * 21 + 4).toFixed(1) + '" font-size="10" font-weight="700" fill="' + c[2] + '" text-anchor="middle">' + c[1] + "</text>"; });
+    if (targetAz !== null && targetAz !== undefined) { const rt = targetAz * R; g += '<circle cx="' + (Math.sin(rt) * 27).toFixed(1) + '" cy="' + (-Math.cos(rt) * 27).toFixed(1) + '" r="4" fill="#ffe9a8"/>'; }
+    return g + '</g><polygon points="0,-31 -4,-24 4,-24" fill="#e8eefc"/><text y="4" font-size="11" fill="#e8eefc" text-anchor="middle">' + Math.round(heading) + "°</text></svg>";
+  }
+  return { aim, next, suggestions, sep, compassSvg };
 });

@@ -532,14 +532,7 @@
     for (var i = 0; i < S.stars.length && S.stars[i].mag <= 2; i++) c.push({ o: { kind: "star", i: i }, alt: S.hor[i].alt, az: S.hor[i].az, mag: S.stars[i].mag, name: E.arabicName(S.stars[i], S.names).text });
     return ArGuide.suggestions(c, 6);
   }
-  function miniCompass(heading, targetAz) {
-    var g = "<svg viewBox=\"-32 -32 64 64\" aria-hidden=\"true\"><circle r=\"30\" fill=\"#0b1426\" stroke=\"#2a3b5e\"/>";
-    g += "<g transform=\"rotate(" + (-heading).toFixed(1) + ")\">";
-    [[0, "ش", "#ff4d6d"], [90, "ق", "#cfe0ff"], [180, "ج", "#cfe0ff"], [270, "غ", "#cfe0ff"]].forEach(function (c) { var r = c[0] * Math.PI / 180; g += "<text x=\"" + (Math.sin(r) * 21).toFixed(1) + "\" y=\"" + (-Math.cos(r) * 21 + 4).toFixed(1) + "\" font-size=\"10\" font-weight=\"700\" fill=\"" + c[2] + "\" text-anchor=\"middle\">" + c[1] + "</text>"; });
-    if (targetAz !== null) { var rt = targetAz * Math.PI / 180; g += "<circle cx=\"" + (Math.sin(rt) * 27).toFixed(1) + "\" cy=\"" + (-Math.cos(rt) * 27).toFixed(1) + "\" r=\"4\" fill=\"#ffe9a8\"/>"; }
-    g += "</g><polygon points=\"0,-31 -4,-24 4,-24\" fill=\"#e8eefc\"/><text y=\"4\" font-size=\"11\" fill=\"#e8eefc\" text-anchor=\"middle\">" + Math.round(heading) + "°</text></svg>";
-    return g;
-  }
+  function miniCompass(heading, targetAz) { return ArGuide.compassSvg(heading, targetAz); }
   function guideStep(W, H, d, fov, pose) {
     var el = $("arGuide"); if (!AR.guideOn) { el.hidden = true; return; }
     var o = S.sel ? current(S.sel) : null, target = o && o.kind !== "sun" ? { alt: o.alt, az: o.az, name: objName(o) } : null;

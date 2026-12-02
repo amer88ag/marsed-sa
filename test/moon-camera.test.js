@@ -191,3 +191,30 @@ test("realistic display rendering: camera-like exposure, near-neutral colour, ea
   const g = render("2026-12-20T20:00:00Z", 45).geo;
   assert.equal(MM.renderAt(80, 80, g, MAP) === null, false);
 });
+
+test("photo quality explains why a match fails: overexposed, halo, small (real failing photo pattern)", () => {
+  // Synthetic version of a hazy, overexposed, small half Moon: saturated lit part + wide glow.
+  const W = 400, H = 300, g = new Float32Array(W * H), cx = 200, cy = 150, r = 50;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = Math.hypot(x - cx, y - cy), lit = d < r && y > cy - 5;
+    g[y * W + x] = lit ? 255 : 36 + 90 * Math.exp(-Math.max(0, d - r) / 30) * (y > cy - 30 ? 1 : 0.6);
+  }
+  const disk = MM.detectDisk(g, W, H, {});
+  assert.ok(disk);
+  const q = MM.photoQuality(g, W, H, disk), ids = q.issues.map(i => i.id);
+  assert.ok(ids.includes("overexposed"), ids.join()); assert.ok(ids.includes("small"), ids.join());
+  assert.ok(q.issues.every(i => i.fix_ar && i.ar));
+  // A clean rendered Moon raises no quality warning.
+  const i = MA.info(new Date("2026-12-20T20:00:00Z"), ABHA), geo = { cx: 150, cy: 150, r: 120, rot: 0, mirror: false, axis_pa: i.axis_pa, lib: i.libration, sun: i.subsolar };
+  const img = MM.renderRealistic(300, 300, geo, MAP, { phaseAngle: i.phase_angle, illumination: i.illumination, altitude: 50 });
+  const gg = new Float32Array(300 * 300); for (let k = 0; k < gg.length; k++) gg[k] = (img[4 * k] + img[4 * k + 1] + img[4 * k + 2]) / 3;
+  const res = MM.analyze(gg, 300, 300, i, MAP, { allowMirror: true });
+  assert.deepEqual(res.quality.issues, []); assert.deepEqual(res.advice_ar, []);
+});
+test("moon camera has the guide towards the Moon (arrow, ring, compass) and it can be turned off", () => {
+  const html = fs.readFileSync("moon/index.html", "utf8"), app = fs.readFileSync("moon/moon-app.js", "utf8");
+  for (const id of ["mRing", "mArrow", "mGuide", "guideOn"]) assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(html, /ar-guide\.js/); assert.match(app, /ArGuide\.aim\(G\.pose, \{ alt: m\.alt, az: m\.az \}, 5\)/);
+  assert.match(app, /DeviceOrientationEvent\.requestPermission/);
+  assert.match(app, /res\.advice_ar/);
+});

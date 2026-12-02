@@ -101,6 +101,32 @@
       lit_dir_deg: Math.atan2(sy / sw - C.y, sx / sw - C.x) * R2D, background: bg.length ? bg[bg.length >> 1] : 0 };
   }
 
+  // ---------- photo quality: why a match may be impossible, and what to do ----------
+  // halo: glow around the limb (haze, dirty lens, overexposure) relative to the lit surface;
+  // saturated: share of the lit part that is pure white (no surface detail left);
+  // diameter_px: size of the Moon in the analysed image.
+  function photoQuality(gray, w, h, disk) {
+    const ring = [], lit = [];
+    const x0 = Math.max(0, Math.floor(disk.cx - disk.r * 1.4)), x1 = Math.min(w - 1, Math.ceil(disk.cx + disk.r * 1.4));
+    const y0 = Math.max(0, Math.floor(disk.cy - disk.r * 1.4)), y1 = Math.min(h - 1, Math.ceil(disk.cy + disk.r * 1.4));
+    let sat = 0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const v = gray[y * w + x], d = Math.hypot(x - disk.cx, y - disk.cy);
+      if (d > disk.r * 1.05 && d < disk.r * 1.35) ring.push(v);
+      else if (d < disk.r && v >= disk.threshold) { lit.push(v); if (v >= 250) sat++; }
+    }
+    const med = function (a) { if (!a.length) return null; a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; };
+    const mr = med(ring), ml = med(lit), bg = disk.background;
+    const halo = mr === null || ml === null || ml - bg < 1 ? null : Math.max(0, (mr - bg) / (ml - bg));
+    const q = { halo: halo, saturated: lit.length ? sat / lit.length : null, diameter_px: 2 * disk.r, issues: [] };
+    if (q.saturated !== null && q.saturated > 0.2) q.issues.push({ id: "overexposed", ar: "القمر محروق الإضاءة (" + Math.round(q.saturated * 100) + "٪ من الجزء المضيء أبيض تماماً) فاختفت تفاصيل سطحه.", fix_ar: "خفّض التعريض: من شريط «التعريض» أعلاه إن ظهر، أو صوّر بتطبيق الكاميرا في جوالك: المس القمر ثم اسحب علامة الشمس إلى الأسفل حتى تظهر البقع الداكنة، ثم حلّل الصورة من «حلّل صورة التقطتها»." });
+    if (halo !== null && halo > 0.2) q.issues.push({ id: "halo", ar: "حول القمر هالة ضوئية قوية (غبار أو رطوبة في الجو، أو عدسة متسخة، أو إضاءة زائدة)، فحافته غير واضحة.", fix_ar: "امسح العدسة، وخفّض التعريض، وجرّب عندما يكون الجو أصفى." });
+    if (2 * disk.r < 160) q.issues.push({ id: "small", ar: "القمر صغير في الصورة (قطره نحو " + Math.round(2 * disk.r) + " نقطة) فلا تظهر معالمه.", fix_ar: "قرّب بالزووم ×3 أو أكثر (أو اختر العدسة المقرّبة) حتى يملأ القمر جزءاً كبيراً من الإطار، وثبّت الجوال على شيء ثابت." });
+    // When the dark limb is not visible, the fitted disk follows the glow, so its size (and the lit share) is unreliable.
+    q.disk_unreliable = q.issues.some(function (i) { return i.id === "halo" || i.id === "overexposed"; });
+    return q;
+  }
+
   // ---------- geometry: image ↔ selenographic ----------
   // geo: {cx, cy, r, rot (deg: image angle of celestial north, counter-clockwise from image-up), mirror (bool),
   //       axis_pa (deg), lib: {lat, lon}, sun: {lat, lon}}
@@ -273,7 +299,10 @@
     const reasons = [];
     let level = "high";
     if (disk.limb_arc < 0.3) { level = "none"; reasons.push("الشكل لا يطابق قرصاً دائرياً (حافة دائرية " + Math.round(disk.limb_arc * 100) + "٪ فقط)"); }
-    if (Math.abs(disk.lit_fraction - expectedLit) > 0.3) { level = "none"; reasons.push("نسبة الجزء المضيء في الصورة (" + Math.round(disk.lit_fraction * 100) + "٪) لا تطابق طور القمر وقت التصوير (" + Math.round(expectedLit * 100) + "٪)"); }
+    const quality = photoQuality(gray, w, h, disk);
+    quality.issues.forEach(function (i) { reasons.push(i.ar); });
+    if (Math.abs(disk.lit_fraction - expectedLit) > 0.3 && quality.disk_unreliable) { level = "none"; reasons.push("لم نستطع تحديد حجم قرص القمر بدقة لأن الهالة أو الإضاءة الزائدة تخفي حافته، لذلك بدا الجزء المضيء " + Math.round(disk.lit_fraction * 100) + "٪ بدل " + Math.round(expectedLit * 100) + "٪."); }
+    else if (Math.abs(disk.lit_fraction - expectedLit) > 0.3) { level = "none"; reasons.push("نسبة الجزء المضيء في الصورة (" + Math.round(disk.lit_fraction * 100) + "٪) لا تطابق طور القمر وقت التصوير (" + Math.round(expectedLit * 100) + "٪)"); }
     if (det.partial < 0.3) { level = "none"; reasons.push("نمط البحار والمرتفعات لا يطابق الخريطة (ارتباط التفاصيل " + det.partial.toFixed(2) + ")"); }
     else if (det.partial < 0.5 && level === "high") { level = "medium"; reasons.push("تطابق التفاصيل متوسط (" + det.partial.toFixed(2) + ")"); }
     if (disk.r < 25) { level = "none"; reasons.push("القرص صغير جداً (" + Math.round(disk.r) + " بكسل نصف قطر): لا يمكن تمييز المعالم"); }
@@ -286,7 +315,7 @@
       reasons.push("فرق الاتجاه عن حساسات الهاتف " + dd.toFixed(0) + "°");
       if (dd > 30 && level === "high") level = "medium";
     }
-    const out = { ok: level !== "none", level: level, ncc: best.c, detail_ncc: det.partial, uniqueness: gap, disk: disk, geo: geo, reasons: reasons, scan_best: scan.slice(0, 3) };
+    const out = { ok: level !== "none", level: level, ncc: best.c, detail_ncc: det.partial, uniqueness: gap, disk: disk, geo: geo, reasons: reasons, quality: quality, advice_ar: quality.issues.map(function (i) { return i.fix_ar; }), scan_best: scan.slice(0, 3) };
     out.message_ar = level === "none" ? "لا توجد مطابقة موثوقة؛ لن تُعرض أسماء معالم على الصورة." : (level === "high" ? "مطابقة عالية الثقة" : level === "medium" ? "مطابقة متوسطة الثقة" : "مطابقة ضعيفة الثقة");
     return out;
   }
@@ -310,5 +339,5 @@
     return out;
   }
 
-  return { otsu, detectDisk, frame, imageToSeleno, selenoToImage, incidence, renderAt, render, renderRealistic, realisticPixel, ncc, analyze, visibleFeatures, fitCircle };
+  return { otsu, detectDisk, photoQuality, frame, imageToSeleno, selenoToImage, incidence, renderAt, render, renderRealistic, realisticPixel, ncc, analyze, visibleFeatures, fitCircle };
 });

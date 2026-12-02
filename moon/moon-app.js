@@ -173,7 +173,64 @@
     }).catch(function (err) { $("camHint").textContent = err && err.name === "NotAllowedError" ? "لم يُسمح بالوصول إلى الكاميرا. يمكنك اختيار صورة من جهازك أدناه." : "تعذّر تشغيل الكاميرا: " + (err && err.message ? err.message : err); });
   }
   function stopCam() { if (S.stream) { S.stream.getTracks().forEach(function (tr) { tr.stop(); }); S.stream = null; S.track = null; $("shoot").disabled = true; $("camStart").textContent = "تشغيل الكاميرا"; } }
-  $("camStart").onclick = function () { if (S.stream) stopCam(); else startCam($("lens").value); };
+  $("camStart").onclick = function () { if (S.stream) { stopCam(); stopGuide(); } else { startGuide(); startCam($("lens").value); } };
+
+  // ---------- guide towards the Moon (compass + motion sensors) ----------
+  var G = { on: false, pose: null, iosOff: null, smoothAz: null, decl: 0, wmm: null, lockSince: null, abs: false, motion: null, raf: 0, last: "" };
+  try { $("guideOn").checked = localStorage.getItem("marsed.moon.guide") !== "0"; } catch (e) {}
+  $("guideOn").onchange = function () { try { localStorage.setItem("marsed.moon.guide", $("guideOn").checked ? "1" : "0"); } catch (e) {} if ($("guideOn").checked && S.stream) startGuide(); else if (!$("guideOn").checked) stopGuide(); };
+  fetch("../vendor/wmm/2025/wmm-2025.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { G.wmm = m; }).catch(function () {});
+  function onOrient(e) {
+    if (e.alpha === null || e.beta === null) return;
+    var sa = (screen.orientation && screen.orientation.angle) || window.orientation || 0, off = 0;
+    if (typeof e.webkitCompassHeading === "number" && isFinite(e.webkitCompassHeading)) {
+      var io = DevicePose.iosOffset(e.alpha, e.beta, e.gamma, e.webkitCompassHeading); if (io !== null) G.iosOff = G.iosOff === null ? io : DevicePose.smoothAngle(G.iosOff + 180, io + 180, 0.1) - 180;
+      G.abs = true; off = (G.iosOff || 0) + G.decl;
+    } else if (e.absolute || e.type === "deviceorientationabsolute") { G.abs = true; off = G.decl; }
+    var p = DevicePose.pose(e.alpha, e.beta, e.gamma, sa, off); if (!p) return;
+    G.smoothAz = DevicePose.smoothAngle(G.smoothAz, p.az, 0.25); G.pose = { alt: p.alt, az: G.smoothAz };
+  }
+  function startGuide() {
+    if (!$("guideOn").checked || G.on) return;
+    // iOS asks for motion permission; it must be requested from the tap that starts the camera.
+    var ask = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function" ? DeviceOrientationEvent.requestPermission().catch(function () { return "denied"; }) : Promise.resolve("granted");
+    G.on = true; G.motion = null; $("camwrap").classList.add("gon"); $("mGuide").hidden = false;
+    ask.then(function (st) {
+      G.motion = st === "granted";
+      if (G.motion) { if ("ondeviceorientationabsolute" in window) window.addEventListener("deviceorientationabsolute", onOrient); else window.addEventListener("deviceorientation", onOrient); }
+    });
+    var d = G.wmm && S.place ? MagneticDeclination.compute(G.wmm, S.place.lat, S.place.lon, 0, new Date()) : null; G.decl = d ? d.declination_deg : 0;
+    tick();
+  }
+  function stopGuide() {
+    G.on = false; cancelAnimationFrame(G.raf); window.removeEventListener("deviceorientationabsolute", onOrient); window.removeEventListener("deviceorientation", onOrient);
+    $("camwrap").classList.remove("gon"); $("mGuide").hidden = true; $("mArrow").hidden = true; $("mRing").classList.remove("lock"); G.last = "";
+  }
+  function guidePanel(main, sub, heading, targetAz) {
+    var html = (heading !== null ? ArGuide.compassSvg(heading, targetAz) : "") + "<div><div class=\"gmain\">" + esc(main) + "</div>" + (sub ? "<div class=\"gsub\">" + esc(sub) + "</div>" : "") + "</div>";
+    if (html !== G.last) { $("mGuide").innerHTML = html; G.last = html; }
+  }
+  function tick() {
+    if (!G.on) return;
+    G.raf = requestAnimationFrame(tick);
+    // Moon position refreshed every 2 s (it moves ~0.01° per 2 s); the arrow follows the sensors every frame.
+    if (S.obs && (!G.m || Date.now() - G.mT > 2000 || G.mObs !== S.obs)) { G.m = MoonAstro.info(new Date(), S.obs); G.mT = Date.now(); G.mObs = S.obs; G.rs = null; }
+    var m = G.m, arrow = $("mArrow"), ring = $("mRing");
+    if (!m) return;
+    if (m.alt <= 0) { arrow.hidden = true; ring.classList.remove("lock"); if (!G.rs) G.rs = MoonAstro.riseSet(S.obs, new Date()); guidePanel("القمر تحت الأفق الآن", G.rs && G.rs.rise ? "يشرق الساعة " + t(G.rs.rise) + "." : "", null, null); return; }
+    if (G.motion === false) { arrow.hidden = true; guidePanel("القمر جهة " + compass(m.az) + " على ارتفاع " + Math.round(m.alt) + "°", "لم يُسمح بحساسات الحركة، فلا يمكن توجيهك بالأسهم. فعّلها من إعدادات Safari ← «الحركة والاتجاه».", null, null); return; }
+    if (!G.pose) { guidePanel("جارٍ قراءة البوصلة…", "أمسك الجوال أمامك والكاميرا الخلفية نحو السماء.", null, null); return; }
+    var a = ArGuide.aim(G.pose, { alt: m.alt, az: m.az }, 5), dirs = { right: 0, down: 90, left: 180, up: -90 };
+    if (a.action === "hold") {
+      arrow.hidden = true; ring.classList.add("lock");
+      if (!G.lockSince) { G.lockSince = Date.now(); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {} }
+      guidePanel("القمر أمامك ✓ ثبّت الجوال", "قرّب بالزووم حتى يكبر القمر، وخفّض التعريض إن ظهر أبيض بلا تفاصيل، ثم اضغط «التقاط».", G.pose.az, m.az);
+    } else {
+      G.lockSince = null; ring.classList.remove("lock"); arrow.hidden = false;
+      arrow.style.transform = "rotate(" + dirs[a.action] + "deg) translateX(70px)";
+      guidePanel(a.ar, "القمر جهة " + compass(m.az) + " على ارتفاع " + Math.round(m.alt) + "°" + (G.abs ? "" : " · جهازك لا يعطي اتجاه الشمال، فالاتجاه تقريبي") + ". البوصلة تقريبية؛ عندما يظهر القمر على الشاشة ضعه داخل الدائرة.", G.pose.az, m.az);
+    }
+  }
   $("lens").onchange = function () { if (S.stream) startCam($("lens").value); };
   function renderControls() {
     var tr = S.track, box = $("controls"); if (!tr) return;
@@ -220,6 +277,7 @@
       "<p><span class=\"badge " + (res.level || "none") + "\">" + esc(res.message_ar) + "</span>" + (res.ncc !== undefined ? " <small class=\"sub-txt\">التشابه " + f(res.ncc, 2) + " · تطابق التفاصيل " + f(res.detail_ncc, 2) + "</small>" : "") + "</p>" +
       (m.alt < -1 ? "<p class=\"sub-txt\" style=\"color:#f0c35b\">تنبيه: حسب الوقت وموقع الحساب كان القمر تحت الأفق (" + f(m.alt, 0) + "°). تحقق من وقت الصورة أو من الموقع؛ قد يكون وقت الملف غير وقت التصوير.</p>" : "") +
       ((res.reasons || []).length ? "<ul class=\"sub-txt\">" + res.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+      ((res.advice_ar || []).length ? "<div class=\"advice\"><b>للحصول على صورة تصلح للمطابقة:</b><ol>" + res.advice_ar.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></div>" : "") +
       (L.vis.length ? "<p class=\"sub-txt\"><b>معالم يُرجّح ظهورها في صورتك</b> (مضاءة وفي الإطار وحجمها ≥ 6 بكسل وساطعة في الصورة): " + L.vis.slice(0, 25).map(function (v) { return esc(S.names.features[v.name] || v.name); }).join("، ") + (L.vis.length > 25 ? " … و" + (L.vis.length - 25) + " غيرها" : "") + "</p><label class=\"sub-txt\"><input type=\"checkbox\" id=\"ovl\" checked> عرض الأسماء على الصورة (تراكب محسوب، ليس جزءاً من الصورة)</label>" : "<p class=\"sub-txt\">لم تُعرض أسماء معالم: " + (res.ok ? "دقة الصورة لا تكفي لتمييز المعالم." : "لا توجد مطابقة موثوقة.") + "</p>") +
       "<div class=\"row\" style=\"margin-top:8px\"><button type=\"button\" id=\"shareBtn\">مشاركة الصورة مع معلوماتها</button></div>";
     drawResult(); if ($("ovl")) $("ovl").onchange = drawResult;

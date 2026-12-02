@@ -17,6 +17,7 @@
 body{margin:0;color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);padding-bottom:calc(var(--dock-h,112px) + 18px)}
 .wrap{max-width:980px;margin:auto;padding:12px 12px 0}
 h1{font-size:20px;margin:6px 2px 2px}h2{font-size:16px;margin:0 0 8px}.lead{color:var(--sub);font-size:12px;margin:0 2px 10px;line-height:1.7}
+.advice{background:rgba(240,195,91,.12);border:1px solid rgba(240,195,91,.4);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.8;margin:8px 0}.advice ol{margin:4px 0;padding-inline-start:20px}
 .astro-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}.astro-tabs::-webkit-scrollbar{display:none}
 .astro-tabs a{flex:0 0 auto;text-decoration:none;color:var(--sub);border:1px solid var(--line);border-radius:18px;padding:7px 13px;font-size:13px;background:var(--card)}
 .astro-tabs a[aria-current=page]{background:#3d8fe0;color:#fff;border-color:#3d8fe0}
@@ -31,6 +32,11 @@ input[type=range]{padding:0}
 .modes{display:flex;gap:6px;margin:0 0 8px}.modes button{flex:1}
 .camwrap{position:relative;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line);aspect-ratio:3/4;max-height:70vh}
 .camwrap video{width:100%;height:100%;object-fit:cover;display:block}
+.mring{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border:2px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none}.mring.lock{border-color:#5fe39a;border-width:4px}
+.marrow{position:absolute;left:50%;top:50%;font-size:64px;line-height:1;color:#ffe9a8;text-shadow:0 0 6px #000;transform-origin:center;pointer-events:none;margin:-32px 0 0 -32px;width:64px;text-align:center}
+.mguide{position:absolute;top:8px;inset-inline:8px;display:flex;gap:10px;align-items:center;background:rgba(6,13,31,.86);border:1px solid var(--line);border-radius:14px;padding:8px 10px;color:var(--txt)}
+.mguide svg{flex:0 0 60px;width:60px;height:60px}.mguide .gmain{font-size:17px;font-weight:700;line-height:1.4}.mguide .gsub{font-size:12px;color:var(--sub);line-height:1.6}
+.camwrap.gon .hint{display:none}
 .camwrap .hint{position:absolute;top:8px;inset-inline:8px;font-size:12px;background:rgba(6,13,31,.7);border-radius:10px;padding:6px 9px;color:var(--sub);line-height:1.6}
 .shot{display:flex;justify-content:center;margin:10px 0}.shot button{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid rgba(255,255,255,.35);font-size:0}
 .ctl{display:grid;gap:8px}.ctl label{display:grid;gap:4px;font-size:12px;color:var(--sub)}.ctl .na{color:var(--warn);font-size:12px}
@@ -69,7 +75,8 @@ details summary{cursor:pointer;color:var(--acc);font-size:13px}
 <div class="modes" role="group" aria-label="طريقة العرض"><button id="mCam" type="button" aria-pressed="true">التصوير</button><button id="mMap" type="button" aria-pressed="false">خريطة القمر</button><button id="mLog" type="button" aria-pressed="false">سجل الصور</button></div>
 
 <div id="camPane">
- <div class="camwrap"><video id="video" playsinline muted autoplay></video><div class="hint" id="camHint">اضغط «تشغيل الكاميرا». سيطلب المتصفح إذن الكاميرا.</div></div>
+ <div class="camwrap" id="camwrap"><video id="video" playsinline muted autoplay></video><div class="mring" id="mRing" aria-hidden="true"></div><div class="marrow" id="mArrow" aria-hidden="true" hidden>➜</div><div class="hint" id="camHint">اضغط «تشغيل الكاميرا». سيطلب المتصفح إذن الكاميرا.</div><div class="mguide" id="mGuide" hidden></div></div>
+ <label class="sub-txt" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="guideOn" checked> دليل التوجيه إلى القمر (يستخدم بوصلة الجوال وحساسات الحركة)</label>
  <div class="row" style="margin-top:8px"><button id="camStart" class="pri" type="button">تشغيل الكاميرا</button><label>العدسة<select id="lens"><option value="">الكاميرا الخلفية الافتراضية</option></select></label></div>
  <div class="ctl card" id="controls" style="margin-top:8px"><p class="sub-txt">ستظهر عناصر التقريب والتركيز والتعريض التي يتيحها جهازك ومتصفحك بعد تشغيل الكاميرا.</p></div>
  <label class="sub-txt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="withLoc"> أرفق موقع الحساب مع الصورة (يُحفظ على جهازك فقط)</label>
@@ -102,6 +109,9 @@ details summary{cursor:pointer;color:var(--acc);font-size:13px}
 <script src="../src/services/moon/moon-match.js"></script>
 <script src="../src/services/moon/photo-log.js"></script>
 <script src="../src/services/moon/camera-controls.js"></script>
+<script src="../src/services/sky/device-pose.js"></script>
+<script src="../src/services/sky/magnetic-declination.js"></script>
+<script src="../src/services/sky/ar-guide.js"></script>
 <script src="moon-app.js"></script>
 <script src="../assets/js/app-shell.js"></script>
 </body>
