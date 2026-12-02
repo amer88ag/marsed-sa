@@ -371,7 +371,7 @@
 
   // ---------- AR mode ----------
   var AR = { active: false, pose: { alt: 0, az: 0, roll: 0 }, raw: null, ios: null, calib: { d_az: 0, d_alt: 0, d_roll: 0 }, abs: false, stream: null, hasCompass: false, smoothAz: null, calTarget: null, lastMatch: null };
-  try { var c0 = JSON.parse(localStorage.getItem("marsed.sky.calib") || "null"); if (c0) AR.calib = c0; var fv = localStorage.getItem("marsed.sky.fov"); if (fv) $("fov").value = fv; } catch (e) {}
+  try { var c0 = DevicePose.restoreCalibration(JSON.parse(localStorage.getItem("marsed.sky.calib") || "null")); if (c0) AR.calib = c0; else localStorage.removeItem("marsed.sky.calib"); var fv = Number(localStorage.getItem("marsed.sky.fov")); if (fv >= 40 && fv <= 90) $("fov").value = fv; } catch (e) {}
   $("fovVal").textContent = $("fov").value + "°";
   $("fov").addEventListener("input", function () { $("fovVal").textContent = $("fov").value + "°"; try { localStorage.setItem("marsed.sky.fov", $("fov").value); } catch (e) {} });
   function setMode(ar) {
@@ -410,6 +410,7 @@
     });
     function begin() {
       AR.active = true; $("arStart").hidden = true; $("arCal").disabled = !AR.motion; loop();
+      try { $("arWrap").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} // keep the guide panel on screen
     }
   }
   function stopAr() {
@@ -570,7 +571,10 @@
     if (g.action === "confirm" && !$("arMatch").disabled) extra = "<div class=\"chips\"><button type=\"button\" id=\"gConfirm\" class=\"pri\">تأكيد بالصورة</button></div>";
     if (g.action === "done") extra = "<div class=\"chips\"><button type=\"button\" id=\"gInfo\" class=\"pri\">اعرض كل المعلومات</button><button type=\"button\" id=\"gOther\">هدف آخر</button></div>";
     if (g.action === "calibrate") extra = "<div class=\"chips\"><button type=\"button\" id=\"gCal\">معايرة على نجم</button></div>";
-    if (g.step >= 4 && g.action !== "done") extra += "<div class=\"chips\"><button type=\"button\" id=\"gOther\">تغيير الهدف</button></div>";
+    if (target && target.alt > 0 && target.alt < 12 && g.step >= 4) msg = (msg ? msg + " · " : "") + target.name + " منخفض قرب الأفق (" + Math.round(target.alt) + "°) جهة " + E.compassAr(target.az) + "، وقد تحجبه المباني أو الأشجار";
+    var calOn = Math.abs(AR.calib.d_alt || 0) >= 0.5 || Math.abs(AR.calib.d_az || 0) >= 0.5 || Math.abs(AR.calib.d_roll || 0) >= 0.5;
+    if (g.step >= 4 && g.action !== "done") extra += "<div class=\"chips\"><button type=\"button\" id=\"gOther\">تغيير الهدف</button>" + (calOn ? "<button type=\"button\" id=\"gCalReset\">إلغاء المعايرة</button>" : "") + "</div>";
+    if (calOn) msg = (msg ? msg + " · " : "") + "معايرة مطبّقة: ارتفاع " + (AR.calib.d_alt >= 0 ? "+" : "") + f1(AR.calib.d_alt, 1) + "° · اتجاه " + (AR.calib.d_az >= 0 ? "+" : "") + f1(AR.calib.d_az, 1) + "°";
     el.innerHTML = miniCompass(pose.az, target ? target.az : null) + "<div class=\"gtxt\"><div class=\"dots\">" + dots + "</div><div class=\"gstep\">الخطوة " + g.step + " من " + g.of + " · " + esc(g.title) + "</div><div class=\"gmain\">" + esc(g.ar) + "</div>" + (msg ? "<div class=\"gsub\">" + esc(msg) + "</div>" : "") + extra + "</div>";
     el.hidden = false; $("arWrap").classList.add("gon");
     var tg = guideTargets();
@@ -579,6 +583,7 @@
     var b2 = $("gInfo"); if (b2) b2.onclick = function () { if (!AR.idOn) $("arIdToggle").click(); AR.idClosed = null; AR.idShown = null; };
     var b3 = $("gOther"); if (b3) b3.onclick = function () { S.sel = null; renderCard(); AR.gStamp = null; AR.lockSince = null; AR.focus = false; };
     var b4 = $("gCal"); if (b4) b4.onclick = function () { $("arCal").click(); };
+    var b5 = $("gCalReset"); if (b5) b5.onclick = function () { resetCalibration(); };
   }
   (function () {
     var on = true; try { on = localStorage.getItem("marsed.sky.guide") !== "0"; } catch (e) {}
@@ -611,11 +616,14 @@
   $("calDone").onclick = function () {
     var o = current(AR.calTarget); if (!o) return;
     var measured = { alt: AR.pose.alt - AR.calib.d_alt, az: ((AR.pose.az - AR.calib.d_az) % 360 + 360) % 360 };
-    var c = DevicePose.calibrate(measured, o); AR.calib = { d_az: c.d_az, d_alt: c.d_alt, d_roll: AR.calib.d_roll || 0 }; AR.smoothAz = null;
-    try { localStorage.setItem("marsed.sky.calib", JSON.stringify(AR.calib)); } catch (e) {}
+    var c = DevicePose.calibrate(measured, o), next = { d_az: c.d_az, d_alt: c.d_alt, d_roll: AR.calib.d_roll || 0, t: Date.now() }, chk = DevicePose.checkCalibration(next, AR.hasCompass);
     $("calModal").hidden = true; $("calDone").disabled = true;
+    if (!chk.ok) { AR.msg = { t: Date.now(), text: "لم تُطبَّق المعايرة: " + chk.ar + ". تأكد أن " + objName(o) + " في وسط الشاشة تماماً ثم أعد المحاولة." }; AR.gStamp = null; return; }
+    AR.calib = next; AR.smoothAz = null; AR.gStamp = null;
+    try { localStorage.setItem("marsed.sky.calib", JSON.stringify(AR.calib)); } catch (e) {}
   };
-  $("calReset").onclick = function () { AR.calib = { d_az: 0, d_alt: 0, d_roll: 0 }; AR.lastMatch = null; try { localStorage.removeItem("marsed.sky.calib"); } catch (e) {} $("calModal").hidden = true; };
+  function resetCalibration() { AR.calib = { d_az: 0, d_alt: 0, d_roll: 0 }; AR.lastMatch = null; AR.smoothAz = null; AR.gStamp = null; $("fov").value = 62; $("fovVal").textContent = "62°"; try { localStorage.removeItem("marsed.sky.calib"); localStorage.removeItem("marsed.sky.fov"); } catch (e) {} }
+  $("calReset").onclick = function () { resetCalibration(); $("calModal").hidden = true; };
   $("calClose").onclick = function () { $("calModal").hidden = true; };
 
   // Plate solve on the current camera frame.
@@ -644,8 +652,10 @@
       AR.msg = { t: Date.now(), text: res && res.reason === "too_few_stars" ? "لم تُكتشف نجوم كافية في الصورة (" + det.sources.length + " نقطة ضوئية، والمتوقع " + nPred + "). جرّب سماء أظلم، وثبّت الهاتف، وابتعد عن الأضواء." : "لم يُعثر على نمط نجوم متطابق بثقة. عاير أولاً على نجم لامع ليقترب الاتجاه من الصحيح، ثم أعد المحاولة." };
       return;
     }
-    AR.calib.d_az += ((pose.az - AR.pose.az + 540) % 360) - 180; AR.calib.d_alt += pose.alt - AR.pose.alt; AR.calib.d_roll = (AR.calib.d_roll || 0) + (pose.roll - AR.pose.roll); AR.smoothAz = null;
-    if (fov > 30 && fov < 110) { $("fov").value = Math.round(fov); $("fovVal").textContent = Math.round(fov) + "°"; }
+    var cand = { d_az: AR.calib.d_az + (((pose.az - AR.pose.az + 540) % 360) - 180), d_alt: AR.calib.d_alt + (pose.alt - AR.pose.alt), d_roll: (AR.calib.d_roll || 0) + (pose.roll - AR.pose.roll), t: Date.now() }, chk2 = DevicePose.checkCalibration(cand, AR.hasCompass);
+    if (!chk2.ok || !(fov >= 40 && fov <= 90)) { AR.lastMatch = null; AR.msg = { t: Date.now(), text: "تجاهلنا نتيجة المطابقة لأنها غير معقولة (" + (chk2.ok ? "مجال رؤية " + Math.round(fov) + "°" : chk2.ar) + "). الأرجح أنها طابقت أضواءً ليست نجوماً." }; AR.gStamp = null; return; }
+    AR.calib = cand; AR.smoothAz = null; AR.gStamp = null;
+    $("fov").value = Math.round(fov); $("fovVal").textContent = Math.round(fov) + "°";
     AR.lastMatch = { ok: true, t: Date.now(), inliers: res.inliers, err_deg: res.rms_px * fov / W };
     AR.msg = { t: Date.now(), text: "تمت المطابقة: " + res.inliers + " نجوم، وصُحّح الاتجاه ومجال الرؤية." };
     try { localStorage.setItem("marsed.sky.calib", JSON.stringify(AR.calib)); localStorage.setItem("marsed.sky.fov", $("fov").value); } catch (e) {}

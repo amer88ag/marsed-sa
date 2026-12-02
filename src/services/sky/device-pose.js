@@ -72,5 +72,23 @@
     return { d_az: ((truth.az - measured.az + 540) % 360) - 180, d_alt: truth.alt - measured.alt };
   }
 
-  return { matrix, pose, iosOffset, smoothAngle, calibrate };
+  // A calibration is a small correction of the sensors. Tilt (altitude) comes straight from the
+  // accelerometer and is good to a few degrees, so a large altitude or roll offset means the user
+  // confirmed on the wrong object or an image match was false. Azimuth may be far off only when the
+  // browser gives no north reference.
+  const CAL_LIMITS = Object.freeze({ alt: 8, roll: 15, az: 30, maxAgeMin: 30 });
+  function checkCalibration(c, hasCompass) {
+    if (!c) return { ok: true };
+    if (Math.abs(c.d_alt || 0) > CAL_LIMITS.alt) return { ok: false, ar: "تصحيح الارتفاع " + Math.round(c.d_alt) + "° أكبر من المعقول (الحد " + CAL_LIMITS.alt + "°)" };
+    if (Math.abs(c.d_roll || 0) > CAL_LIMITS.roll) return { ok: false, ar: "تصحيح الميلان " + Math.round(c.d_roll) + "° أكبر من المعقول (الحد " + CAL_LIMITS.roll + "°)" };
+    if (hasCompass && Math.abs(c.d_az || 0) > CAL_LIMITS.az) return { ok: false, ar: "تصحيح الاتجاه " + Math.round(c.d_az) + "° أكبر من المعقول لبوصلة تعمل (الحد " + CAL_LIMITS.az + "°)" };
+    return { ok: true };
+  }
+  // Stored calibrations expire: they belong to one session, place and way of holding the phone.
+  function restoreCalibration(stored, now) {
+    if (!stored || !isFinite(stored.t) || (now || Date.now()) - stored.t > CAL_LIMITS.maxAgeMin * 60000) return null;
+    return checkCalibration(stored, false).ok ? stored : null;
+  }
+
+  return { matrix, pose, iosOffset, smoothAngle, calibrate, checkCalibration, restoreCalibration, CAL_LIMITS };
 });

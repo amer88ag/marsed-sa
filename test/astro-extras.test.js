@@ -364,3 +364,20 @@ test("focus mode hides clutter while aiming and the info panel waits until the t
 test("iPhone does not auto-zoom: form fields on astronomy pages are at least 16px", () => {
   for (const f of ["assets/css/astro.css", "sky/index.html", "moon/index.html"]) assert.match(fs.readFileSync(f, "utf8"), /body\.app-skin select,body\.app-skin input:not\(\[type=checkbox\]\)[^{]*\{font-size:16px!important\}/, f);
 });
+test("calibration: unreasonable offsets are rejected and stored ones expire (owner saw a constant 'down' arrow)", () => {
+  const DP = require("../src/services/sky/device-pose.js");
+  assert.equal(DP.checkCalibration({ d_alt: 3, d_az: 10, d_roll: 2 }, true).ok, true);
+  assert.equal(DP.checkCalibration({ d_alt: 25, d_az: 0, d_roll: 0 }, true).ok, false);
+  assert.equal(DP.checkCalibration({ d_alt: 0, d_az: 0, d_roll: 40 }, true).ok, false);
+  assert.equal(DP.checkCalibration({ d_alt: 0, d_az: 90, d_roll: 0 }, true).ok, false);
+  assert.equal(DP.checkCalibration({ d_alt: 0, d_az: 90, d_roll: 0 }, false).ok, true, "no north reference: any azimuth correction allowed");
+  const now = Date.parse("2026-12-02T02:00:00Z");
+  assert.equal(DP.restoreCalibration({ d_alt: 2, d_az: 5, d_roll: 0, t: now - 10 * 60000 }, now).d_alt, 2);
+  assert.equal(DP.restoreCalibration({ d_alt: 2, d_az: 5, d_roll: 0, t: now - 31 * 60000 }, now), null, "expires after 30 min");
+  assert.equal(DP.restoreCalibration({ d_alt: 2, d_az: 5, d_roll: 0 }, now), null, "old format without a time is dropped");
+  assert.equal(DP.restoreCalibration({ d_alt: 40, d_az: 0, d_roll: 0, t: now }, now), null, "unreasonable stored value dropped");
+  const sky = fs.readFileSync("sky/sky-app.js", "utf8");
+  assert.match(sky, /DevicePose\.restoreCalibration\(JSON\.parse\(localStorage\.getItem\("marsed\.sky\.calib"\)/);
+  assert.match(sky, /chk2 = DevicePose\.checkCalibration\(cand, AR\.hasCompass\)/, "plate-solve result checked before it is applied");
+  assert.match(sky, /id=\\"gCalReset\\">إلغاء المعايرة/);
+});
