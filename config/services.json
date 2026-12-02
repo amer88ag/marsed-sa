@@ -467,17 +467,19 @@
       "id": "compass",
       "title": "البوصلة والقبلة",
       "category": "astronomy",
-      "description": "بوصلة بالشمال الحقيقي بعد تصحيح الانحراف المغناطيسي (WMM2025)، واتجاه القبلة، ومواقع الشمس والقمر على القرص، ومعايرة على ظل الشمس أو على القمر.",
+      "description": "بوصلة بالشمال الحقيقي بعد تصحيح الانحراف المغناطيسي (WMM2025)، واتجاه القبلة، ومواقع الشمس والقمر على القرص، ومعايرة على ظل الشمس أو على القمر. وأقمار الملاحة المحسوبة فوق الموقع (الأسماء والأنظمة والعدد وجودة التوزيع DOP)؛ المتصفح لا يتيح أقمار جهازك الفعلية ولا قوة إشاراتها.",
       "status": "research",
       "ui_entry": "compass/index.html",
       "provider_ids": [
         "noaa-wmm",
-        "astronomy-engine"
+        "astronomy-engine",
+        "celestrak"
       ],
       "capabilities": [
         "true_north",
         "qibla",
-        "sun_moon_calibration"
+        "sun_moon_calibration",
+        "gnss_sky_view"
       ],
       "data_class": "computed_astronomy",
       "safety_notice": "بوصلة الجوال تتأثر بالمعادن والمغناطيس وقد تخطئ عدة درجات؛ عايِرها قبل الاعتماد عليها، ولا تنظر إلى الشمس."

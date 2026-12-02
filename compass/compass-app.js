@@ -14,7 +14,7 @@
     var d = S.wmm ? MagneticDeclination.compute(S.wmm, p.lat, p.lon, 0, new Date()) : null;
     S.decl = d ? d.declination_deg : 0; S.declValid = !!(d && d.valid);
     if (!S.wmm) { ref("mag"); $("refTrue").disabled = true; }
-    bodies(); drawRose(); renderCal();
+    bodies(); drawRose(); renderCal(); if (GN && GN.sats) renderGnss();
     X.status("الموقع: " + p.name + (S.wmm ? " · الانحراف المغناطيسي " + f(Math.abs(S.decl), 1) + "° " + (S.decl >= 0 ? "شرقاً" : "غرباً") : " · تعذّر تحميل نموذج الانحراف؛ يُعرض الشمال المغناطيسي فقط"));
   });
   function bodies() {
@@ -122,6 +122,41 @@
     X.status("تمت المعايرة: صُحّحت البوصلة بمقدار " + (off >= 0 ? "+" : "") + f(off, 1) + "°.");
   }
   $("calReset").onclick = function () { saveCal(null); S.smooth = null; };
+
+  // ---------- navigation satellites (computed) ----------
+  var GN = { sats: null, info: null, timer: null };
+  $("gnssBtn").onclick = function () {
+    var b = $("gnssBtn"); b.disabled = true; b.textContent = "جارٍ تحميل المدارات…";
+    SatRadar.loadGroup("gnss").then(function (g) {
+      GN.sats = g.satellites; GN.info = g; b.hidden = true; renderGnss();
+      GN.timer = setInterval(renderGnss, 10000);
+    }).catch(function (e) { b.disabled = false; b.textContent = "إعادة المحاولة"; $("gnss").innerHTML = "<p class=\"sub-txt\" style=\"color:#ffb4a8\">تعذّر تحميل مدارات أقمار الملاحة: " + X.esc(e.message) + "</p>"; });
+  };
+  function renderGnss() {
+    if (!GN.sats || !S.place) return;
+    var now = new Date(), obs = { lat: S.place.lat, lon: S.place.lon, height_m: 0 }, up = [];
+    GN.sats.forEach(function (sat) {
+      var p = SatRadar.positionAt(sat, now, obs); if (!p || !(p.elevation_deg > 0)) return;
+      var c = GnssSky.classify(sat.name); up.push({ name: sat.name, id: sat.id, system: c.system, prn: c.prn, el: p.elevation_deg, az: p.azimuth_deg, age: SatRadar.epochAgeDays(sat, now) });
+    });
+    up.sort(function (a, b) { return b.el - a.el; });
+    var cnt = GnssSky.counts(up, 0), cnt10 = GnssSky.counts(up, 10), all = GnssSky.dop(up, 10), gps = GnssSky.dop(up.filter(function (s) { return s.system === "gps"; }), 10);
+    var lab = GnssSky.dopLabel(all.hdop), rot = S.smooth !== null && S.lastEvent ? -S.smooth : 0;
+    // Sky plot: centre = overhead, edge = horizon; turns with the compass when it is running.
+    var svg = "<svg id=\"skyplot\" viewBox=\"-110 -110 220 220\" aria-label=\"مواقع أقمار الملاحة في السماء\"><g transform=\"rotate(" + rot.toFixed(1) + ")\"><circle r=\"100\" fill=\"#0b1426\" stroke=\"#2a3b5e\"/><circle r=\"66.7\" fill=\"none\" stroke=\"#22304d\"/><circle r=\"33.3\" fill=\"none\" stroke=\"#22304d\"/><circle r=\"88.9\" fill=\"none\" stroke=\"#3a2a2a\" stroke-dasharray=\"3 3\"/>";
+    [[0, "ش", "#ff4d6d"], [90, "ق", "#cfe0ff"], [180, "ج", "#cfe0ff"], [270, "غ", "#cfe0ff"]].forEach(function (c) { var r = c[0] * Math.PI / 180; svg += "<text x=\"" + (Math.sin(r) * 92).toFixed(1) + "\" y=\"" + (-Math.cos(r) * 92 + 4).toFixed(1) + "\" font-size=\"11\" font-weight=\"700\" fill=\"" + c[2] + "\" text-anchor=\"middle\">" + c[1] + "</text>"; });
+    up.forEach(function (s) { var r = (90 - s.el) / 90 * 100, a = s.az * Math.PI / 180, x = Math.sin(a) * r, y = -Math.cos(a) * r, col = GnssSky.SYSTEMS[s.system].color; svg += "<circle cx=\"" + x.toFixed(1) + "\" cy=\"" + y.toFixed(1) + "\" r=\"" + (s.el >= 10 ? 5 : 3.5) + "\" fill=\"" + col + "\" opacity=\"" + (s.el >= 10 ? 1 : 0.45) + "\"/>" + (s.prn ? "<text x=\"" + (x + 7).toFixed(1) + "\" y=\"" + (y + 3).toFixed(1) + "\" font-size=\"7\" fill=\"#cfe0ff\">" + s.prn + "</text>" : ""); });
+    svg += "</g></svg>";
+    var legend = "<div class=\"gl\">" + Object.keys(GnssSky.SYSTEMS).filter(function (k) { return cnt[k]; }).map(function (k) { return "<span><i style=\"background:" + GnssSky.SYSTEMS[k].color + "\"></i>" + GnssSky.SYSTEMS[k].ar + ": " + cnt10[k] + (cnt[k] !== cnt10[k] ? " (+" + (cnt[k] - cnt10[k]) + " منخفض)" : "") + "</span>"; }).join("") + "</div>";
+    var acc = S.place.gps_accuracy_m ? "دقة موقعك كما يذكرها جهازك: <b>±" + (S.place.gps_accuracy_m >= 1000 ? (S.place.gps_accuracy_m / 1000).toFixed(1) + " كم" : S.place.gps_accuracy_m + " م") + "</b> (قبل تقريب الموقع للخصوصية)." : "دقة جهازك تظهر عند اختيار «موقعي الحالي».";
+    var maxAge = Math.max.apply(null, GN.sats.map(function (s) { return SatRadar.epochAgeDays(s, now); }));
+    $("gnss").innerHTML = "<p class=\"big\" style=\"text-align:center;font-size:34px;margin:6px 0\">" + all.n + " <small>قمراً فوق 10°</small></p>" + legend + svg +
+      "<p class=\"sub-txt\" style=\"text-align:center\">الدوائر: 30° و60° فوق الأفق؛ المتقطعة = 10° (الأقمار تحتها باهتة لأن المباني والتضاريس تحجبها غالباً)." + (rot ? " الرسم يدور مع البوصلة." : " الشمال إلى الأعلى.") + "</p>" +
+      "<p style=\"text-align:center;margin:6px 0\">جودة التوزيع الهندسي (HDOP): <b>" + f(all.hdop, 2) + "</b> <span class=\"badge lvl-" + lab.id + "\">" + lab.ar + "</span><br><span class=\"sub-txt\">بكل الأنظمة: PDOP " + f(all.pdop, 2) + " · VDOP " + f(all.vdop, 2) + " · GPS وحده: HDOP " + f(gps.hdop, 2) + " (" + gps.n + " أقمار)</span></p>" +
+      "<p class=\"sub-txt\">كلما صغُر DOP كانت الأقمار موزعة أفضل حولك. الخطأ المتوقع ≈ DOP × خطأ قياس المسافة لكل قمر، وهذا الأخير يختلف بين الأجهزة والأماكن (أكبر بين المباني العالية وداخلها)، لذلك لا نحوّله إلى أمتار. " + acc + "</p>" +
+      "<details><summary>قائمة الأقمار (" + up.length + ")</summary><table><tr><th>القمر</th><th>النظام</th><th>الارتفاع</th><th>الاتجاه</th></tr>" + up.map(function (s) { return "<tr><td dir=\"ltr\" style=\"text-align:right\">" + X.esc(s.name) + "</td><td>" + GnssSky.SYSTEMS[s.system].ar + "</td><td>" + f(s.el, 0) + "°</td><td>" + E.compassAr(s.az) + "</td></tr>"; }).join("") + "</table></details>" +
+      "<p class=\"sub-txt\">قوة الإشارة لكل قمر: <b>غير متاحة في المتصفح</b>. عمر بيانات المدارات حتى " + f(maxAge, 1) + " يوم" + (GN.info.state === "stale" ? " (نسخة محفوظة لتعذّر التحديث)" : "") + ". المواقع محسوبة لموقع الحساب المقرّب، والفرق مع موقعك الدقيق لا يُذكر لهذه الأقمار البعيدة (نحو 20,000 كم).</p>";
+  }
 
   fetch("../vendor/wmm/2025/wmm-2025.json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(function (m) { S.wmm = m; }).catch(function () { S.wmm = null; })

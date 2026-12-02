@@ -275,3 +275,31 @@ test("device location: high accuracy and a fresh fix requested; coordinates stil
     assert.deepEqual([p.lat, p.lon], [21.5, 39.9]); assert.equal(p.gps_accuracy_m, 15);
   });
 });
+
+// ---------- GNSS sky ----------
+const GS = require("../src/services/space/gnss-sky.js");
+test("GNSS: CelesTrak names map to systems and PRNs (GLONASS numbers are not shown as PRNs)", () => {
+  assert.deepEqual(GS.classify("GPS BIIF-1  (PRN 25)"), { system: "gps", prn: "G25" });
+  assert.deepEqual(GS.classify("GSAT0101 (GALILEO-PRN E11)"), { system: "galileo", prn: "E11" });
+  assert.deepEqual(GS.classify("BEIDOU-3 M1 (C19)"), { system: "beidou", prn: "C19" });
+  assert.deepEqual(GS.classify("COSMOS 2433 (720)"), { system: "glonass", prn: null });
+  assert.equal(GS.classify("QZS-2 (QZSS/PRN 184)").system, "other");
+});
+test("GNSS: DOP matches an independent least-squares computation; one clock per system", () => {
+  // Reference values computed with numpy for: zenith + three satellites at 10° elevation, 120° apart.
+  const s = [{ az: 0, el: 90, system: "gps" }, { az: 0, el: 10, system: "gps" }, { az: 120, el: 10, system: "gps" }, { az: 240, el: 10, system: "gps" }];
+  const d = GS.dop(s, 5);
+  assert.ok(Math.abs(d.hdop - 1.1725) < 1e-3 && Math.abs(d.vdop - 1.3973) < 1e-3 && Math.abs(d.pdop - 1.8241) < 1e-3 && Math.abs(d.gdop - 1.9646) < 1e-3);
+  assert.equal(GS.dop(s.slice(0, 3), 5).pdop, null, "fewer than 4 satellites: no solution");
+  const mixed = s.concat([{ az: 60, el: 40, system: "galileo" }]);
+  assert.ok(Math.abs(GS.dop(mixed, 5).pdop - d.pdop) < 1e-9, "a single Galileo satellite only fixes its own clock: no gain");
+  assert.equal(GS.dop(s, 15).n, 1, "elevation mask applied");
+  assert.equal(GS.dopLabel(1.2).id, "excellent"); assert.equal(GS.dopLabel(null).id, "unknown");
+  assert.deepEqual(GS.counts(mixed, 20), { gps: 1, galileo: 1, glonass: 0, beidou: 0, other: 0 });
+});
+test("compass page says signal strength and the phone's real satellites are not available in a browser", () => {
+  const html = fs.readFileSync("compass/index.html", "utf8"), app = fs.readFileSync("compass/compass-app.js", "utf8");
+  assert.match(html, /محسوبة وليست ما يستقبله جوالك/);
+  assert.match(app, /قوة الإشارة لكل قمر: <b>غير متاحة في المتصفح<\/b>/);
+  assert.match(app, /\$\("gnssBtn"\)\.onclick = function \(\) \{[\s\S]*SatRadar\.loadGroup\("gnss"\)/, "loaded on tap only");
+});

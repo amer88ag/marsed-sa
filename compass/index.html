@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="../assets/css/app-skin.css">
 <link rel="stylesheet" href="../assets/css/astro.css">
 <style>
+#skyplot{display:block;width:min(86vw,320px);height:auto;margin:8px auto}
+.gl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:12px;margin:4px 0}.gl i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:4px;vertical-align:middle}
 #dial{display:block;width:min(86vw,340px);height:auto;margin:6px auto;touch-action:none}
 .readout{text-align:center}.readout .big{font-size:52px}.readout .nm{font-size:18px;color:var(--txt);margin-top:4px}
 .qline{text-align:center;font-size:15px;margin:4px 0}.qline b{color:#5fe39a}
@@ -41,6 +43,13 @@
  <p class="sub-txt" id="quality" style="text-align:center"></p>
 </section>
 
+<section class="card" id="gnssCard">
+ <h2>أقمار الملاحة فوقك</h2>
+ <p class="sub-txt"><b>محسوبة وليست ما يستقبله جوالك:</b> المتصفحات لا تسمح لأي موقع بقراءة الأقمار التي يلتقطها جهازك ولا قوة إشاراتها. نحسب هنا مواقع أقمار GPS وGalileo وGLONASS وBeiDou من مداراتها المنشورة (CelesTrak)، ومنها جودة توزيعها الهندسي (DOP) التي تحدد أفضل دقة ممكنة.</p>
+ <button type="button" id="gnssBtn" class="pri">اعرض أقمار الملاحة</button>
+ <div id="gnss"></div>
+</section>
+
 <section class="card">
  <h2>معايرة دقيقة</h2>
  <p class="sub-txt">موقع الشمس والقمر في السماء معروف بدقة من الحسابات الفلكية، فيمكن تصحيح البوصلة عليهما.</p>
@@ -54,7 +63,7 @@
  <h3>كيف تستخدمها بدقة</h3>
  <p class="sub-txt">• ضع الجوال مسطحاً والشاشة للأعلى: يدل السهم الأحمر على اتجاه أعلى الجوال. وإذا رفعته عمودياً يُحسب الاتجاه الذي تنظر إليه الكاميرا الخلفية.<br>• ابتعد متراً على الأقل عن السيارات والحديد والسماعات وأغطية الجوال المغناطيسية.<br>• إن ظهرت رسالة «غير معايرة» حرّك الجوال في الهواء على شكل الرقم 8 عدة مرات.<br>• اتجاه القبلة محسوب بالدائرة العظمى إلى الكعبة المشرفة (الطريقة المعتمدة في حساب القبلة)، ويُستحسن مقارنته بقبلة مسجد قريب.</p>
 </section>
-<p class="foot">الانحراف المغناطيسي: <a href="https://www.ncei.noaa.gov/products/world-magnetic-model">WMM2025</a> (NOAA/BGS، ملكية عامة) · الشمس والقمر: <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT). لا تُرسل قراءات الحساسات ولا الموقع إلى أي جهة؛ كل الحساب على جهازك.</p>
+<p class="foot">الانحراف المغناطيسي: <a href="https://www.ncei.noaa.gov/products/world-magnetic-model">WMM2025</a> (NOAA/BGS، ملكية عامة) · الشمس والقمر: <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT) · مدارات أقمار الملاحة: <a href="https://celestrak.org">CelesTrak</a> وحسابها بمكتبة satellite.js (تُطلب عند الضغط فقط، ولا يُرسل معها موقعك). لا تُرسل قراءات الحساسات ولا الموقع إلى أي جهة؛ كل الحساب على جهازك.</p>
 </div>
 <script src="../vendor/astronomy-engine/2.1.19/astronomy.browser.min.js"></script>
 <script src="../src/platform/geo/cities.js"></script>
@@ -63,6 +72,11 @@
 <script src="../src/services/sky/magnetic-declination.js"></script>
 <script src="../src/services/sky/device-pose.js"></script>
 <script src="../src/services/sky/compass.js"></script>
+<script src="../vendor/satellite.js/6.0.1/satellite.min.js"></script>
+<script src="../src/platform/http/client.js"></script>
+<script src="../src/platform/data/source-state.js"></script>
+<script src="../src/services/space/sat-radar.js"></script>
+<script src="../src/services/space/gnss-sky.js"></script>
 <script src="../assets/js/astro-common.js"></script>
 <script src="compass-app.js"></script>
 <script src="../assets/js/app-shell.js"></script>
