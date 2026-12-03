@@ -10,7 +10,7 @@ const Registry = require("../src/platform/registry/registry.js");
 const services = require("../config/services.json");
 const providers = require("../config/providers.json");
 
-const PAGES = ["index.html", "seasons/index.html", "elevation/index.html", "satellite/index.html", "satellite/coverage.html", "admin/index.html", "earth-memory/index.html", "flights/index.html", "sat-radar/index.html", "models/index.html", "air/index.html", "layers/index.html", "app/index.html", "events/index.html"];
+const PAGES = ["index.html", "seasons/index.html", "elevation/index.html", "satellite/index.html", "satellite/coverage.html", "admin/index.html", "earth-memory/index.html", "flights/index.html", "sat-radar/index.html", "models/index.html", "air/index.html", "layers/index.html", "app/index.html", "events/index.html", "sky/index.html", "moon/index.html", "night/index.html", "hilal/index.html", "eclipse/index.html", "calendar/index.html", "compass/index.html"];
 
 function walk(dir, out) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -49,7 +49,9 @@ test("new services are research-stage, not silently activated", () => {
 //   test tooling    : tools/**  (test-only hosts allowed here and ONLY here)
 //   not scanned     : test/** and test-support/** — they use made-up hosts
 //                     (x.test, w.test…) as fetch doubles and never reach the network.
-const PRODUCTION_FILES = () => walk("src", []).concat(walk("scripts", []), PAGES);
+const PAGE_SCRIPTS = ["sky/sky-app.js", "moon/moon-app.js", "night/night-app.js", "hilal/hilal-app.js", "eclipse/eclipse-app.js", "calendar/calendar-app.js", "compass/compass-app.js", "assets/js/astro-common.js"]; // page logic kept next to its page
+// api/ holds the same-origin Vercel proxies; their upstream hosts must be registered too.
+const PRODUCTION_FILES = () => walk("src", []).concat(walk("scripts", []), walk("api", []), PAGES, PAGE_SCRIPTS);
 const TOOL_FILES = () => walk("tools", []);
 
 // Data hosts → provider ids in config/providers.json.
@@ -57,7 +59,8 @@ const DATA_HOSTS = {
   "api.open-meteo.com": "open-meteo", "archive-api.open-meteo.com": "open-meteo", "air-quality-api.open-meteo.com": "open-meteo",
   "gibs.earthdata.nasa.gov": "nasa-gibs", "router.project-osrm.org": "osrm-demo",
   "tile.openstreetmap.org": "openstreetmap", "data.chc.ucsb.edu": "chirps-v3", "data.source.coop": "chirps-v3",
-  "api.adsb.lol": "adsb-lol", "api.airplanes.live": "airplanes-live", "celestrak.org": "celestrak",
+  "api.adsb.lol": "adsb-lol",
+  "opendata.adsb.fi": "adsb-fi", "api.airplanes.live": "airplanes-live", "celestrak.org": "celestrak",
   "earthquake.usgs.gov": "usgs-earthquakes", "eonet.gsfc.nasa.gov": "nasa-eonet"
 };
 // Hosts that are not data sources. Every entry needs a reason, must actually occur
@@ -67,7 +70,6 @@ const NON_DATA_HOSTS = {
   "open-meteo.com": "attribution / documentation link",
   "www.openstreetmap.org": "attribution link (copyright page)",
   "www.chc.ucsb.edu": "CHIRPS documentation link",
-  "api-doc.ncm.gov.sa": "NCM API documentation link (no integration)",
   "www.naturalearthdata.com": "Natural Earth attribution link",
   "gpm.nasa.gov": "IMERG documentation link (not integrated)",
   "github.com": "documentation links",
@@ -78,6 +80,12 @@ const NON_DATA_HOSTS = {
   "www.mewa.gov.sa": "reference link in the seasons page",
   "saudipedia.com": "reference link in the seasons page",
   "geosa.gov.sa": "GEOSA terms link (no data used)",
+  "planetarynames.wr.usgs.gov": "IAU/USGS gazetteer attribution and feature links (data bundled in data/moon, no runtime request)",
+  "svs.gsfc.nasa.gov": "NASA SVS CGI Moon Kit attribution link (map bundled in data/moon)",
+  "nssdc.gsfc.nasa.gov": "NASA NSSDCA landing-site source link (table bundled in config)",
+  "codeberg.org": "HYG Database home (attribution link; catalogue bundled in data/sky)",
+  "creativecommons.org": "CC BY-SA 4.0 licence link (HYG attribution)",
+  "www.imo.net": "IMO Meteor Shower Calendar citation link (values bundled in code)",
   "geoportal.sa": "GEOSA portal link (no data used)",
   "direct.ksu.edu.sa": "reference link in the seasons page",
   "www.almisnid.com": "reference link in the seasons page",
@@ -91,10 +99,13 @@ const NON_DATA_HOSTS = {
   "globe.adsb.lol": "outbound link to the free ADSB.lol live map (no data fetched)",
   "globe.airplanes.live": "outbound link to the free airplanes.live live map (no data fetched)",
   "globe.adsb.fi": "outbound link to the free adsb.fi live map (no data fetched)",
+  "adsb.fi": "attribution link required by the adsb.fi open-data terms (no data fetched)",
   "globe.adsbexchange.com": "outbound link to the free ADS-B Exchange live map (no data fetched)",
   "www.lightningmaps.org": "outbound link to the LightningMaps live map (no data fetched; Blitzortung data not redistributed)",
   "www.windy.com": "outbound link to Windy (no embed, no data fetched)",
-  "zoom.earth": "outbound link to Zoom Earth (no data fetched)"
+  "zoom.earth": "outbound link to Zoom Earth (no data fetched)",
+  "www.ncei.noaa.gov": "World Magnetic Model documentation link (coefficients bundled in vendor/wmm)",
+  "earthobservatory.nasa.gov": "NASA Black Marble attribution / documentation link (night page)"
 };
 // Test-only hosts: local servers and placeholders used by tools/browser-smoke.
 const TOOL_ONLY_HOSTS = {
@@ -193,7 +204,7 @@ test("satellite page suggests the nearest valid dates when an off-step date is p
     NasaGibsSatellite: Object.assign({}, Gibs, { saudiDate: () => "2026-11-24", productDateCap: () => "2026-11-24",
       getAvailableDates: async () => ({ periods: Gibs.parseAvailablePeriods("<Domain>2026-01-01/2026-11-24/P8D</Domain>") }) }),
     HttpClient: require("../src/platform/http/client.js"), SaudiTime: require("../src/platform/time/saudi-time.js"),
-    FreshnessPolicy: require("../src/platform/quality/freshness.js"), CityRegistry: require("../src/platform/geo/cities.js"),
+    FreshnessPolicy: require("../src/platform/quality/freshness.js"), CityRegistry: require("../src/platform/geo/cities.js"), MyLocation: require("../src/platform/geo/my-location.js"),
     SaudiMapFrame: { frame: async () => ({ ok: false }) }
   });
   return flush().then(flush).then(() => {

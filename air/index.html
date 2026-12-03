@@ -2,9 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102b46">
 <meta name="description" content="جودة الهواء والغبار — مؤشر جودة الهواء والجسيمات العالقة والغبار لمدن المملكة من نموذج Copernicus CAMS.">
+<link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icons/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="مرصد السعودية">
 <title>جودة الهواء والغبار | مرصد السعودية</title>
 <style>
 :root{--navy:#102b46;--blue:#1769aa;--ink:#182635;--muted:#687789;--line:#dce4eb;--bg:#f4f7fa}
@@ -50,13 +54,13 @@ details.about{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;ba
 </section>
 
 <section class="panel" id="nowPanel" hidden>
-<h2>الآن</h2>
+<h2 id="nowTitle">الآن</h2>
 <div class="big"><div class="aqi" id="aqi">—</div><p id="aqiText"></p></div>
 <div class="cards" id="nowCards"></div>
 </section>
 
 <section class="panel" id="chartPanel" hidden>
-<h2>الساعات القادمة</h2>
+<h2>الساعات القادمة · توقع نموذج CAMS</h2>
 <div class="tabs" id="varTabs" role="group" aria-label="العنصر"></div>
 <svg id="chart" viewBox="0 0 720 240" role="img" aria-label="منحنى العنصر المختار"></svg>
 <div class="legend" id="legend"></div>
@@ -90,7 +94,9 @@ function group(label,src){var g=document.createElement("optgroup");g.label=label
 group("منطقة عسير (أولوية)",asir);group("مدن المملكة",dash);if(places.abha)$("place").value="abha";
 function nowLocal(){var d=new Date();return SaudiTime.saudiDate(d)+"T"+SaudiTime.saudiClock(d)}
 function renderNow(){
- var s=AirQuality.summarize(data,nowLocal()),c=s.aqi_category;
+ var s=AirQuality.summarize(data,nowLocal()),c=s.aqi_category,ct=data.current.time;
+ var age=ct?Math.round((Date.parse(nowLocal()+":00Z")-Date.parse(ct+":00Z"))/60000):null;
+ $("nowTitle").textContent="الآن — تقدير نموذج CAMS"+(ct?" للساعة "+ct.slice(11,16)+" بتوقيت السعودية"+(age!==null&&isFinite(age)&&age>=0?" ("+SaudiTime.ageText(age)+")":""):" (وقت القيمة غير مذكور في رد المصدر)")+" · ليست قراءة محطة";
  $("aqi").textContent=s.aqi_now===null?"—":Math.round(s.aqi_now);$("aqi").setAttribute("data-c",c?c.id:"");
  $("aqiText").innerHTML=c?"<strong>"+esc(c.label)+"</strong> وفق سلّم US AQI."+(c.id==="sensitive"||c.max>150?" يُنصح مرضى الربو والحساسية وكبار السن بتقليل النشاط في الخارج.":""):"مؤشر جودة الهواء غير متاح الآن من المصدر.";
  function who(w,lim){if(w.mean===null)return "متوسط 24 ساعة غير مكتمل ("+w.covered+"/24)";return "متوسط 24 ساعة: "+num(w.mean,0,"ميكروغرام/م³")+" — "+(w.mean>lim?"<b>أعلى</b> من":"ضمن")+" إرشاد منظمة الصحة العالمية ("+lim+")"}

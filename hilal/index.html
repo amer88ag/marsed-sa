@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060d1f">
+<meta name="description" content="إمكانية رؤية الهلال — تقدير فلكي لرؤية هلال الشهر الهجري من مدينتك وعلى خريطة المملكة، بمعياري عودة ويالوب.">
+<link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icons/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="مرصد السعودية">
+<title>إمكانية رؤية الهلال | مرصد السعودية</title>
+<link rel="stylesheet" href="../assets/css/app-skin.css">
+<link rel="stylesheet" href="../assets/css/astro.css">
+<style>.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin-top:6px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}#map{display:block;width:100%;max-width:560px;margin:auto;border-radius:14px;background:#0b1426}</style>
+</head>
+<body class="app-skin">
+<div class="wrap">
+<nav class="astro-tabs" aria-label="خدمات الفلك"><a href="../sat-radar/">الأقمار الصناعية</a><a href="../sky/">دليل السماء</a><a href="../moon/">كاميرا القمر</a><a href="../night/">الليلة</a><a href="./" aria-current="page">الهلال</a><a href="../eclipse/">الكسوف والخسوف</a><a href="../calendar/">التقويم الفلكي</a><a href="../compass/">البوصلة</a></nav>
+<h1>إمكانية رؤية الهلال</h1>
+<p class="lead"><b>تقدير فلكي وليس إعلاناً.</b> إثبات دخول الشهر الهجري في المملكة يكون بإعلان رسمي من الجهات المختصة. هنا نحسب إمكانية رؤية الهلال بعد غروب الشمس بمعيارين منشورين: عودة (2004) ويالوب (1997).</p>
+
+<section class="card">
+ <div class="row"><label>المدينة<select id="place"></select></label><label>الاقتران (المحاق)<select id="which"><option value="0">القادم</option><option value="1">الذي يليه</option><option value="-1">السابق</option></select></label></div>
+</section>
+<p class="status" id="status" role="status">جارٍ الحساب…</p>
+
+<section class="card" id="sumCard" hidden><h2 id="sumTitle"></h2><div id="evenings"></div></section>
+
+<section class="card" id="mapCard" hidden>
+ <h2>خريطة الرؤية على المملكة <span class="sub-txt" id="mapDay"></span></h2>
+ <div class="row no-print" style="margin-bottom:8px"><label>المساء<select id="mapEve"></select></label></div>
+ <canvas id="map" width="560" height="460" aria-label="خريطة إمكانية رؤية الهلال"></canvas>
+ <div class="legend"><span><i style="background:#2f9e5b"></i>تُرى بالعين</span><span><i style="background:#c9a227"></i>بالأجهزة وقد تُرى بالعين</span><span><i style="background:#c45f2a"></i>بالأجهزة البصرية فقط</span><span><i style="background:#5b2a3a"></i>لا تُرى</span><span><i style="background:#333"></i>يغرب القمر قبل الشمس</span></div>
+ <p class="tag">معيار عودة، شبكة كل درجة واحدة، عند «أفضل وقت» لكل نقطة. حدود المملكة تقريبية للإرشاد.</p>
+</section>
+
+<section class="card">
+ <h3>كيف تُقرأ النتائج</h3>
+ <p class="sub-txt"><b>عودة:</b> A تُرى بالعين المجردة · B تُرى بالأجهزة البصرية وقد تُرى بالعين · C بالأجهزة البصرية فقط · D لا تُرى.<br><b>يالوب:</b> A سهلة · B في ظروف مثالية · C قد تحتاج منظاراً · D بالمنظار فقط · E لا تُرى حتى بالتلسكوب · F تحت حد دانجون.<br>«أفضل وقت» للرصد = الغروب + 4/9 من مدة المكث. المكث = الفرق بين غروب القمر وغروب الشمس.</p>
+ <p class="sub-txt">تحقّقنا من الحسابات بمقارنتها بتنبؤات منشورة لمساء 19 مارس 2026 (شوال 1447): مدة المكث والاستطالة وحكم الرؤية للرياض ومكة. التفاصيل في التوثيق.</p>
+</section>
+
+<p class="foot">الحسابات: <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT). المعايير: Odeh, M. Sh. (2004), Experimental Astronomy 18:39–64 · Yallop, B. D. (1997), NAO Technical Note No. 69. الارتفاعات بلا انكسار جوي، كما في المعيارين.</p>
+</div>
+<script src="../vendor/astronomy-engine/2.1.19/astronomy.browser.min.js"></script>
+<script src="../src/platform/geo/cities.js"></script>
+<script src="../src/platform/geo/my-location.js"></script>
+<script src="../src/services/sky/crescent.js"></script>
+<script src="../assets/js/astro-common.js"></script>
+<script src="hilal-app.js"></script>
+<script src="../assets/js/app-shell.js"></script>
+</body>
+</html>

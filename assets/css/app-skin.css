@@ -4,7 +4,7 @@
 body.app-skin{
   --ink:#eef3fb;--muted:#a9b8d6;--line:rgba(255,255,255,.13);--bg:transparent;--navy:#d6e6ff;--blue:#7cc4ff;
   --obs-ink:#eef3fb;--obs-muted:#a9b8d6;--obs-line:rgba(255,255,255,.13);--obs-bg:transparent;--obs-card:rgba(255,255,255,.07);
-  color-scheme:dark;background:transparent!important;color:#eef3fb!important;padding-bottom:calc(92px + env(safe-area-inset-bottom))
+  color-scheme:dark;background:transparent!important;color:#eef3fb!important
 }
 html:has(body.app-skin){background:#0b1a3d}
 body.app-skin:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0b1a3d 0%,#16306b 55%,#1d3f86 100%)}
@@ -76,3 +76,30 @@ body.app-skin .note{background:rgba(240,195,91,.11)!important;color:#f1dcaa!impo
 body.app-skin .planner-controls select{background:rgba(255,255,255,.09)!important}
 /* Body copy that pages coloured mid-grey for a white background. */
 body.app-skin main p:not([class]),body.app-skin .seasonal-block p,body.app-skin .crop-card p,body.app-skin .climate-card p,body.app-skin .panel li{color:#c9d6ea!important}
+
+/* Root dashboard (index.html, body.app-skin.home): same dark look as the section pages.
+   It keeps its top section nav (it links in-page anchors, geo/ and admin/ that the dock
+   does not), re-tinted as glass chips. Colours only — no layout or logic changes. */
+body.app-skin.home .global-nav{display:flex!important;background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important;box-shadow:none!important;scrollbar-width:none}
+body.app-skin.home .global-nav::-webkit-scrollbar{display:none}
+body.app-skin.home .global-nav a{color:#c9d6ea!important}
+body.app-skin.home .global-nav a:hover,body.app-skin.home .global-nav a[aria-current=page]{background:#3d8fe0!important;color:#fff!important}
+body.app-skin .hour,body.app-skin .day{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.1)!important;color:#eef3fb}
+body.app-skin .hour small,body.app-skin .day small{color:#a9b8d6!important}
+body.app-skin .day span{color:#8fd0ff!important}
+body.app-skin .insight,body.app-skin .trip-summary{background:rgba(124,196,255,.12)!important;color:#d6ecff!important;border:1px solid rgba(124,196,255,.2)}
+body.app-skin .insight b,body.app-skin .trip-summary b{color:#fff}
+body.app-skin details.more,body.app-skin details.about{background:rgba(255,255,255,.05)!important}
+body.app-skin details.more>summary,body.app-skin details.about>summary,body.app-skin details.sources-wrap>summary,body.app-skin .chirps-regions summary{color:#cfe6ff!important}
+body.app-skin details.more>summary:before,body.app-skin details.about>summary:before{color:#7cc4ff!important}
+body.app-skin .section-title,body.app-skin .place-title h2{color:#fff!important}
+body.app-skin .link-btn{color:#8fd0ff!important}
+body.app-skin .scroll-hint,body.app-skin .updated,body.app-skin .data-state,body.app-skin .compare-summary{color:#a9b8d6!important}
+body.app-skin .compare-summary b{color:#fff!important}
+body.app-skin .data-state-badge{color:#c9d6ea!important}
+body.app-skin .data-state-badge[data-state="cached"],body.app-skin .data-state-badge[data-state="stale"],body.app-skin .data-state-badge[data-state="partial"]{color:#f0c35b!important}
+body.app-skin .data-state-badge[data-state="unavailable"],body.app-skin .data-state-badge[data-state="source_error"]{color:#ffb4a8!important}
+/* SVG charts drawn for a white background: soften grid lines and axis text. */
+body.app-skin svg.chart line[stroke="#edf1f5"],body.app-skin svg.chart line[stroke="#d9e2ea"]{stroke:rgba(255,255,255,.14)}
+body.app-skin svg.chart text[fill="#7b8794"],body.app-skin svg.chart text[fill="#9aa5b1"],body.app-skin svg.chart text[fill="#4c5b6b"]{fill:#a9b8d6}
+body.app-skin .chart-labels{color:#a9b8d6}

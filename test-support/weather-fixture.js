@@ -57,6 +57,7 @@ async function runDashboard(nowIso, data, extra) {
     ChirpsChart: require(path.join(ROOT, "src/services/precipitation/chirps-chart.js")),
     RainAggregate: require(path.join(ROOT, "src/services/precipitation/aggregate.js")),
     CityRegistry: require(path.join(ROOT, "src/platform/geo/cities.js")),
+    MyLocation: require(path.join(ROOT, "src/platform/geo/my-location.js")),
     RouteItinerary: require(path.join(ROOT, "src/services/routing/itinerary.js")),
     OsrmAdapter: require(path.join(ROOT, "src/providers/routing/osrm/adapter.js")),
     ChirpsAdapter: require(path.join(ROOT, "src/providers/precipitation/chirps/adapter.js")),

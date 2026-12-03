@@ -43,10 +43,10 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
     if (url.hostname === "api.open-meteo.com" && url.pathname === "/v1/forecast" && (url.searchParams.get("daily") || "").includes("sunrise")) {
       // "Today" interface mock (app/): current + 7 days + hourly in Saudi local time.
       const pad = n => String(n).padStart(2, "0"), sa = new Date(Date.now() + 3 * 3600e3), d0 = sa.toISOString().slice(0, 10), hr = sa.getUTCHours();
-      const days = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(d0) + i * 864e5).toISOString().slice(0, 10)), time = [];
+      const days = Array.from({ length: 8 }, (_, i) => new Date(Date.parse(d0) + (i - 1) * 864e5).toISOString().slice(0, 10)), time = []; // past_days=1: yesterday first
       days.forEach(d => { for (let h = 0; h < 24; h++) time.push(d + "T" + pad(h) + ":00"); });
       return route.fulfill({ json: {
-        current: { time: d0 + "T" + pad(hr) + ":00", temperature_2m: 15.1, apparent_temperature: 14.1, relative_humidity_2m: 67, is_day: hr >= 6 && hr < 18 ? 1 : 0, precipitation: 0, weather_code: 0, cloud_cover: 20, pressure_msl: 1019, wind_speed_10m: 4, wind_direction_10m: 200, wind_gusts_10m: 11, dew_point_2m: 9, uv_index: 0 },
+        current: { time: d0 + "T" + pad(hr) + ":00", interval: 900, temperature_2m: 15.1, apparent_temperature: 14.1, relative_humidity_2m: 67, is_day: hr >= 6 && hr < 18 ? 1 : 0, precipitation: 0, weather_code: 0, cloud_cover: 20, pressure_msl: 1019, wind_speed_10m: 4, wind_direction_10m: 200, wind_gusts_10m: 11, dew_point_2m: 9, uv_index: 0 },
         hourly: { time, temperature_2m: time.map((_, i) => 14 + 6 * Math.sin(i / 24 * 2 * Math.PI)), precipitation_probability: time.map((_, i) => (i % 30 === 5 ? 40 : 0)), precipitation: time.map(() => 0), weather_code: time.map((_, i) => (i % 30 === 5 ? 61 : 1)), pressure_msl: time.map((_, i) => 1018 + (i % 5) * 0.2), is_day: time.map((_, i) => (i % 24 >= 6 && i % 24 < 18 ? 1 : 0)) },
         daily: { time: days, weather_code: days.map((_, i) => (i === 5 ? 3 : 0)), temperature_2m_max: days.map(() => 21), temperature_2m_min: days.map((_, i) => 13 + (i ? 1 : 0)), precipitation_sum: days.map((_, i) => (i === 0 ? 0.2 : 0)), precipitation_probability_max: days.map(() => 10), wind_speed_10m_max: days.map(() => 13), wind_direction_10m_dominant: days.map(() => 200), sunrise: days.map(d => d + "T06:25"), sunset: days.map(d => d + "T17:33"), uv_index_max: days.map(() => 7) }
       } });
@@ -105,6 +105,55 @@ const hourly = n => { const t=[],v=[]; const s=Date.now(); for(let i=0;i<n;i++){
     return route.abort();
   });
   const results = [];
+  // IPHONE=1 → layout checks for the dock pages on iPhone-sized viewports (Chromium
+  // emulation; WebKit is not available here). The home-indicator inset is simulated
+  // by adding 34 px to the dock's bottom padding, as env(safe-area-inset-bottom) would.
+  if (process.env.IPHONE) {
+    const sizes = [["iPhone SE", 375, 667], ["iPhone 13 mini", 375, 812], ["iPhone 14", 390, 844], ["iPhone 14 Plus", 428, 926], ["iPhone 15 Pro Max", 430, 932], ["Android small", 360, 740]];
+    const pages = ["app", "layers", "models", "air", "events", "elevation", "seasons", "satellite", "earth-memory", "flights", "sat-radar"];
+    const out = [];
+    for (const [dev, w, h] of sizes) for (const pg of pages) for (const inset of [0, 34]) {
+      const page = await ctx.newPage(); await page.setViewportSize({ width: w, height: h });
+      const errors = []; page.on("pageerror", e => errors.push(e.message));
+      await page.goto("http://local.test/" + pg + "/index.html", { waitUntil: "domcontentloaded" });
+      await page.waitForTimeout(pg === "app" || pg === "events" || pg === "layers" ? 2500 : 1200);
+      const scrolledOnLoad = await page.evaluate(() => window.scrollY);
+      if (inset) { await page.addStyleTag({ content: ".app-dock{padding-bottom:" + (8 + inset) + "px!important}" }); await page.waitForTimeout(200); }
+      const r = await page.evaluate(() => {
+        document.documentElement.style.scrollBehavior = "auto"; window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+        const dock = document.querySelector(".app-dock"); if (!dock) return { dock: false };
+        const dockRect = dock.getBoundingClientRect();
+        let contentBottom = 0, culprit = "";
+        document.querySelectorAll("body *").forEach(el => {
+          if (dock.contains(el) || el.closest(".leaflet-container") || el.closest("[hidden]") || el.closest("details:not([open]) > :not(summary)")) return;
+          const cs = getComputedStyle(el); if (cs.position === "fixed" || cs.display === "none" || cs.visibility === "hidden") return;
+          const b = el.getBoundingClientRect(); if (!b.width || !b.height) return;
+          if (b.bottom > contentBottom) { contentBottom = b.bottom; culprit = el.tagName + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className ? "." + el.className.split(" ")[0] : ""); }
+        });
+        const labels = Array.from(dock.querySelectorAll("a")).filter(a => a.scrollWidth > a.clientWidth + 1).map(a => a.textContent);
+        return { dock: true, dockTop: dockRect.top, dockH: dockRect.height, cssDockH: getComputedStyle(document.documentElement).getPropertyValue("--dock-h").trim(),
+          padding: parseFloat(getComputedStyle(document.body).paddingBottom), contentBottom, culprit, overflowX: document.documentElement.scrollWidth - innerWidth,
+          rtl: document.documentElement.dir === "rtl" && document.documentElement.lang === "ar", truncated: labels, active: (dock.querySelector("[aria-current=page]") || {}).textContent || null };
+      });
+      const problems = [];
+      if (!r.dock) problems.push("no dock");
+      else {
+        if (r.contentBottom > r.dockTop + 1) problems.push("content under dock by " + Math.round(r.contentBottom - r.dockTop) + "px (" + r.culprit + ")");
+        if (r.padding + 0.5 < r.dockH) problems.push("padding " + r.padding + " < dock " + r.dockH);
+        if (r.overflowX > 0) problems.push("horizontal overflow " + r.overflowX);
+        if (!r.rtl) problems.push("not ar/rtl");
+        if (r.truncated.length) problems.push("truncated labels: " + r.truncated.join(","));
+        if (!r.active && pg !== "app") problems.push("no active section");
+      }
+      if (scrolledOnLoad > 0) problems.push("page scrolled on load by " + scrolledOnLoad);
+      if (errors.length) problems.push("errors: " + errors.join(" | ").slice(0, 200));
+      out.push({ dev, w, h, page: pg, inset, dockH: r.dockH, problems });
+      await page.close();
+    }
+    const failed = out.filter(x => x.problems.length);
+    console.log(JSON.stringify({ checks: out.length, failed: failed.length, failures: failed.slice(0, 40), dockHeights: [...new Set(out.map(x => x.inset + ":" + x.dockH))] }, null, 1));
+    await browser.close(); return;
+  }
   for (const [name, url, action] of [
     ["dashboard", "http://local.test/index.html", async p => { await p.waitForTimeout(800); await p.click("#planTrip"); await p.waitForTimeout(800); return await p.textContent("#tripStatus"); }],
     ["seasons", "http://local.test/seasons/index.html", async p => { await p.fill("#orchardLat","18.2164"); await p.fill("#orchardLon","42.5053"); await p.fill("#farmElevation","2400"); await p.click("#loadOrchardWeather"); await p.waitForTimeout(800); return (await p.textContent("#orchardWeatherStatus"))+" | "+(await p.textContent("#orchardElevation"))+" | disabled="+(await p.isDisabled("#loadOrchardWeather")); }],

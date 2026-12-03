@@ -14,8 +14,9 @@ const ROOT = path.join(__dirname, "..");
 // this series re-applies the later local work on top of main for a new PR.
 const BASELINE = process.env.GATE_BASELINE || "b9770f48c31ecbbc46af94c02f73227ade678cef";
 const BASELINE_REF = process.env.GATE_BASELINE_REF || "origin/main";
-// G4–G6 compare with the ORIGINAL review baseline a59d397 (stronger than the moving GitHub baseline):
-// deploy/CI files, historical CHIRPS data and the 4 disputed coordinates (inline in index.html there).
+// G5–G6 compare with the ORIGINAL review baseline a59d397 (stronger than the moving GitHub baseline):
+// historical CHIRPS data and the 4 disputed coordinates (inline in index.html there).
+// G4 uses the approved CI/deploy list in tools/release-gate-g4.js.
 const ORIGINAL_BASELINE = "a59d3974997392dbdc6e95817215009880df09d2";
 const results = [];
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
@@ -54,13 +55,14 @@ check("G3", "Local remote-tracking ref equals the baseline; HEAD builds on it", 
   return "local ref " + BASELINE_REF + " = " + remote.slice(0, 7) + " (as last fetched; GitHub not queried); HEAD " + git("rev-parse", "--short", "HEAD") + " descends from it";
 });
 
-check("G4", "Listed CI/deploy configuration files unchanged in the commits", () => {
-  // Diffs only these paths between baseline and HEAD. It does not prove that no
-  // deployment, Actions run or Vercel build happened, nor inspect Vercel settings.
-  const paths = [".github", "vercel.json", ".vercelignore", "package.json"];
-  const changed = git("diff", "--name-only", ORIGINAL_BASELINE, "HEAD", "--", ...paths);
-  must(changed === "", "changed: " + changed);
-  return paths.join(", ") + ": no differences between baseline and HEAD";
+const G4 = require("./release-gate-g4.js");
+check("G4", "CI/deploy configuration matches the approved list (paths + content hashes)", () => {
+  // Compares committed content at HEAD only. It does not prove that no deployment,
+  // Actions run or Vercel build happened, nor inspect Vercel project settings.
+  const actual = G4.parseLsTree(git("ls-tree", "-r", "HEAD", "--", ...G4.PATHS));
+  const problems = G4.problems(actual);
+  must(problems.length === 0, problems.join("; "));
+  return Object.keys(G4.APPROVED).length + " approved files, identical content; no added files under " + G4.PATHS.join(", ") + " (list: tools/release-gate-g4.js)";
 });
 
 check("G5", "Historical CHIRPS data unchanged", () => {

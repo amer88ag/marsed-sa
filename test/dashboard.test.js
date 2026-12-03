@@ -327,7 +327,7 @@ function createDashboardHarness() {
   const document = { getElementById };
   const window = { L: leaflet };
   const context = {
-    CityRegistry: require("../src/platform/geo/cities.js"), SaudiTime: require("../src/platform/time/saudi-time.js"), FreshnessPolicy: require("../src/platform/quality/freshness.js"), UnitPolicy: require("../src/platform/quality/units.js"), SourceState: require("../src/platform/data/source-state.js"),
+    CityRegistry: require("../src/platform/geo/cities.js"), MyLocation: require("../src/platform/geo/my-location.js"), SaudiTime: require("../src/platform/time/saudi-time.js"), FreshnessPolicy: require("../src/platform/quality/freshness.js"), UnitPolicy: require("../src/platform/quality/units.js"), SourceState: require("../src/platform/data/source-state.js"),
     document, window, L: leaflet, console, Date, Math, Number, isFinite,
     URL,
     WeatherService: {

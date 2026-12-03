@@ -23,7 +23,7 @@
   const VARIABLES = Object.freeze([
     { key: "precipitation", label: "الهطول", unit: "ملم/ساعة", digits: 1 },
     { key: "temperature_2m", label: "الحرارة", unit: "°م", digits: 1 },
-    { key: "pressure_msl", label: "الضغط عند سطح البحر", unit: "hPa", digits: 0 },
+    { key: "pressure_msl", label: "الضغط (معدَّل لمستوى سطح البحر)", unit: "hPa", digits: 0 },
     { key: "relative_humidity_2m", label: "الرطوبة النسبية", unit: "٪", digits: 0 },
     { key: "wind_speed_10m", label: "سرعة الرياح", unit: "كم/س", digits: 0 }
   ]);
