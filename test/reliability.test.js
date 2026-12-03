@@ -142,7 +142,7 @@ function dashboard() {
   const marker = { addTo() { return this; }, setLatLng() { return this; }, setPopupContent() { return this; }, bindPopup() { return this; }, on() { return this; }, openPopup() { return this; } };
   const leaflet = { map() { return { setView() { return this; } }; }, tileLayer() { return { addTo() {} }; }, marker() { return marker; } };
   const context = {
-    CityRegistry: require('../src/platform/geo/cities.js'), SaudiTime: require('../src/platform/time/saudi-time.js'), FreshnessPolicy: require('../src/platform/quality/freshness.js'),
+    CityRegistry: require('../src/platform/geo/cities.js'), MyLocation: require('../src/platform/geo/my-location.js'), SaudiTime: require('../src/platform/time/saudi-time.js'), FreshnessPolicy: require('../src/platform/quality/freshness.js'),
     UnitPolicy: require('../src/platform/quality/units.js'), SourceState,
     document: { getElementById: el }, window: { L: leaflet }, L: leaflet, console, Date, Math, Number, isFinite, URL,
     WeatherService: { fetchWeather() { let res, rej; const p = new Promise((a, b) => { res = a; rej = b; }); requests.push({ resolve: res, reject: rej, promise: p }); return p; } },

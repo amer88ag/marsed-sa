@@ -201,7 +201,7 @@ test("satellite page suggests the nearest valid dates when an off-step date is p
     NasaGibsSatellite: Object.assign({}, Gibs, { saudiDate: () => "2026-11-24", productDateCap: () => "2026-11-24",
       getAvailableDates: async () => ({ periods: Gibs.parseAvailablePeriods("<Domain>2026-01-01/2026-11-24/P8D</Domain>") }) }),
     HttpClient: require("../src/platform/http/client.js"), SaudiTime: require("../src/platform/time/saudi-time.js"),
-    FreshnessPolicy: require("../src/platform/quality/freshness.js"), CityRegistry: require("../src/platform/geo/cities.js"),
+    FreshnessPolicy: require("../src/platform/quality/freshness.js"), CityRegistry: require("../src/platform/geo/cities.js"), MyLocation: require("../src/platform/geo/my-location.js"),
     SaudiMapFrame: { frame: async () => ({ ok: false }) }
   });
   return flush().then(flush).then(() => {
