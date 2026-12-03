@@ -660,6 +660,9 @@ $("refresh").addEventListener("click",loadWeather);
 $("radarMode").addEventListener("change",function(e){radarMode=e.target.value;renderRadar()});
 if($("compareSort"))$("compareSort").addEventListener("change",renderComparison);
 $("refreshRadar").addEventListener("click",loadRadar);
+// The list starts with «موقعي الحالي», so set it to the city actually shown; otherwise it would display
+// «موقعي الحالي» over Riyadh's data without any location being requested (owner report 2026-12-03).
+$("place").value=activeKey;
 initMap();initTripControls();$("planTrip").addEventListener("click",planTrip);loadWeather();loadChirps();loadRadar();
 })();
 </script>

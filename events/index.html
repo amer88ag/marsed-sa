@@ -38,6 +38,7 @@ details.about{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;ba
 .aqi[data-c="good"]{background:#e6f6ec;color:#16653a}.aqi[data-c="moderate"]{background:#fff8dc;color:#7a5d00}.aqi[data-c="sensitive"]{background:#fff0e0;color:#9a4b00}.aqi[data-c="unhealthy"],.aqi[data-c="very_unhealthy"],.aqi[data-c="hazardous"]{background:#fdecea;color:#a12a1d}
 .big p{margin:0;font-size:14px;line-height:1.8}
 #map{height:62vh;min-height:380px}.leaflet-container{font:inherit}
+.evpop .leaflet-popup-content{direction:rtl;text-align:right;line-height:1.7;margin:10px 12px;font-size:13px}.evpop .leaflet-popup-content small{color:#a9b8d6}
 .time{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}.time input{flex:1;min-width:180px}.time output{font-weight:700;min-width:120px}
 .scale{display:flex;flex-wrap:wrap;gap:4px 10px;padding:4px 14px 12px;font-size:12px}.scale span{display:inline-flex;align-items:center;gap:4px}.scale i{width:14px;height:10px;border-radius:2px;display:inline-block;border:1px solid #ccd}
 .arrow{color:#0e3d5c;font-size:16px;line-height:16px;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff}
@@ -104,8 +105,14 @@ var places=Object.assign({},CityRegistry.placesFor("asir"),CityRegistry.placesFo
 try{var k=localStorage.getItem("marsed.app.place");if(k&&places[k])home=places[k]}catch(e){}
 home=home||places.abha||{name:"أبها",lat:18.2164,lon:42.5053};
 var map=L.map("map").setView([22,45],4),layer=L.layerGroup().addTo(map),items=[],kind="all",ksa=null,tracker=HttpClient.createLatestTracker();
+// Leaflet's popup auto-pan does not keep popups inside the view on this right-to-left page, so centre the
+// tapped event horizontally (and a little below the middle) whenever its details open.
+map.on("popupopen",function(ev){setTimeout(function(){var sz=map.getSize(),pt=map.latLngToContainerPoint(ev.popup.getLatLng());map.panBy([pt.x-sz.x/2,pt.y-sz.y*0.62],{animate:false})},60)});
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:10,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 if(typeof SaudiMapFrame!=="undefined")SaudiMapFrame.frame(map,L,{url:"../data/geo/saudi_boundary.geojson"});
+// This page covers the wider NaturalEvents.REGION (to 62°E and 10°N), beyond the Saudi frame's map edge
+// (59.5°E): widen the pan limit so events near that edge can be centred and their details read.
+(function(){var R=NaturalEvents.REGION;map.setMaxBounds([[R.south-12,R.west-15],[R.north+12,R.east+15]]);map.fitBounds([[R.south,R.west],[R.north,R.east]],{padding:[6,6]})})();
 L.circleMarker([home.lat,home.lon],{radius:6,color:"#fff",weight:2,fillColor:"#3d8fe0",fillOpacity:1}).bindTooltip(home.name).addTo(map);
 HttpClient.request("../data/geo/saudi_boundary.geojson",{timeoutMs:15000}).then(function(gj){ksa=gj.features?gj.features[0].geometry:gj.geometry;render()}).catch(function(){});
 var QCOL={micro:"#9fd3c7",minor:"#e8d84a",light:"#f0a35b",moderate:"#ef6a4a",strong:"#d0304a",major:"#a01e5a",great:"#6a0f3a"};
@@ -115,15 +122,20 @@ function render(){
  layer.clearLayers();var shown=items.filter(match).sort(function(a,b){return (b.time||0)-(a.time||0)});
  shown.forEach(function(e){
   var col=e.kind==="quake"?QCOL[(e.mag_class||{}).id]||"#f0a35b":e.color,r=e.kind==="quake"?Math.max(5,(e.mag||2)*3):9;
-  var tip=e.kind==="quake"?"زلزال "+(e.mag==null?"":e.mag.toFixed(1))+" — "+(e.place||""):e.icon+" "+e.category_label+": "+e.title;
-  L.circleMarker([e.lat,e.lon],{radius:r,color:"rgba(255,255,255,.85)",weight:1.5,fillColor:col,fillOpacity:.8}).bindTooltip(esc(tip)+"<br>"+esc(when(e.time))).addTo(layer);
+  // Details in a popup, not a tooltip (tooltips on this right-to-left page were drawn off the left edge);
+  // the popupopen handler above centres the event so the popup is fully visible. English place names are isolated with <bdi> so
+  // "45 km ESE of Īlām, Iran" is not reordered by the Arabic text around it.
+  var head=e.kind==="quake"?"زلزال "+(e.mag==null?"":e.mag.toFixed(1))+(e.mag_class?" ("+e.mag_class.label+")":""):e.icon+" "+e.category_label;
+  var place=e.kind==="quake"?(e.place||""):e.title;
+  var html='<b>'+esc(head)+'</b><br><bdi dir="auto">'+esc(place)+'</bdi><br>'+esc(when(e.time))+'<br><small>نحو '+Math.round(NaturalEvents.distanceKm(home,e))+' كم من '+esc(home.name)+(inKsa(e)?' · داخل المملكة':'')+'</small>';
+  L.circleMarker([e.lat,e.lon],{radius:r,color:"rgba(255,255,255,.85)",weight:1.5,fillColor:col,fillOpacity:.8}).bindPopup(html,{maxWidth:Math.max(160,Math.min(260,map.getSize().x-70)),autoPan:false,className:"evpop"}).addTo(layer);
  });
  var quakes=items.filter(function(e){return e.kind==="quake"}),evs=items.filter(function(e){return e.kind==="event"});
  var strongest=quakes.slice().sort(function(a,b){return (b.mag||0)-(a.mag||0)})[0],inside=quakes.filter(inKsa).length;
  var byCat={};evs.forEach(function(e){byCat[e.category_label]=(byCat[e.category_label]||0)+1});
  var near=items.map(function(e){return {e:e,d:NaturalEvents.distanceKm(home,e)}}).sort(function(a,b){return a.d-b.d})[0];
  $("sum").innerHTML='<div class="card"><small>زلازل في المنطقة</small><b>'+quakes.length+'</b><small>'+(ksa?inside+" داخل المملكة":"")+'</small></div>'+
-  '<div class="card"><small>الأقوى</small><b>'+(strongest&&strongest.mag!=null?strongest.mag.toFixed(1):"—")+'</b><small>'+esc(strongest?(strongest.place||""):"لا زلازل")+'</small></div>'+
+  '<div class="card"><small>الأقوى</small><b>'+(strongest&&strongest.mag!=null?strongest.mag.toFixed(1):"—")+'</b><small>'+(strongest?'<bdi dir="auto">'+esc(strongest.place||"")+'</bdi>':"لا زلازل")+'</small></div>'+
   '<div class="card"><small>أحداث ناسا (غبار/حرائق/عواصف)</small><b>'+evs.length+'</b><small>'+esc(Object.keys(byCat).map(function(k){return k+" "+byCat[k]}).join(" · ")||"لا أحداث مسجلة")+'</small></div>'+
   '<div class="card"><small>الأقرب إلى '+esc(home.name)+'</small><b>'+(near?Math.round(near.d)+" كم":"—")+'</b><small>'+esc(near?(near.e.kind==="quake"?"زلزال "+(near.e.mag==null?"":near.e.mag.toFixed(1)):near.e.category_label):"")+'</small></div>';
  $("sumPanel").hidden=false;
@@ -132,7 +144,7 @@ function render(){
   var title=q?"زلزال بقوة "+(e.mag==null?"غير معروفة":e.mag.toFixed(1))+(e.mag_class?" ("+e.mag_class.label+")":""):e.category_label+": "+e.title;
   var sub=q?(e.place||"")+(e.depth_km!=null?" · عمق "+Math.round(e.depth_km)+" كم":"")+(e.tsunami?" · تنبيه تسونامي":""):"مصدر: "+(e.sources.map(function(s){return s.id}).join("، ")||"EONET")+(e.closed?" · منتهٍ":" · مستمر");
   var link=q?e.url:(e.sources[0]&&e.sources[0].url);
-  return '<div class="ev"><div class="ic" style="background:'+col+'">'+(q?(e.mag==null?"?":e.mag.toFixed(1)):e.icon)+'</div><div class="t">'+(link?'<a class="ext" data-u="'+esc(link)+'" target="_blank" rel="noopener">'+esc(title)+'</a>':esc(title))+(inKsa(e)?'<span class="badge">داخل المملكة</span>':"")+'<small>'+esc(sub)+'</small></div><div class="d">'+esc(when(e.time))+'<br><small>'+d+' كم</small></div></div>';
+  return '<div class="ev"><div class="ic" style="background:'+col+'">'+(q?(e.mag==null?"?":e.mag.toFixed(1)):e.icon)+'</div><div class="t">'+(link?'<a class="ext" data-u="'+esc(link)+'" target="_blank" rel="noopener">'+esc(title)+'</a>':esc(title))+(inKsa(e)?'<span class="badge">داخل المملكة</span>':"")+'<small>'+(q?'<bdi dir="auto">'+esc(e.place||"")+'</bdi>'+esc(sub.slice((e.place||"").length)):esc(sub))+'</small></div><div class="d">'+esc(when(e.time))+'<br><small>'+d+' كم</small></div></div>';
  }).join("")||'<p class="note" style="padding:14px;margin:0">لا أحداث من هذا النوع في الفترة المختارة.</p>';
  Array.prototype.forEach.call($("list").querySelectorAll("a.ext"),function(a){var u=a.getAttribute("data-u");if(/^https:\/\//.test(u))a.setAttribute("href",u)});
  $("listPanel").hidden=false;

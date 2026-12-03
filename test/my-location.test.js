@@ -53,3 +53,10 @@ test("GPS is never requested automatically when a page is reopened (owner rule),
   const dash = fs.readFileSync("index.html", "utf8");
   for (const h of [app, dash]) assert.doesNotMatch(h, /(^|[^0-9])1 كم|~1 km/, "wording follows the 0.1° rounding");
 });
+
+test("dashboard list shows the city actually displayed on load, not «موقعي الحالي» (owner screenshot 2026-12-03)", () => {
+  const h = fs.readFileSync("index.html", "utf8");
+  const sel = h.indexOf('$("place").value=activeKey;'), init = h.indexOf("initMap();initTripControls();");
+  assert.ok(sel > 0 && sel < init, "select synced before the first load");
+  assert.match(h, /activeKey="riyadh"/);
+});
