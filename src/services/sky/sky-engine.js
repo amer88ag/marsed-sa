@@ -298,10 +298,16 @@
       .replace(/(^|\s)ال/g, "$1").replace(/[()\-·,]/g, " ").replace(/\s+/g, " ").trim();
   }
 
+  // Search keys: displayed Arabic name, English name, scientific designation, HIP, curated aliases
+  // (e.g. «النجم القطبي», «بنات نعش») and — at lower priority — the constellation's Arabic name, so
+  // «الدب الأصغر» lists that constellation's stars by brightness (Polaris first).
   function searchIndex(stars, names) {
+    const aliases = (names && names.aliases) || {}, cons = (names && names.constellations) || {};
     return stars.map(function (s) {
       const ar = arabicName(s, names).text;
-      return { star: s, keys: [normalizeAr(ar), normalizeAr(s.name_en), normalizeAr(scientificName(s)), s.hip ? "hip " + s.hip : ""].filter(Boolean) };
+      const keys = [normalizeAr(ar), normalizeAr(s.name_en), normalizeAr(scientificName(s)), s.hip ? "hip " + s.hip : ""]
+        .concat((aliases[String(s.hip)] || []).map(normalizeAr)).filter(Boolean);
+      return { star: s, keys: keys, con: cons[s.con] ? normalizeAr(cons[s.con]) : "" };
     });
   }
 
@@ -311,6 +317,7 @@
     index.forEach(function (e) {
       let score = 0;
       e.keys.forEach(function (k) { if (k === n) score = Math.max(score, 3); else if (k.indexOf(n) === 0) score = Math.max(score, 2); else if (k.indexOf(n) > 0) score = Math.max(score, 1); });
+      if (e.con && (e.con === n || (n.length >= 3 && e.con.indexOf(n) === 0))) score = Math.max(score, 2.5);
       if (score) out.push({ star: e.star, score: score });
     });
     out.sort(function (a, b) { return b.score - a.score || a.star.mag - b.star.mag; });
