@@ -11,6 +11,9 @@
   // Positions come from community receivers; coverage is not complete.
   const FT_TO_M = 0.3048, KN_TO_KMH = 1.852, NM_TO_KM = 1.852;
   const PROVIDERS = Object.freeze({
+    // adsb.fi terms (github.com/adsbfi/opendata, checked 2026-12-03): personal, non-commercial use only;
+    // 1 request/s on public endpoints; cite adsb.fi with a link to its home page; no warranty.
+    adsbfi: { id: "adsbfi", name: "adsb.fi", base: "https://opendata.adsb.fi/api/v3/", license: "للاستخدام الشخصي غير التجاري فقط", terms: "طلب واحد في الثانية كحد أقصى؛ يجب ذكر adsb.fi مع رابط لموقعه؛ دون ضمان", home: "https://adsb.fi/" },
     adsblol: { id: "adsblol", name: "ADSB.lol", base: "https://api.adsb.lol/v2/", license: "ODbL 1.0", terms: "مجاني؛ دون مفتاح حتى 500 طلب يومياً لكل عنوان IP؛ الرد 429 عند تجاوز الحد", url: "https://adsb.lol" },
     airplaneslive: { id: "airplaneslive", name: "airplanes.live", base: "https://api.airplanes.live/v2/", license: "استخدام غير تجاري", terms: "طلب واحد في الثانية كحد أقصى؛ بلا ضمان توفر", url: "https://airplanes.live" }
   });
@@ -22,6 +25,7 @@
     if (!p) throw new TypeError("Unknown ADS-B provider");
     if (!(finite(lat) !== null && lat >= -90 && lat <= 90 && finite(lon) !== null && lon >= -180 && lon <= 180)) throw new RangeError("Invalid coordinates");
     if (!Number.isInteger(radiusNm) || radiusNm < 1 || radiusNm > 250) throw new RangeError("Radius must be an integer 1–250 nm");
+    if (providerId === "adsbfi") return p.base + "lat/" + lat.toFixed(4) + "/lon/" + lon.toFixed(4) + "/dist/" + radiusNm; // same path as api/flight-radar.js
     return p.base + "point/" + lat.toFixed(4) + "/" + lon.toFixed(4) + "/" + radiusNm;
   }
 
