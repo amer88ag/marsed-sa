@@ -323,3 +323,23 @@ test("privacy: no cloud request (and so no location sent) until the user ticks t
   assert.equal((src.match(/HttpClient\.request\(/g) || []).length, 1, "the cloud lookup is the only network call with a location");
   assert.doesNotMatch(src, /localStorage\.setItem\("marsed\.sky\.cloud/, "the opt-in is not remembered");
 });
+
+test("search finds Polaris by its common names and lists constellation members by brightness (owner asked «الدب القطبي»)", () => {
+  global.Astronomy = global.Astronomy || require("../vendor/astronomy-engine/2.1.19/astronomy.browser.min.js");
+  const E = require("../src/services/sky/sky-engine.js"), fs = require("node:fs");
+  const S = E.loadCatalog(JSON.parse(fs.readFileSync("data/sky/stars.json"))), names = JSON.parse(fs.readFileSync("config/sky-names-ar.json")), idx = E.searchIndex(S, names);
+  const first = q => (E.search(idx, q, 3)[0] || {}).name_en;
+  for (const q of ["النجم القطبي", "نجم القطب", "القطبي", "نجم الشمال", "الدب القطبي", "الدب الأصغر", "Polaris", "North Star"]) assert.equal(first(q), "Polaris", q);
+  const big = E.search(idx, "بنات نعش", 10).map(s => s.name_en);
+  for (const n of ["Dubhe", "Merak", "Alioth", "Mizar", "Alkaid"]) assert.ok(big.includes(n), n);
+  assert.equal(first("سهيل"), "Canopus", "existing names unaffected");
+  // Aliases are search-only: the displayed name stays the curated one.
+  assert.equal(E.arabicName(S.find(s => s.name_en === "Polaris"), names).text, "الجدي (نجم القطب)");
+  // The note's facts: < 1° from the pole; altitude ≈ latitude (Abha ~18°).
+  const p = S.find(s => s.name_en === "Polaris");
+  assert.ok(90 - E.starHorizontal(E.frame(new Date("2026-12-03T01:00:00Z"), E.observer(89.999, 0, 0)), p).alt < 1);
+  const abha = E.starHorizontal(E.frame(new Date("2026-12-03T01:00:00Z"), E.observer(18.2164, 42.5053, 0)), p).alt;
+  assert.ok(Math.abs(abha - 18.2) < 1, String(abha));
+  assert.match(names.notes["11767"], /المراق/);
+  assert.match(fs.readFileSync("sky/sky-app.js", "utf8"), /S\.names\.notes\[String\(o\.s\.hip\)\]/);
+});

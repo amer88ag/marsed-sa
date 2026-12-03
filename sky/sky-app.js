@@ -290,6 +290,8 @@
         "<dt>الليلة</dt><dd>" + riseText(rs) + "</dd>" +
         "<dt>نجم ثنائي أو متعدد</dt><dd>" + (s.multiple ? "نعم — عضو في نظام من " + s.multiple + " مكوّنات مسجّلة في الفهرس" : "لا توجد مكوّنات مسجّلة في الفهرس") + (s.variable ? " · نجم متغيّر (" + esc(s.variable) + ")" : "") + "</dd>" +
         "<dt>المصدر واكتمال البيانات</dt><dd>HYG v4.1 · " + comp.have + " من " + comp.of + " حقول أساسية متوفرة</dd></dl>";
+      var note = S.names && S.names.notes ? S.names.notes[String(o.s.hip)] : null;
+      if (note) h += "<p class=\"sub-txt\" style=\"margin-top:8px\"><b>معلومة:</b> " + esc(note) + "</p>";
     } else if (o.kind === "planet") {
       var p = o.p, con2 = S.cons.filter(function (c) { return c.id === p.con; })[0];
       h = "<h2>" + esc(p.name_ar) + " <small class=\"badge\">كوكب</small></h2><div class=\"sub\"><span class=\"badge " + v.id + "\">" + esc(v.ar) + "</span></div><dl>" +
