@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060d1f">
+<meta name="description" content="كاميرا القمر — صوّر القمر واعرف طوره ومسافته وقطره الظاهري ومواعيد الخسوف، واستكشف معالم سطحه على خريطة مرجعية من NASA.">
+<link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icons/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="مرصد السعودية">
+<title>كاميرا القمر – تصوير واستكشاف القمر | مرصد السعودية</title>
+<link rel="stylesheet" href="../assets/css/app-skin.css">
+<style>
+:root{--bg:#060d1f;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--txt:#eef3fb;--sub:#a9b8d6;--acc:#7cc4ff;--warn:#f0c35b;--bad:#ffb4a8;--ok:#7fd1ae}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);padding-bottom:calc(var(--dock-h,112px) + 18px)}
+.wrap{max-width:980px;margin:auto;padding:12px 12px 0}
+h1{font-size:20px;margin:6px 2px 2px}h2{font-size:16px;margin:0 0 8px}.lead{color:var(--sub);font-size:12px;margin:0 2px 10px;line-height:1.7}
+.advice{background:rgba(240,195,91,.12);border:1px solid rgba(240,195,91,.4);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.8;margin:8px 0}.advice ol{margin:4px 0;padding-inline-start:20px}
+.astro-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}.astro-tabs::-webkit-scrollbar{display:none}
+.astro-tabs a{flex:0 0 auto;text-decoration:none;color:var(--sub);border:1px solid var(--line);border-radius:18px;padding:7px 13px;font-size:13px;background:var(--card)}
+.astro-tabs a[aria-current=page]{background:#3d8fe0;color:#fff;border-color:#3d8fe0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row label{display:grid;gap:4px;font-size:11px;color:var(--sub);flex:1;min-width:140px}
+select,input,button{font:inherit;color:var(--txt);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0;max-width:100%}
+select option{color:#111}button{cursor:pointer}button.pri{background:#3d8fe0;border-color:#3d8fe0;color:#fff}button[aria-pressed=true]{background:#3d8fe0;border-color:#3d8fe0;color:#fff}button:disabled{opacity:.5}
+input[type=range]{padding:0}
+.status{font-size:12px;color:var(--sub);line-height:1.8;margin:4px 2px 8px}.status.error{color:var(--bad)}
+.now{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:center}.now canvas{width:140px;height:140px;border-radius:50%;background:#000}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px;font-size:13px}.facts div small{display:block;color:var(--sub);font-size:11px}.facts b{font-size:15px}
+.modes{display:flex;gap:6px;margin:0 0 8px}.modes button{flex:1}
+.camwrap{position:relative;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line);aspect-ratio:3/4;max-height:70vh}
+.camwrap video{width:100%;height:100%;object-fit:cover;display:block}
+.mring{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border:2px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none}.mring.lock{border-color:#5fe39a;border-width:4px}
+.marrow{position:absolute;left:50%;top:50%;font-size:64px;line-height:1;color:#ffe9a8;text-shadow:0 0 6px #000;transform-origin:center;pointer-events:none;margin:-32px 0 0 -32px;width:64px;text-align:center}
+.mguide{position:absolute;top:8px;inset-inline:8px;display:flex;gap:10px;align-items:center;background:rgba(6,13,31,.86);border:1px solid var(--line);border-radius:14px;padding:8px 10px;color:var(--txt)}
+.mguide svg{flex:0 0 60px;width:60px;height:60px}.mguide .gmain{font-size:17px;font-weight:700;line-height:1.4}.mguide .gsub{font-size:12px;color:var(--sub);line-height:1.6}
+.camwrap.gon .hint{display:none}
+.camwrap .hint{position:absolute;top:8px;inset-inline:8px;font-size:12px;background:rgba(6,13,31,.7);border-radius:10px;padding:6px 9px;color:var(--sub);line-height:1.6}
+.shot{display:flex;justify-content:center;margin:10px 0}.shot button{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid rgba(255,255,255,.35);font-size:0}
+.ctl{display:grid;gap:8px}.ctl label{display:grid;gap:4px;font-size:12px;color:var(--sub)}.ctl .na{color:var(--warn);font-size:12px}
+.photo{position:relative}.photo canvas{width:100%;height:auto;display:block;border-radius:14px;background:#000}
+.badge{display:inline-block;font-size:11px;border-radius:10px;padding:2px 8px;border:1px solid var(--line)}.badge.high{color:var(--ok);border-color:rgba(127,209,174,.5)}.badge.medium{color:var(--warn);border-color:rgba(240,195,91,.5)}.badge.low,.badge.none{color:var(--bad);border-color:rgba(255,180,168,.4)}
+#mapc{display:block;width:100%;aspect-ratio:1/1;max-height:72vh;border-radius:18px;background:#02060f;touch-action:none;border:1px solid var(--line)}
+.toggles{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.toggles button{font-size:12px;padding:6px 10px;border-radius:16px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:start;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}th{color:var(--sub);font-weight:500}
+.sub-txt{font-size:12px;color:var(--sub);line-height:1.8}.tag{font-size:11px;color:var(--warn)}
+.log{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.log .item{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:6px;font-size:12px}
+.log img{width:100%;border-radius:8px;display:block;aspect-ratio:1/1;object-fit:cover;background:#000}.log .acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.log .acts button{font-size:11px;padding:4px 7px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp img{width:100%;border-radius:10px}
+.foot{font-size:11px;color:var(--sub);line-height:1.9;padding:6px 4px 14px}.foot a{color:var(--acc)}
+details summary{cursor:pointer;color:var(--acc);font-size:13px}
+.sheet dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}.sheet dt{color:var(--sub)}.sheet dd{margin:0}
+
+/* iPhone Safari zooms the page when a field under 16px is tapped, and stays zoomed: keep fields at 16px. */
+body.app-skin select,body.app-skin input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),body.app-skin textarea{font-size:16px!important}
+</style>
+</head>
+<body class="app-skin">
+<div class="wrap">
+<nav class="astro-tabs" aria-label="خدمات الفلك"><a href="../sat-radar/">الأقمار الصناعية</a><a href="../sky/">دليل السماء</a><a href="./" aria-current="page">كاميرا القمر</a><a href="../night/">الليلة</a><a href="../hilal/">الهلال</a><a href="../eclipse/">الكسوف والخسوف</a><a href="../calendar/">التقويم الفلكي</a><a href="../compass/">البوصلة</a></nav>
+<h1>كاميرا القمر – تصوير واستكشاف القمر</h1>
+<p class="lead">صوّر القمر من موقعك، واعرف طوره ومسافته وقطره الظاهري، واستكشف معالم سطحه. المعلومات الفلكية محسوبة على جهازك؛ الخريطة صورة مرجعية مركّبة من مسبار NASA وليست صورة القمر الليلة.</p>
+
+<section class="card">
+ <div class="row"><label>موقع الحساب<select id="place"></select></label><label>الوقت<input id="when" type="datetime-local" step="60"></label><button id="nowBtn" type="button" aria-pressed="true">الآن</button></div>
+</section>
+<p class="status" id="status" role="status">جارٍ الحساب…</p>
+
+<section class="card" id="nowCard">
+ <div class="now"><canvas id="phaseImg" width="420" height="420" aria-label="محاكاة واقعية لشكل القمر الآن"></canvas>
+  <div><h2 id="phaseName">—</h2><div class="facts" id="facts"></div><p class="tag">محاكاة واقعية: سطح القمر من صور NASA الحقيقية، والإضاءة والاتجاه واللون محسوبة لموقعك الآن. ليست صورة التُقطت الليلة.</p></div></div>
+ <details style="margin-top:8px"><summary>الشروق والغروب ومسار القمر خلال الساعات القادمة</summary><div id="pathBox"></div></details>
+ <details style="margin-top:6px"><summary>مواعيد الخسوف والكسوف القادمة</summary><div id="eclBox"></div></details>
+</section>
+
+<div class="modes" role="group" aria-label="طريقة العرض"><button id="mCam" type="button" aria-pressed="true">التصوير</button><button id="mMap" type="button" aria-pressed="false">خريطة القمر</button><button id="mLog" type="button" aria-pressed="false">سجل الصور</button></div>
+
+<div id="camPane">
+ <div class="camwrap" id="camwrap"><video id="video" playsinline muted autoplay></video><div class="mring" id="mRing" aria-hidden="true"></div><div class="marrow" id="mArrow" aria-hidden="true" hidden>➜</div><div class="hint" id="camHint">اضغط «تشغيل الكاميرا». سيطلب المتصفح إذن الكاميرا.</div><div class="mguide" id="mGuide" hidden></div></div>
+ <label class="sub-txt" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="guideOn" checked> دليل التوجيه إلى القمر (يستخدم بوصلة الجوال وحساسات الحركة)</label>
+ <div class="row" style="margin-top:8px"><button id="camStart" class="pri" type="button">تشغيل الكاميرا</button><label>العدسة<select id="lens"><option value="">الكاميرا الخلفية الافتراضية</option></select></label></div>
+ <div class="ctl card" id="controls" style="margin-top:8px"><p class="sub-txt">ستظهر عناصر التقريب والتركيز والتعريض التي يتيحها جهازك ومتصفحك بعد تشغيل الكاميرا.</p></div>
+ <label class="sub-txt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="withLoc"> أرفق موقع الحساب مع الصورة (يُحفظ على جهازك فقط)</label>
+ <div class="shot"><button id="shoot" type="button" disabled aria-label="التقاط صورة">التقاط</button></div>
+ <div class="row"><label>أو حلّل صورة التقطتها بكاميرا الهاتف (أفضل جودة)<input id="file" type="file" accept="image/*"></label></div>
+ <section class="card" id="result" hidden></section>
+</div>
+
+<div id="mapPane" hidden>
+ <canvas id="mapc" aria-label="خريطة القمر التفاعلية"></canvas>
+ <div class="toggles" role="group" aria-label="طبقات الخريطة"><button type="button" data-t="tonight" aria-pressed="true">الإضاءة الآن (محاكاة)</button><button type="button" data-t="maria" aria-pressed="true">البحار</button><button type="button" data-t="craters" aria-pressed="true">الفوهات الكبرى</button><button type="button" data-t="scholars" aria-pressed="true">علماء عرب ومسلمون</button><button type="button" data-t="landings" aria-pressed="true">مواقع الهبوط</button></div>
+ <div class="row"><button id="faceNow" type="button">الوجه كما يُرى الليلة</button><button id="zin" type="button">تقريب ＋</button><button id="zout" type="button">تبعيد －</button></div>
+ <p class="sub-txt">اسحب لتدوير القمر، واضغط على اسم لعرض معلوماته. عند التقريب تُحمَّل خريطة بدقة 4K وتظهر فوهات أصغر.</p>
+ <section class="card sheet" id="featCard" hidden></section>
+</div>
+
+<div id="logPane" hidden>
+ <p class="sub-txt">الصور محفوظة على هذا الجهاز فقط (لا تُرفع إلى أي خادم). اختر صورتين للمقارنة.</p>
+ <div class="log" id="logList"></div>
+ <section class="card" id="cmpBox" hidden></section>
+ <details style="margin-top:8px"><summary>سجل تغيّر الطور والحجم الظاهري والموقع</summary><div id="trendBox"></div></details>
+</div>
+
+<p class="foot">المصادر: الخريطة المرجعية <a href="https://svs.gsfc.nasa.gov/4720">NASA SVS — CGI Moon Kit</a> (فسيفساء ملونة من كاميرا LROC على مسبار LRO، ملكية عامة) · أسماء المعالم <a href="https://planetarynames.wr.usgs.gov/">IAU/USGS Gazetteer of Planetary Nomenclature</a> (ملكية عامة) · مواقع الهبوط <a href="https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html">NASA NSSDCA</a> · الحسابات <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT). الصورة الحقيقية هي ما تلتقطه كاميرتك فقط؛ الخريطة مرجع مركّب، والأشكال المرسومة محاكاة.</p>
+</div>
+<script src="../vendor/astronomy-engine/2.1.19/astronomy.browser.min.js"></script>
+<script src="../src/platform/geo/cities.js"></script>
+<script src="../src/platform/geo/my-location.js"></script>
+<script src="../src/services/moon/moon-astro.js"></script>
+<script src="../src/services/moon/moon-match.js"></script>
+<script src="../src/services/moon/photo-log.js"></script>
+<script src="../src/services/moon/camera-controls.js"></script>
+<script src="../src/services/sky/device-pose.js"></script>
+<script src="../src/services/sky/magnetic-declination.js"></script>
+<script src="../src/services/sky/ar-guide.js"></script>
+<script src="moon-app.js"></script>
+<script src="../assets/js/app-shell.js"></script>
+</body>
+</html>

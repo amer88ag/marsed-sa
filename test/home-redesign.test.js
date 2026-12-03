@@ -23,7 +23,7 @@ test("home keeps its section nav (anchors, geo/, admin/ are not in the dock)", (
 test("dock links resolve from the site root, so they work on / and on section pages", () => {
   assert.match(js, /new URL\("\.\.\/\.\.\/", document\.currentScript\.src\)/);
   assert.match(js, /a\.href = ROOT \+ \(it\.href \|\| \(it\.slug \+ "\/"\)\)/);
-  assert.match(js, /if \(it\.slug === here\) a\.setAttribute\("aria-current", "page"\)/, "the dashboard tab is marked current at the root");
+  assert.match(js, /if \(it\.slug === here \|\| \(it\.also && it\.also\.indexOf\(here\) >= 0\)\) a\.setAttribute\("aria-current", "page"\)/, "the dashboard tab is marked current at the root");
 });
 
 test("no hard-coded 15-minute rain window: the label comes from the response interval", () => {

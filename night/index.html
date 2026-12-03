@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060d1f">
+<meta name="description" content="الليلة — هل السماء مناسبة للرصد؟ تقييم ساعة بساعة، ومرور محطة الفضاء الدولية، وأحداث الأيام القادمة، وأماكن أظلم قريبة منك.">
+<link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icons/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="مرصد السعودية">
+<title>الليلة — هل السماء مناسبة للرصد؟ | مرصد السعودية</title>
+<link rel="stylesheet" href="../assets/css/app-skin.css">
+<link rel="stylesheet" href="../assets/css/astro.css">
+</head>
+<body class="app-skin">
+<div class="wrap">
+<nav class="astro-tabs" aria-label="خدمات الفلك"><a href="../sat-radar/">الأقمار الصناعية</a><a href="../sky/">دليل السماء</a><a href="../moon/">كاميرا القمر</a><a href="./" aria-current="page">الليلة</a><a href="../hilal/">الهلال</a><a href="../eclipse/">الكسوف والخسوف</a><a href="../calendar/">التقويم الفلكي</a><a href="../compass/">البوصلة</a></nav>
+<h1>الليلة — هل السماء مناسبة للرصد؟</h1>
+<p class="lead">تقدير من توقعات نماذج الطقس (الغيوم والرطوبة والغبار والرياح) مع ضوء القمر المحسوب. ليس رصداً، ولا يقيس اضطراب الهواء (seeing).</p>
+
+<section class="card">
+ <div class="row"><label>الموقع<select id="place"></select></label></div>
+ <p class="sub-txt" style="margin:8px 0 0">يُرسل موقع مقرّب لمنزلة عشرية واحدة (نحو 11 كم) إلى Open-Meteo لجلب التوقعات. «موقعي الحالي» يُطلب فقط عند اختياره.</p>
+</section>
+<p class="status" id="status" role="status">جارٍ التحميل…</p>
+
+<section class="card" id="scoreCard" hidden>
+ <h2>جودة الليلة للرصد</h2>
+ <div class="row" style="align-items:center;gap:14px"><div class="big" id="avg">—<small>/10</small></div><div><span class="badge" id="avgLabel">—</span><p class="sub-txt" id="bestLine" style="margin:6px 0 0"></p></div></div>
+ <div class="bars" id="bars"></div><div class="bars-x" id="barsX"></div>
+ <details style="margin-top:8px"><summary>تفاصيل كل ساعة ولماذا</summary><div id="hours"></div></details>
+ <p class="tag">طريقة الحساب في التوثيق: الغيوم المنخفضة والمتوسطة تحجب، والعالية تُحتسب بنسبة 60٪؛ الغبار من سُمك الهباء الجوي؛ الرطوبة فوق 75٪؛ الرياح فوق 25 كم/س؛ والقمر حسب إضاءته وارتفاعه.</p>
+</section>
+
+<section class="card" id="issCard">
+ <h2>مرور محطة الفضاء الدولية</h2>
+ <div id="iss"><p class="sub-txt">جارٍ حساب المرورات…</p></div>
+ <div class="row no-print" style="margin-top:8px"><button type="button" id="issIcs" disabled>إضافة المرورات المرئية إلى التقويم</button><button type="button" id="issAlert" disabled>نبّهني قبل المرور القادم بخمس دقائق</button></div>
+ <p class="tag">التنبيه يعمل فقط والصفحة مفتوحة (لا يوجد خادم إشعارات). لتنبيه مضمون أضف المرور إلى تقويم هاتفك.</p>
+</section>
+
+<section class="card" id="evCard">
+ <h2>أحداث الأيام القادمة</h2>
+ <div id="events"><p class="sub-txt">جارٍ الحساب…</p></div>
+</section>
+
+<section class="card" id="darkCard">
+ <h2>أماكن أظلم قريبة منك</h2>
+ <p class="sub-txt">من صور الأضواء الليلية لوكالة ناسا (Black Marble 2016). لا تُحمَّل إلا عند الضغط، وتطلب صوراً للمنطقة المحيطة بموقع الحساب.</p>
+ <button type="button" id="darkBtn" class="pri">ابحث عن أماكن أظلم</button>
+ <div id="dark"></div>
+ <p class="tag">تقدير نسبي من بيانات 2016، وليس قياساً لسطوع السماء. لا يعرف الطرق ولا الأمان ولا ملكية الأرض: تأكد من الطريق والتصاريح، ولا تذهب منفرداً إلى مكان ناءٍ.</p>
+</section>
+
+<p class="foot">المصادر: الطقس والغبار من <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0، نواتج نماذج) · العناصر المدارية من <a href="https://celestrak.org">CelesTrak</a> والحساب بمكتبة satellite.js · مواقع القمر والكواكب والأحداث من <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT) · الأضواء الليلية <a href="https://earthobservatory.nasa.gov/features/NightLights">NASA Black Marble 2016</a> عبر NASA GIBS (ملكية عامة).</p>
+</div>
+<script src="../vendor/astronomy-engine/2.1.19/astronomy.browser.min.js"></script>
+<script src="../vendor/satellite.js/6.0.1/satellite.min.js"></script>
+<script src="../src/platform/http/client.js"></script>
+<script src="../src/platform/time/saudi-time.js"></script>
+<script src="../src/platform/data/source-state.js"></script>
+<script src="../src/platform/geo/cities.js"></script>
+<script src="../src/platform/geo/my-location.js"></script>
+<script src="../src/services/sky/sky-engine.js"></script>
+<script src="../src/services/space/sat-radar.js"></script>
+<script src="../src/services/sky/night-quality.js"></script>
+<script src="../src/services/sky/sky-events.js"></script>
+<script src="../src/services/sky/dark-sites.js"></script>
+<script src="../assets/js/astro-common.js"></script>
+<script src="night-app.js"></script>
+<script src="../assets/js/app-shell.js"></script>
+</body>
+</html>
