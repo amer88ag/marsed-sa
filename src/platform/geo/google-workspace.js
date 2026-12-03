@@ -50,15 +50,17 @@
     const a=f.coordinates[0],b=f.coordinates[f.coordinates.length-1];
     return "https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(a.lat+","+a.lon)+"&destination="+encodeURIComponent(b.lat+","+b.lon);
   }
+  // 6 decimals (~0.1 m) is ample for a link; avoids sending 15-digit float noise.
+  function ll(p){return (+p.lat.toFixed(6))+","+(+p.lon.toFixed(6))}
   function streetViewUrl(feature){
-    const p=centroid(feature);return p?"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint="+encodeURIComponent(p.lat+","+p.lon):null;
+    const p=centroid(feature);return p?"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint="+encodeURIComponent(ll(p)):null;
   }
   function nearbyUrl(feature,category){
     const p=centroid(feature);if(!p)return null;
     const allowed=["restaurants","hospitals","pharmacies","gas stations","supermarkets","hotels","parking"];
     const selected=String(category||"").trim().toLowerCase();
     if(!allowed.includes(selected))return null;
-    const query=selected+" near "+p.lat+","+p.lon;
+    const query=selected+" near "+ll(p);
     return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(query);
   }
   function distanceM(a,b){
