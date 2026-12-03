@@ -50,7 +50,8 @@ test("new services are research-stage, not silently activated", () => {
 //   not scanned     : test/** and test-support/** — they use made-up hosts
 //                     (x.test, w.test…) as fetch doubles and never reach the network.
 const PAGE_SCRIPTS = ["sky/sky-app.js", "moon/moon-app.js", "night/night-app.js", "hilal/hilal-app.js", "eclipse/eclipse-app.js", "calendar/calendar-app.js", "compass/compass-app.js", "assets/js/astro-common.js"]; // page logic kept next to its page
-const PRODUCTION_FILES = () => walk("src", []).concat(walk("scripts", []), PAGES, PAGE_SCRIPTS);
+// api/ holds the same-origin Vercel proxies; their upstream hosts must be registered too.
+const PRODUCTION_FILES = () => walk("src", []).concat(walk("scripts", []), walk("api", []), PAGES, PAGE_SCRIPTS);
 const TOOL_FILES = () => walk("tools", []);
 
 // Data hosts → provider ids in config/providers.json.
@@ -58,7 +59,8 @@ const DATA_HOSTS = {
   "api.open-meteo.com": "open-meteo", "archive-api.open-meteo.com": "open-meteo", "air-quality-api.open-meteo.com": "open-meteo",
   "gibs.earthdata.nasa.gov": "nasa-gibs", "router.project-osrm.org": "osrm-demo",
   "tile.openstreetmap.org": "openstreetmap", "data.chc.ucsb.edu": "chirps-v3", "data.source.coop": "chirps-v3",
-  "api.adsb.lol": "adsb-lol", "api.airplanes.live": "airplanes-live", "celestrak.org": "celestrak",
+  "api.adsb.lol": "adsb-lol",
+  "opendata.adsb.fi": "adsb-fi", "api.airplanes.live": "airplanes-live", "celestrak.org": "celestrak",
   "earthquake.usgs.gov": "usgs-earthquakes", "eonet.gsfc.nasa.gov": "nasa-eonet"
 };
 // Hosts that are not data sources. Every entry needs a reason, must actually occur
@@ -97,6 +99,7 @@ const NON_DATA_HOSTS = {
   "globe.adsb.lol": "outbound link to the free ADSB.lol live map (no data fetched)",
   "globe.airplanes.live": "outbound link to the free airplanes.live live map (no data fetched)",
   "globe.adsb.fi": "outbound link to the free adsb.fi live map (no data fetched)",
+  "adsb.fi": "attribution link required by the adsb.fi open-data terms (no data fetched)",
   "globe.adsbexchange.com": "outbound link to the free ADS-B Exchange live map (no data fetched)",
   "www.lightningmaps.org": "outbound link to the LightningMaps live map (no data fetched; Blitzortung data not redistributed)",
   "www.windy.com": "outbound link to Windy (no embed, no data fetched)",
@@ -201,7 +204,7 @@ test("satellite page suggests the nearest valid dates when an off-step date is p
     NasaGibsSatellite: Object.assign({}, Gibs, { saudiDate: () => "2026-11-24", productDateCap: () => "2026-11-24",
       getAvailableDates: async () => ({ periods: Gibs.parseAvailablePeriods("<Domain>2026-01-01/2026-11-24/P8D</Domain>") }) }),
     HttpClient: require("../src/platform/http/client.js"), SaudiTime: require("../src/platform/time/saudi-time.js"),
-    FreshnessPolicy: require("../src/platform/quality/freshness.js"), CityRegistry: require("../src/platform/geo/cities.js"),
+    FreshnessPolicy: require("../src/platform/quality/freshness.js"), CityRegistry: require("../src/platform/geo/cities.js"), MyLocation: require("../src/platform/geo/my-location.js"),
     SaudiMapFrame: { frame: async () => ({ ok: false }) }
   });
   return flush().then(flush).then(() => {

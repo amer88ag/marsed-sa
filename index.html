@@ -47,7 +47,7 @@ details.sources-wrap{margin:18px 0}details.sources-wrap>summary{font-size:16px}
 <div class="toolbar">
 <label for="place">الموقع</label>
 <select id="place" aria-label="اختر مدينة أو منطقة">
-<option value="riyadh">الرياض</option><option value="abha">أبها</option><option value="jeddah">جدة</option><option value="dammam">الدمام</option><option value="tabuk">تبوك</option><option value="hail">حائل</option><option value="buraidah">بريدة</option><option value="madinah">المدينة المنورة</option><option value="makkah">مكة المكرمة</option><option value="jazan">جازان</option><option value="najran">نجران</option><option value="arar">عرعر</option><option value="sakaka">سكاكا</option>
+<option value="here">📍 موقعي الحالي</option><option value="riyadh">الرياض</option><option value="abha">أبها</option><option value="jeddah">جدة</option><option value="dammam">الدمام</option><option value="tabuk">تبوك</option><option value="hail">حائل</option><option value="buraidah">بريدة</option><option value="madinah">المدينة المنورة</option><option value="makkah">مكة المكرمة</option><option value="jazan">جازان</option><option value="najran">نجران</option><option value="arar">عرعر</option><option value="sakaka">سكاكا</option>
 </select>
 <button class="btn primary" id="refresh">تحديث البيانات</button>
 <div class="updated" id="updated">لم يتم جلب البيانات بعد</div>
@@ -152,6 +152,7 @@ details.sources-wrap{margin:18px 0}details.sources-wrap>summary{font-size:16px}
 <script src="src/platform/quality/freshness.js"></script>
 <script src="src/platform/data/source-state.js"></script>
 <script src="src/platform/geo/cities.js"></script>
+<script src="src/platform/geo/my-location.js"></script>
 <script src="src/platform/geo/map-frame.js"></script>
 <script src="src/platform/quality/units.js"></script>
 <script src="src/providers/weather/open-meteo/adapter.js"></script>
@@ -176,8 +177,27 @@ function errorText(error){return typeof HttpClient!=="undefined"&&error&&error.k
 var $=function(id){return document.getElementById(id)};
 function setText(id,value){$(id).textContent=value}
 function number(v,d){return v===null||v===undefined||!isFinite(Number(v))?"—":Number(v).toFixed(d||0)}
+// Device location ("here") is kept apart from `places`, so it never joins the city
+// comparison, the map city layer or the trip planner. Coordinates are rounded to 0.1° (~11 km)
+// by MyLocation and not stored.
+var here=null,hereMarker=null,lastCity="riyadh";
+function placeOf(key){return key===MyLocation.KEY?here:places[key]}
+function useHere(){
+ setText("loading","جارٍ تحديد موقعك… (سيطلب المتصفح الإذن)");$("loading").classList.remove("error");
+ MyLocation.request().then(function(pt){
+  here=pt;here.detail=MyLocation.label(pt,places);
+  var n=MyLocation.nearest(pt,places),opt=$("place").querySelector('option[value="here"]');if(opt)opt.textContent="📍 موقعي"+(n?" · قرب "+n.name:"");
+  if(map&&window.L){if(hereMarker)hereMarker.remove();hereMarker=L.circleMarker([pt.lat,pt.lon],{radius:8,color:"#ffffff",weight:3,fillColor:"#3d8fe0",fillOpacity:1}).addTo(map).bindPopup("موقعك (مقرّب لنحو 11 كم)")}
+  selectCity(MyLocation.KEY);
+ }).catch(function(err){
+  activeKey=lastCity;$("place").value=lastCity;
+  loadWeather().then(function(){setText("loading",err.message);$("loading").classList.add("error")});
+ });
+}
 function selectCity(key){
- if(!places[key])return;
+ if(key===MyLocation.KEY&&!here){$("place").value=key;useHere();return}
+ if(!placeOf(key))return;
+ if(key!==MyLocation.KEY)lastCity=key;
  activeKey=key;
  $("place").value=key;
  loadWeather();
@@ -539,6 +559,7 @@ function drawChirpsChart(satRecords,rnlRecords){
 function renderChirps(){
  if(!chirpsDataset||!chirpsDataset.series){setText("chirpsState","تعذر تحميل ملف عينة CHIRPS المحفوظ في هذا الإصدار. تحقق من الاتصال، ثم أعد تحميل الصفحة. ");return}
  var satNormalized,rnlNormalized;
+ if(activeKey===MyLocation.KEY){var nn=here?MyLocation.nearest(here,places):null;$("chirpsChart").innerHTML="";setText("chirpsChartCaption","لا يُرسم مخطط لموقعك.");setText("chirpsState","سلسلة الهطول التاريخية محفوظة لنقاط المدن المحددة فقط ولا تشمل موقعك الحالي."+(nn?" اختر «"+nn.name+"» (الأقرب لك) لعرضها.":""));if($("chirpsAnalysis"))$("chirpsAnalysis").innerHTML="";return}
  try{
   satNormalized=PrecipitationService.getCitySeries(chirpsDataset,activeKey,"sat");
   rnlNormalized=PrecipitationService.getCitySeries(chirpsDataset,activeKey,"rnl");
@@ -600,24 +621,24 @@ function clearWeatherDisplay(){
 }
 async function loadWeather(){
  var requestId=++weatherRequestId;
- var p=places[activeKey],requestedKey=activeKey;
- setText("placeName",p.name);setText("placeCoords",p.lat.toFixed(4)+"° شمالاً، "+p.lon.toFixed(4)+"° شرقاً");
+ var p=placeOf(activeKey),requestedKey=activeKey,cacheKey=activeKey===MyLocation.KEY?"here:"+p.lat+","+p.lon:activeKey;
+ setText("placeName",p.name);setText("placeCoords",p.approximate?(p.detail||"")+" · مقرّب لنحو 11 كم ولا يُحفظ":p.lat.toFixed(4)+"° شمالاً، "+p.lon.toFixed(4)+"° شرقاً");
  clearWeatherDisplay();
  setText("loading","جارٍ جلب البيانات…");$("loading").classList.remove("error");
  $("refresh").disabled=true;$("connection").textContent="● جارٍ الاتصال";
  if(map){map.setView([p.lat,p.lon],7);if(cityMarkers[requestedKey])cityMarkers[requestedKey].openPopup()}
  try{
   weatherAbort=freshController(weatherAbort);
-  var data=await WeatherService.fetchWeather({id:requestedKey,name:p.name,lat:p.lat,lon:p.lon},{signal:weatherAbort?weatherAbort.signal:undefined,timeoutMs:REQUEST_TIMEOUT_MS});
+  var data=await WeatherService.fetchWeather({id:cacheKey,name:p.name,lat:p.lat,lon:p.lon},{signal:weatherAbort?weatherAbort.signal:undefined,timeoutMs:REQUEST_TIMEOUT_MS});
   if(requestId!==weatherRequestId||requestedKey!==activeKey)return;
-  SourceState.remember("weather_current",requestedKey,data);
+  SourceState.remember("weather_current",cacheKey,data);
   var issues=(data.quality&&data.quality.unit_mismatches?data.quality.unit_mismatches.length:0)+(data.quality&&data.quality.unverified_units?data.quality.unverified_units.length:0);
   var validAt=data.valid_time?SaudiTime.parseSaudiLocal(data.valid_time):null;
   renderWeatherData(data);
   showDataState(SourceState.onSuccess({issues:issues,dataStale:FreshnessPolicy.currentWeather(validAt,new Date()).status==="stale"}));
  }catch(error){
   if(requestId!==weatherRequestId||requestedKey!==activeKey)return;
-  var fallback=SourceState.onFailure("weather_current",requestedKey,error,{isStale:function(payload,now){var v=payload&&payload.valid_time?SaudiTime.parseSaudiLocal(payload.valid_time):null;return FreshnessPolicy.currentWeather(v,now).status==="stale"}});
+  var fallback=SourceState.onFailure("weather_current",cacheKey,error,{isStale:function(payload,now){var v=payload&&payload.valid_time?SaudiTime.parseSaudiLocal(payload.valid_time):null;return FreshnessPolicy.currentWeather(v,now).status==="stale"}});
   if(fallback.payload){
    renderWeatherData(fallback.payload);
    setText("loading","تعذر تحديث البيانات الآن ("+errorText(error)+")، فتُعرض آخر بيانات صالحة محفوظة مع وسمها.");
@@ -634,7 +655,7 @@ async function loadWeather(){
   if(requestId===weatherRequestId)$("refresh").disabled=false;
  }
 }
-$("place").addEventListener("change",function(e){selectCity(e.target.value)});
+$("place").addEventListener("change",function(e){if(e.target.value===MyLocation.KEY){here=null;useHere()}else selectCity(e.target.value)});
 $("refresh").addEventListener("click",loadWeather);
 $("radarMode").addEventListener("change",function(e){radarMode=e.target.value;renderRadar()});
 if($("compareSort"))$("compareSort").addEventListener("change",renderComparison);

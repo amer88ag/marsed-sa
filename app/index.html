@@ -101,6 +101,7 @@ html{scroll-padding-bottom:calc(var(--dock-h,112px) + 18px)}
 <script src="../src/platform/time/saudi-time.js"></script>
 <script src="../src/platform/data/source-state.js"></script>
 <script src="../src/platform/geo/cities.js"></script>
+<script src="../src/platform/geo/my-location.js"></script>
 <script src="../src/services/weather/today-view.js"></script>
 <script src="../src/services/air/air-quality.js"></script>
 <script>
@@ -111,9 +112,13 @@ function r(v){return v===null||v===undefined?"—":Math.round(v)}
 var DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 var asir=CityRegistry.placesFor("asir"),dash=CityRegistry.placesFor("dashboard"),places={},tracker=HttpClient.createLatestTracker();
 function group(label,src){var g=document.createElement("optgroup");g.label=label;Object.keys(src).forEach(function(k){if(places[k])return;places[k]=src[k];var o=document.createElement("option");o.value=k;o.textContent=src[k].name;g.appendChild(o)});$("place").appendChild(g)}
+// Opt-in device location: first option; the browser asks permission only after the user picks it.
+var hereOpt=document.createElement("option");hereOpt.value=MyLocation.KEY;hereOpt.textContent="📍 موقعي الحالي";$("place").appendChild(hereOpt);
 group("منطقة عسير",asir);group("مدن المملكة",dash);
-var saved=null;try{saved=localStorage.getItem("marsed.app.place")}catch(e){}
-$("place").value=saved&&places[saved]?saved:(places.abha?"abha":Object.keys(places)[0]);
+var here=null,lastCity=null,saved=null;try{saved=localStorage.getItem("marsed.app.place")}catch(e){}
+lastCity=saved&&places[saved]?saved:(places.abha?"abha":Object.keys(places)[0]);
+// Never restore GPS automatically: reopening shows the last city; GPS is asked only when picked again.
+$("place").value=lastCity;
 
 // Simple original icon set (inline SVG).
 function icon(k,s){s=s||40;var sun='<circle cx="20" cy="20" r="8" fill="#ffd166"/>'+[0,45,90,135,180,225,270,315].map(function(a){return '<line x1="20" y1="5" x2="20" y2="9" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round" transform="rotate('+a+' 20 20)"/>'}).join("");
@@ -204,9 +209,26 @@ function render(v,aq,nowLocal){
  $("tiles").hidden=false;
 }
 
+// Device location: coordinates are rounded to 0.1° (~11 km) by MyLocation and never stored;
+// only the choice "here" is remembered. On failure the previous city comes back.
+function useHere(){
+ $("status").classList.remove("error");$("status").textContent="جارٍ تحديد موقعك… (سيطلب المتصفح الإذن)";
+ MyLocation.request().then(function(pt){
+  here=pt;here.name=MyLocation.label(pt,places);
+  var n=MyLocation.nearest(pt,places);hereOpt.textContent="📍 موقعي"+(n?" · قرب "+n.name:"");
+  if($("place").value===MyLocation.KEY)load();
+ }).catch(function(err){
+  here=null;$("place").value=lastCity;
+  try{localStorage.setItem("marsed.app.place",lastCity)}catch(e){}
+  load().then(function(){$("status").classList.add("error");$("status").textContent=err.message});
+ });
+}
 async function load(){
- var key=$("place").value,p=places[key],tok=tracker.start(),id=key;
- try{localStorage.setItem("marsed.app.place",key)}catch(e){}
+ var key=$("place").value,isHere=key===MyLocation.KEY;
+ if(isHere&&!here){useHere();return}
+ var p=isHere?here:places[key],tok=tracker.start(),id=isHere?"here:"+p.lat+","+p.lon:key;
+ if(!isHere)lastCity=key;
+ if(!isHere){try{localStorage.setItem("marsed.app.place",key)}catch(e){}}
  $("status").classList.remove("error");$("status").textContent="جارٍ جلب بيانات "+p.name+"…";
  var now=new Date(),nowLocal=SaudiTime.saudiDate(now)+"T"+SaudiTime.saudiClock(now);
  var aqP=HttpClient.request(AirQuality.buildUrl(p,1),{signal:tok.signal,timeoutMs:15000}).then(AirQuality.normalize).catch(function(){return null});
@@ -224,7 +246,7 @@ async function load(){
   else{$("status").classList.add("error");$("status").textContent="تعذّر جلب الطقس: "+HttpClient.describeError(err)+". لم تُعرض أي قيم بديلة.";}
  }
 }
-$("place").addEventListener("change",load);
+$("place").addEventListener("change",function(){if($("place").value===MyLocation.KEY)useHere();else load()});
 load();
 })();
 </script>

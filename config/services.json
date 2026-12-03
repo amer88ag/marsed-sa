@@ -246,6 +246,7 @@
       "status": "research",
       "ui_entry": "flights/index.html",
       "provider_ids": [
+        "adsb-fi",
         "adsb-lol",
         "airplanes-live",
         "openstreetmap"

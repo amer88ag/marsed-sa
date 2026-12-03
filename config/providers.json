@@ -170,6 +170,23 @@
       "notes": "Illustrative boundaries only; not an official GEOSA boundary. Condition: label as illustrative wherever displayed."
     },
     {
+      "id": "adsb-fi",
+      "name": "adsb.fi",
+      "official_url": "https://github.com/adsbfi/opendata",
+      "domain": "aviation",
+      "products": [
+        "api/v3/lat/{lat}/lon/{lon}/dist/{nm}"
+      ],
+      "auth_mode": "none",
+      "license_status": "approved_with_conditions",
+      "license": "adsb.fi open data terms: personal, non-commercial use only; no resale; provided as-is",
+      "attribution": "Flight data: adsb.fi (with a link to https://adsb.fi/)",
+      "coverage": "Global where community receivers exist; not complete (weak over deserts and seas)",
+      "rate_limit": "Public endpoints: 1 request per second; invalid requests count toward the limit (README, checked 2026-12-03)",
+      "health_status": "not_monitored",
+      "notes": "Primary source of the flight radar through the same-origin proxy api/flight-radar.js (added 2026-11-27). Live check 2026-12-03: proxy returns HTTP 200 with the ac/now format. Non-commercial terms apply to this project's use."
+    },
+    {
       "id": "adsb-lol",
       "name": "ADSB.lol",
       "official_url": "https://api.adsb.lol/docs",

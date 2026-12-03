@@ -111,7 +111,7 @@ footer.status{max-width:1380px;margin:0 auto;padding:16px}
 </div>
 <div class="legend">الموقع من بث الطائرة نفسها (ADS-B/MLAT) كما التقطته مستقبلات تطوعية، وليس رادار مراقبة جوية. التغطية ناقصة وتضعف فوق الصحارى والبحار، فغياب طائرة لا يعني أنها غير موجودة. يُحدَّث كل 30 ثانية والصفحة ظاهرة، ويتوقف عند إخفائها حفاظاً على حصة المصدر. بين التحديثين يُقدَّر الموقع من السرعة والاتجاه لمدة لا تزيد على 60 ثانية، ويظهر الرمز باهتاً. المسار المرسوم هو ما رُصد منذ فتح الصفحة (حتى 30 دقيقة). جهة الإقلاع والوجهة والجداول والتأخير والبوابات <b>غير متاحة</b> في هذه المرحلة لأنها ليست ضمن بث ADS-B. لا تستخدم هذه الصفحة للملاحة أو السلامة.</div>
 </section>
-<footer class="status">بيانات الطيران: <a href="https://adsb.lol" target="_blank" rel="noopener">ADSB.lol</a> (ODbL)، والبديل عند تعطله <a href="https://airplanes.live" target="_blank" rel="noopener">airplanes.live</a> (استخدام غير تجاري). الخريطة © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</footer>
+<footer class="status">بيانات الطيران: <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a> (للاستخدام الشخصي غير التجاري)، ثم <a href="https://adsb.lol" target="_blank" rel="noopener">ADSB.lol</a> (ODbL)، والبديل الأخير عند تعطلهما <a href="https://airplanes.live" target="_blank" rel="noopener">airplanes.live</a> (استخدام غير تجاري). الخريطة © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</footer>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="../src/platform/http/client.js"></script>
@@ -186,7 +186,7 @@ async function poll(){
   var r=await F.fetchAround(center.lat,center.lon,radius,{signal:abort?abort.signal:undefined});
   if(id!==reqId)return;
   result=r;receivedAt=Date.now();trails.add(r,receivedAt);
-  var p=A.PROVIDERS[r.provider];
+  var p=A.PROVIDERS[r.provider]||{name:r.provider};
   $("sourceLine").textContent="المصدر: "+p.name+(r.fallback_used?" (بديل؛ المصدر الأساسي لم يستجب)":"");
   var gen=r.generated_at?new Date(r.generated_at):null;
   setState(r.fallback_used?"partial":"fresh",r.fallback_used?"من المصدر البديل":"حديثة");
