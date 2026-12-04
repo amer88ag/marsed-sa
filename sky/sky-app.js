@@ -402,25 +402,36 @@
     askMotion.then(function (st) {
       AR.motion = st === "granted";
       if (AR.motion) { if ("ondeviceorientationabsolute" in window) { window.addEventListener("deviceorientationabsolute", onOrient); AR.abs = true; } else window.addEventListener("deviceorientation", onOrient); }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { camera: "unsupported" };
-      return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-    }).then(function (stream) {
-      AR.stream = stream; $("cam").srcObject = stream; $("arMatch").disabled = false; begin();
-    }).catch(function (err) {
-      AR.camErr = err && err.name === "NotAllowedError" ? "لم يُسمح بالوصول إلى الكاميرا؛ تُعرض الأسماء على خلفية سوداء." : err && err.camera ? "المتصفح لا يدعم الكاميرا هنا." : "تعذّر تشغيل الكاميرا: " + (err && err.message ? err.message : "خطأ غير معروف");
-      begin();
+      begin(); startCamera();
     });
     function begin() {
       AR.active = true; $("arStart").hidden = true; $("arCal").disabled = !AR.motion; loop();
       try { $("arWrap").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} // keep the guide panel on screen
     }
   }
+  // Camera start/retry (user taps only). The overlay keeps working on black if the camera is unavailable.
+  function startCamera() {
+    var v = $("cam");
+    AR.camErr = "جارٍ تشغيل الكاميرا…"; AR.camState = "starting"; $("arRetry").hidden = true; v.style.visibility = "hidden";
+    if (AR.unwatch) AR.unwatch(); CameraStream.stop(AR.stream); AR.stream = null; $("arMatch").disabled = true;
+    CameraStream.start(v, {
+      constraints: { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      fallback: { video: true, audio: false }, timeoutMs: 8000
+    }).then(function (r) {
+      if (!AR.active) { CameraStream.stop(r.stream); return; }
+      AR.stream = r.stream; AR.camErr = null; AR.camState = "on"; v.style.visibility = "visible"; $("arMatch").disabled = false;
+      AR.unwatch = CameraStream.watch(r.stream, function (c) { AR.stream = null; AR.camErr = c.ar; AR.camState = "ended"; v.style.visibility = "hidden"; $("arMatch").disabled = true; $("arRetry").hidden = !AR.active; AR.gStamp = null; });
+    }).catch(function (c) {
+      AR.camErr = c.ar + " تُعرض الأسماء على خلفية سوداء."; AR.camState = "failed"; $("arRetry").hidden = !c.retry; AR.gStamp = null;
+    });
+  }
   function stopAr() {
     AR.active = false; window.removeEventListener("deviceorientationabsolute", onOrient); window.removeEventListener("deviceorientation", onOrient);
-    if (AR.stream) { AR.stream.getTracks().forEach(function (tr) { tr.stop(); }); AR.stream = null; }
+    if (AR.unwatch) AR.unwatch(); CameraStream.stop(AR.stream); AR.stream = null; $("arRetry").hidden = true;
     $("arStart").hidden = false; $("arGuide").hidden = true; $("arWrap").classList.remove("gon");
   }
   $("arStart").onclick = startAr;
+  $("arRetry").onclick = startCamera;
   var arc = $("ar"), ax = arc.getContext("2d");
   var arProject = ArView.project;
   function loop() {
@@ -495,7 +506,7 @@
     var el = $("arId");
     if (!AR.idOn || AR.focus) { el.hidden = true; AR.idShown = null; return; }
     var r = PointIdentify.identify(arCandidates(), { alt: pose.alt, az: pose.az }, fov);
-    var M = AR.lastMatch && AR.lastMatch.ok ? { ageSec: (Date.now() - AR.lastMatch.t) / 1000, errDeg: AR.lastMatch.err_deg } : null;
+    var M = AR.lastMatch && AR.lastMatch.ok ? { ageSec: (Date.now() - AR.lastMatch.t) / 1000, errDeg: AR.lastMatch.err_deg, inliers: AR.lastMatch.inliers } : null;
     var conf = PointIdentify.confidence(r, M);
     // Reticle: its radius matches the capture radius; colour follows the confidence.
     var rp = Math.max(14 * d, r.radius / fov * W), col = !r.best ? "rgba(255,255,255,.55)" : conf.level === "high" ? "#5fe39a" : conf.level === "ambiguous" ? "#ff8a8a" : "#ffe9a8";
@@ -508,6 +519,9 @@
     var stamp = key + "|" + (conf ? conf.level : "");
     if (stamp === AR.idShown) return;
     AR.idShown = stamp; AR.idBest = r.best;
+    // Keep the panel between the buttons and the circle so neither the buttons nor the target are covered.
+    var bar = document.querySelector(".arbar"), wrapH = $("arWrap").clientHeight, barH = bar ? bar.offsetHeight : 48, ringPx = rp / d;
+    el.style.bottom = (barH + 14) + "px"; el.style.maxHeight = Math.max(72, wrapH / 2 - ringPx - barH - 24) + "px";
     if (!r.best) { el.hidden = false; el.innerHTML = "<p class=\"sub-txt\" style=\"margin:0\">ضع الدائرة على نجم أو كوكب لعرض معلوماته.</p>"; return; }
     if (AR.idClosed === key) { el.hidden = true; return; }
     var b = r.best, body;
@@ -519,10 +533,8 @@
     var alt = r.others.filter(function (x) { return x.kind !== "satellite"; }).map(function (x) { return esc(x.label); });
     el.innerHTML = "<div class=\"idhead\"><span class=\"conf " + ({ high: "hi", approx: "lo", ambiguous: "amb" }[conf.level]) + "\">الثقة في التعرّف: " + esc(conf.ar) + "</span>" +
       (conf.level !== "high" && !$("arMatch").disabled ? "<button type=\"button\" id=\"idConfirm\">تأكيد بالصورة</button>" : "") + "<button type=\"button\" id=\"idClose\" aria-label=\"إغلاق\">✕</button></div>" +
+      "<p class=\"idname\">" + (conf.level === "high" ? "تم التعرّف بالصورة: " : "على الأرجح: ") + "<b>" + esc(b.label || "") + "</b>" + (conf.level === "high" ? "" : " <small>(غير مؤكد)</small>") + "</p>" +
       "<p class=\"sub-txt\" style=\"margin:0 0 4px\">" + esc(conf.note) + (alt.length && conf.level !== "high" ? " أو ربما: " + alt.join("، ") + "." : "") + "</p>" + body;
-    // Keep the panel between the buttons and the circle so the target stays visible.
-    var bar = document.querySelector(".arbar"), wrapH = $("arWrap").clientHeight, barH = bar ? bar.offsetHeight : 48, ringPx = rp / d;
-    el.style.bottom = (barH + 14) + "px"; el.style.maxHeight = Math.max(120, wrapH / 2 - ringPx - barH - 24) + "px";
     el.hidden = false; el.scrollTop = 0;
     var c1 = $("idConfirm"); if (c1) c1.onclick = function () { $("arMatch").click(); AR.idShown = null; };
     $("idClose").onclick = function () { AR.idClosed = key; el.hidden = true; };
@@ -640,18 +652,24 @@
     var img = oc.getImageData(0, 0, W, H).data, gray = new Float32Array(W * H);
     for (var i = 0; i < W * H; i++) gray[i] = 0.299 * img[4 * i] + 0.587 * img[4 * i + 1] + 0.114 * img[4 * i + 2];
     var det = StarMatch.detect(gray, W, H, {}), fov = Number($("fov").value), pose = { alt: AR.pose.alt, az: AR.pose.az, roll: AR.pose.roll }, res = null, corr = null, nPred = 0;
+    var sky = StarMatch.skyCheck(det);
+    if (!sky.ok && sky.reason !== "too_few_stars") {
+      AR.lastMatch = null; AR.gStamp = null;
+      AR.msg = { t: Date.now(), text: sky.reason === "too_bright" ? "السماء في الصورة ساطعة (شفق أو قمر أو إنارة مدينة)، فلا تظهر نجوم كافية للمطابقة. الثقة تبقى «تقريبية» من البوصلة." : "الصورة مظلمة تماماً تقريباً (قد تكون العدسة مغطاة أو الإضاءة ضعيفة جداً). الثقة تبقى «تقريبية» من البوصلة." };
+      return;
+    }
     // Up to three passes: each pass re-predicts with the corrected pose, so projection distortion is absorbed.
     for (var it = 0; it < 3; it++) {
       var pred = [];
       for (var j = 0; j < S.stars.length; j++) { var s = S.stars[j]; if (s.mag > 4) break; var h = S.hor[j]; if (h.alt < 3) continue; var q = arProject(h.alt, h.az, W, H, pose, fov); if (q && q.x > 0 && q.y > 0 && q.x < W && q.y < H) pred.push({ x: q.x, y: q.y, id: j, mag: s.mag }); }
       if (!it) nPred = pred.length;
-      var rr = StarMatch.solve(pred, det.sources, { tolerance: it ? 4 : 7, maxRotationDeg: 25 });
+      var rr = StarMatch.solve(pred, det.sources, { tolerance: it ? 4 : 7, maxRotationDeg: 25, frame: { w: W, h: H } });
       if (!rr.ok) { if (!it) res = rr; break; }
       res = rr; corr = ArView.correct(rr.transform, pose, W, H, fov); pose = corr.pose; fov = corr.fov;
     }
     if (!corr) {
       AR.lastMatch = null;
-      AR.msg = { t: Date.now(), text: res && res.reason === "too_few_stars" ? "لم تُكتشف نجوم كافية في الصورة (" + det.sources.length + " نقطة ضوئية، والمتوقع " + nPred + "). جرّب سماء أظلم، وثبّت الهاتف، وابتعد عن الأضواء." : "لم يُعثر على نمط نجوم متطابق بثقة. عاير أولاً على نجم لامع ليقترب الاتجاه من الصحيح، ثم أعد المحاولة." };
+      AR.msg = { t: Date.now(), text: res && res.reason === "too_few_stars" ? "لم تُكتشف نجوم كافية في الصورة (" + det.sources.length + " نقطة ضوئية، والمتوقع " + nPred + "). جرّب سماء أظلم، وثبّت الهاتف، وابتعد عن الأضواء." : res && res.reason === "clustered" ? "النجوم المتطابقة متجمّعة في جزء صغير من الصورة أو على خط واحد، فلا تكفي لتأكيد الاتجاه. وجّه الكاميرا إلى منطقة فيها نجوم موزعة." : "لم يُعثر على نمط نجوم متطابق بثقة. عاير أولاً على نجم لامع ليقترب الاتجاه من الصحيح، ثم أعد المحاولة." };
       return;
     }
     var cand = { d_az: AR.calib.d_az + (((pose.az - AR.pose.az + 540) % 360) - 180), d_alt: AR.calib.d_alt + (pose.alt - AR.pose.alt), d_roll: (AR.calib.d_roll || 0) + (pose.roll - AR.pose.roll), t: Date.now() }, chk2 = DevicePose.checkCalibration(cand, AR.hasCompass);
@@ -659,7 +677,7 @@
     AR.calib = cand; AR.smoothAz = null; AR.gStamp = null;
     $("fov").value = Math.round(fov); $("fovVal").textContent = Math.round(fov) + "°";
     AR.lastMatch = { ok: true, t: Date.now(), inliers: res.inliers, err_deg: res.rms_px * fov / W };
-    AR.msg = { t: Date.now(), text: "تمت المطابقة: " + res.inliers + " نجوم، وصُحّح الاتجاه ومجال الرؤية." };
+    AR.msg = { t: Date.now(), text: "تمت المطابقة: " + res.inliers + " نجوم، خطأ المطابقة ≈ " + AR.lastMatch.err_deg.toFixed(2) + "°" + (AR.lastMatch.err_deg > 0.6 ? " (كبير؛ الثقة تبقى تقريبية)" : "") + "، وصُحّح الاتجاه ومجال الرؤية." };
     try { localStorage.setItem("marsed.sky.calib", JSON.stringify(AR.calib)); localStorage.setItem("marsed.sky.fov", $("fov").value); } catch (e) {}
   };
 

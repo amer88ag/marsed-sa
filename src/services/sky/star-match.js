@@ -111,13 +111,40 @@
     const brightIds = new Set(P.slice(0, 5).map(function (p) { return p.id; }));
     const brightMatched = pairs.filter(function (q) { return brightIds.has(q.p.id); }).length;
     if (pairs.length < need || brightMatched < Math.min(2, brightIds.size)) return { ok: false, reason: "not_significant", best_inliers: pairs.length, needed: need, bright_matched: brightMatched };
+    // Geometry: the matched stars must spread over the frame, not sit in one clump or on one line
+    // (a clump or a line fits almost any rotation/scale and says little about the pointing).
+    const spreadInfo = spread(pairs.map(function (q) { return q.d; }));
+    const fr = opts.frame ? Math.min(opts.frame.w, opts.frame.h) : null;
+    if (fr && (spreadInfo.extent < (opts.minExtent || 0.3) * fr || spreadInfo.minorStd < (opts.minMinor || 0.04) * fr))
+      return { ok: false, reason: "clustered", best_inliers: pairs.length, extent_px: spreadInfo.extent, minor_px: spreadInfo.minorStd };
     const rms = Math.sqrt(pairs.reduce(function (s, q) { const r = apply(T, q.p); return s + Math.pow(r.x - q.d.x, 2) + Math.pow(r.y - q.d.y, 2); }, 0) / pairs.length);
-    return { ok: true, transform: { a: T.a, b: T.b, tx: T.tx, ty: T.ty, scale: T.s, rotation_deg: T.theta * 180 / Math.PI }, inliers: pairs.length, rms_px: rms,
+    return { ok: true, transform: { a: T.a, b: T.b, tx: T.tx, ty: T.ty, scale: T.s, rotation_deg: T.theta * 180 / Math.PI }, inliers: pairs.length, rms_px: rms, extent_px: spreadInfo.extent, minor_px: spreadInfo.minorStd,
       matches: pairs.map(function (q) { return { id: q.p.id, x: q.d.x, y: q.d.y }; }) };
   }
 
+  // Spread of points: largest pairwise distance and the standard deviation along the minor principal axis.
+  function spread(pts) {
+    const n = pts.length; if (n < 2) return { extent: 0, minorStd: 0 };
+    let mx = 0, my = 0; pts.forEach(function (p) { mx += p.x; my += p.y; }); mx /= n; my /= n;
+    let sxx = 0, syy = 0, sxy = 0, ext = 0;
+    pts.forEach(function (p, i) { const dx = p.x - mx, dy = p.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; for (let j = i + 1; j < n; j++) ext = Math.max(ext, Math.hypot(p.x - pts[j].x, p.y - pts[j].y)); });
+    sxx /= n; syy /= n; sxy /= n;
+    const tr = sxx + syy, disc = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) / 4 + sxy * sxy));
+    return { extent: ext, minorStd: Math.sqrt(Math.max(0, tr / 2 - disc)) };
+  }
+  // Is this frame usable for star matching at all? background/noise come from detect() (0–255 luminance).
+  //  too_bright — twilight, moonlit haze or city glow: the background is high, stars drown
+  //  too_dark_noisy — exposure too short / covered lens: almost nothing above the noise
+  function skyCheck(det, expected) {
+    if (!det) return { ok: false, reason: "no_image" };
+    if (det.background >= 110) return { ok: false, reason: "too_bright" };
+    if (det.sources.length === 0 && det.noise <= 2 && det.background < 8) return { ok: false, reason: "too_dark_noisy" };
+    if (det.sources.length < 4) return { ok: false, reason: "too_few_stars" };
+    if (expected && det.sources.length >= 38 && expected < 10) return { ok: false, reason: "too_many_lights" };
+    return { ok: true };
+  }
   // Inverse transform of a point (detected/screen space → predicted space).
   function invert(T, p) { const det = T.a * T.a + T.b * T.b, x = p.x - T.tx, y = p.y - T.ty; return { x: (T.a * x + T.b * y) / det, y: (-T.b * x + T.a * y) / det }; }
 
-  return { detect, solve, apply, invert, fit };
+  return { detect, solve, apply, invert, fit, spread, skyCheck };
 });

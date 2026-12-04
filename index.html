@@ -438,7 +438,7 @@ function practicalInsight(data){
 }
 // Valid time and age of the data, not only the fetch time. The "current" values are
 // model output for an interval; they are stale if older than 90 minutes.
-function dataTimeText(data,now){
+function dataTimeText(data,now,fetchedAt){
  var valid=data&&data.valid_time?SaudiTime.parseSaudiLocal(data.valid_time):null;
  var fresh=FreshnessPolicy.currentWeather(valid,now);
  var offsetMismatch=!!(data&&typeof data.utc_offset_seconds==="number"&&data.utc_offset_seconds!==10800);
@@ -454,7 +454,8 @@ function dataTimeText(data,now){
  var q=data&&data.quality;
  if(q&&q.unit_mismatches&&q.unit_mismatches.length)parts.push("حُجبت "+q.unit_mismatches.length+" قيمة لاختلاف الوحدة المعلنة");
  if(q&&q.unverified_units&&q.unverified_units.length)parts.push("لم يتم التحقق من وحدة "+q.unverified_units.length+" حقلاً (لم تعلنها الخدمة)");
- parts.push("آخر جلب: "+SaudiTime.saudiClock(now));
+ // A cached copy shown after a failed refresh keeps its own fetch time, never "now".
+ parts.push(fetchedAt?"آخر جلب ناجح: "+SaudiTime.saudiClock(fetchedAt)+" (نسخة محفوظة؛ تعذر التحديث الآن)":"آخر جلب: "+SaudiTime.saudiClock(now));
  return parts.join(" · ");
 }
 // Forecasts are never "stale" because time passed since fetching: show their validity window and fetch time.
@@ -471,7 +472,7 @@ function chirpsAgeText(dataset,now){
  var cycle=check.status==="behind_release_cycle"?"متأخرة "+check.days_behind+" يوماً عن آخر إصدار نهائي متوقع (حتى "+check.expected_latest+")":check.status==="current_for_cycle"?"مواكبة لآخر إصدار نهائي متوقع (حتى "+check.expected_latest+")":"تعذر تقييمها";
  return " · آخر تحديث للعينة: "+updated+" · وفق دورة إصدار CHIRPS الشهرية العينة "+cycle+" (عينة تاريخية وليست بيانات حديثة)";
 }
-function renderWeatherData(data){
+function renderWeatherData(data,fetchedAt){
   var measurement=function(name){var item=data.measurements.find(function(entry){return entry.name===name});return item?item.value:null};
  setText("temp",number(measurement("temperature"),1));
  setText("feels",number(measurement("apparent_temperature"),1));
@@ -505,7 +506,7 @@ function renderWeatherData(data){
  drawChart(data.daily.map(function(row){return row.valid_date}),data.daily.map(function(row){return row.precipitation}));
  setText("chartCaption","توقع نموذجي من Open-Meteo لمجموع الهطول لكل يوم تقويمي سعودي ("+data.daily.length+" أيام). "+forecastWindowText(data.daily,"valid_date")+" الأيام دون قيمة تُترك فارغة ولا تُرسم صفراً. لا يقارن مباشرة بتقدير CHIRPS.");
  setText("loading","تم تحميل بيانات النموذج بنجاح.");
- setText("updated",dataTimeText(data,new Date()));
+ setText("updated",dataTimeText(data,new Date(),fetchedAt));
  setText("connection","● متصل");
  $("quality").innerHTML='تنبيه منهجي: القيم الحالية (عن فترة يحددها رد المصدر) والتوقعات مستمدة من نماذج الطقس لدى Open-Meteo، لا تمثل هذه القيم رصداً مباشراً أو تنبيهاً رسمياً من المركز الوطني للأرصاد. الارتفاع تقدير تضاريسي من Copernicus DEM GLO-90 بدقة 90م، وليس قياساً مساحياً. الضغط عند مستوى سطح البحر أنسب لمقارنة الطقس بين المواقع، بينما ضغط سطح الموقع يتأثر بالارتفاع.<br><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">Copernicus DEM GLO-90 elevation</a> · الإسناد وفق CC BY 4.0.';
 }
@@ -640,7 +641,7 @@ async function loadWeather(){
   if(requestId!==weatherRequestId||requestedKey!==activeKey)return;
   var fallback=SourceState.onFailure("weather_current",cacheKey,error,{isStale:function(payload,now){var v=payload&&payload.valid_time?SaudiTime.parseSaudiLocal(payload.valid_time):null;return FreshnessPolicy.currentWeather(v,now).status==="stale"}});
   if(fallback.payload){
-   renderWeatherData(fallback.payload);
+   renderWeatherData(fallback.payload,fallback.stored_at?new Date(fallback.stored_at):null);
    setText("loading","تعذر تحديث البيانات الآن ("+errorText(error)+")، فتُعرض آخر بيانات صالحة محفوظة مع وسمها.");
    $("loading").classList.add("error");setText("connection","● تعذر الاتصال — بيانات محفوظة");
    showDataState(fallback);

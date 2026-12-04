@@ -27,6 +27,7 @@
 .state{font-size:12px;padding:3px 9px;border-radius:12px;background:#eef6fc;color:#285b80}.state[data-state="stale"],.state[data-state="partial"],.state[data-state="cached"]{background:#fff4e5;color:#8a5700}.state[data-state="unavailable"],.state[data-state="source_error"]{background:#fdecea;color:#b42318}
 .controls label{max-width:100%;min-width:0}.controls select,.controls input{max-width:100%;min-width:0;width:100%}
 .tabs{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}.tabs button{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:16px;padding:5px 10px;background:white;cursor:pointer}.tabs button[aria-pressed="true"]{background:var(--blue);color:white;border-color:var(--blue)}
+.badge{font-size:11px;border-radius:8px;padding:1px 6px;background:#1769aa;color:#fff}.badge.muted{background:#5b6672}
 @media(max-width:860px){.layout{grid-template-columns:1fr}.list{max-height:none}#satRadarMap{height:50vh;min-height:300px}}
 </style>
 <link rel="stylesheet" href="../assets/css/observatory-ui.css">
@@ -66,7 +67,7 @@
 <script>
 (function(){
 "use strict";
-var R=SatRadar,places=CityRegistry.placesFor("dashboard"),observer=null,map=null,markers={},tracks=[],obsMarker=null,data=null,selected=null,mode="up",tick=null,reqId=0,abort=null;
+var R=SatRadar,places=CityRegistry.placesFor("dashboard"),observer=null,map=null,markers={},tracks=[],obsMarker=null,data=null,selected=null,mode="up",tick=null,reqId=0,abort=null,coloc={};
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function n(v,d){return v===null||v===undefined||!isFinite(v)?"غير متاح":Number(v).toLocaleString("en-US",{maximumFractionDigits:d===undefined?0:d})}
@@ -92,6 +93,7 @@ function compute(){
 function draw(){
  if(!data)return;
  var rows=compute(),keep={},up=rows.filter(function(x){return x.p.elevation_deg>0});
+ coloc=R.coLocated(rows);
  rows.forEach(function(x){
   keep[x.s.id]=1;var cls="dot"+(x.s.id===selected?" sel":x.p.elevation_deg>0?" up":"");
   var m=markers[x.s.id];
@@ -100,7 +102,7 @@ function draw(){
  });
  Object.keys(markers).forEach(function(id){if(!keep[id]){map.removeLayer(markers[id]);delete markers[id]}});
  var list=(mode==="up"?up:rows).slice().sort(function(a,b){return b.p.elevation_deg-a.p.elevation_deg});
- $("list").innerHTML=list.length?list.slice(0,200).map(function(x){var stale=R.epochAgeDays(x.s,new Date())>R.EPOCH_STALE_DAYS;return '<button type="button" class="sat" role="listitem" data-id="'+x.s.id+'" aria-pressed="'+(x.s.id===selected)+'">'+esc(x.s.name)+(x.p.elevation_deg>0?' <span class="up">فوق الأفق '+num(x.p.elevation_deg,0,"°")+'</span>':'')+(x.p.elevation_deg>10&&(function(){var v=R.visibilityAt(x.s,new Date(),observer,10);return v&&v.visible})()?' <span class="up">· مرئي بالعين</span>':'')+'<small>ارتفاع '+n(x.p.height_km)+' كم · '+dir(x.p.azimuth_deg)+(stale?' · عناصر قديمة':'')+'</small></button>'}).join(""):'<div class="card">'+(mode==="up"?"لا يوجد قمر من هذه المجموعة فوق أفق "+esc(observer.name)+" الآن. جرّب «كل المجموعة» أو مجموعة أخرى.":"لا نتائج تطابق البحث.")+'</div>';
+ $("list").innerHTML=list.length?list.slice(0,200).map(function(x){var stale=R.epochAgeDays(x.s,new Date())>R.EPOCH_STALE_DAYS;return '<button type="button" class="sat" role="listitem" data-id="'+x.s.id+'" aria-pressed="'+(x.s.id===selected)+'">'+esc(x.s.name)+(R.isIss(x.s)?' <span class="badge">محطة الفضاء الدولية</span>':coloc[x.s.id]?' <span class="badge muted">مع '+esc(coloc[x.s.id].leaderName)+'</span>':'')+(x.p.elevation_deg>0?' <span class="up">فوق الأفق '+num(x.p.elevation_deg,0,"°")+'</span>':'')+(x.p.elevation_deg>10&&(function(){var v=R.visibilityAt(x.s,new Date(),observer,10);return v&&v.visible})()?' <span class="up">· مرئي بالعين</span>':'')+'<small>ارتفاع '+n(x.p.height_km)+' كم · '+dir(x.p.azimuth_deg)+(stale?' · عناصر قديمة':'')+(coloc[x.s.id]?' · الموقع نفسه لأنه ملتحم أو مرافق':'')+'</small></button>'}).join(""):'<div class="card">'+(mode==="up"?"لا يوجد قمر من هذه المجموعة فوق أفق "+esc(observer.name)+" الآن. جرّب «كل المجموعة» أو مجموعة أخرى.":"لا نتائج تطابق البحث.")+'</div>';
  Array.prototype.forEach.call($("list").querySelectorAll(".sat"),function(b){b.addEventListener("click",function(){select(Number(b.getAttribute("data-id")))})});
  if(selected)renderCard(false);
  return {up:up.length,total:rows.length};
@@ -115,11 +117,12 @@ function renderCard(withTrack){
   var pass=R.nextPass(s,observer,now,24,0);s._pass=pass;s._vis=pass?R.passVisibility(s,observer,pass,10):null;
   if(map){clearTracks();var tr=R.groundTrack(s,now,90,90,60);tr.past.forEach(function(seg){tracks.push(L.polyline(seg,{color:"#9aa5b1",weight:2}).addTo(map))});tr.future.forEach(function(seg){tracks.push(L.polyline(seg,{color:"#1769aa",weight:2}).addTo(map))})}
  }
- var pass=s._pass,passText=pass===undefined?"—":!pass?"لا مرور فوق 0° خلال 24 ساعة القادمة":(pass.in_progress_at_start?"يمر الآن؛ ":"")+"يظهر "+saTime(pass.rise)+(pass.culmination?" · أعلى ارتفاع "+num(pass.max_elevation_deg,0,"°")+" الساعة "+saTime(pass.culmination):"")+(pass.set?" · يغيب "+saTime(pass.set):" · لم يغب ضمن نافذة الحساب");
+ var pass=s._pass,passText=pass===undefined?"—":!pass?"لا مرور فوق 0° خلال 24 ساعة القادمة":(pass.in_progress_at_start?"يمر الآن؛ ":"")+"يظهر "+saTime(pass.rise)+(pass.culmination?" · أعلى ارتفاع "+num(pass.max_elevation_deg,0,"°")+" الساعة "+saTime(pass.culmination):"")+(pass.set?" · يغيب "+saTime(pass.set)+" · مدة المرور فوق الأفق ≈ "+num(R.passDurationMin(pass),0)+" دقيقة":" · لم يغب ضمن نافذة الحساب");
  $("card").innerHTML="<b>"+esc(s.name)+"</b><dl>"+
   "<dt>رقم NORAD</dt><dd>"+s.id+"</dd>"+
   "<dt>المعرّف الدولي</dt><dd>"+esc(s.object_id||"غير متاح")+(s.launch_year?" (أُطلق "+s.launch_year+")":"")+"</dd>"+
-  "<dt>النوع</dt><dd>"+esc(R.GROUPS[s.group].type)+" <small>حسب المجموعة</small></dd>"+
+  "<dt>النوع</dt><dd>"+(R.isIss(s)?"محطة الفضاء الدولية (ISS)":esc(R.GROUPS[s.group].type)+" <small>حسب المجموعة</small>")+"</dd>"+
+  (coloc[s.id]?"<dt>ملاحظة</dt><dd>موقعه المحسوب مطابق لـ «"+esc(coloc[s.id].leaderName)+"» ("+coloc[s.id].members+" أجسام بالموقع نفسه)؛ الأرجح أنه مركبة ملتحمة بها أو جسم مرافق لها تنشر له CelesTrak عناصر المحطة نفسها، فتتطابق الأرقام ولا يعني ذلك خطأ في الحساب.</dd>":"")+
   "<dt>الجهة المالكة</dt><dd>غير متاحة في هذه المرحلة</dd>"+
   "<dt>الارتفاع عن الأرض</dt><dd>"+n(p.height_km)+" كم</dd>"+
   "<dt>السرعة المدارية</dt><dd>"+n(p.speed_kms,2)+" كم/ث ("+n(p.speed_kms*3600)+" كم/س)</dd>"+
@@ -149,6 +152,8 @@ async function load(force){
   setState(r.state,label);
   var fetched=new Date(r.fetched_at);
   $("sourceLine").textContent="المصدر: CelesTrak · نُزّلت "+saTime(r.fetched_at)+(r.reason==="policy_2h"?" (نسخة محفوظة؛ لا تحديث قبل مرور ساعتين)":r.state==="stale"?" (آخر نسخة صالحة؛ تعذر التحديث)":"");
+  var ages=r.satellites.map(function(s){return R.epochAgeDays(s,new Date())}).filter(isFinite).sort(function(a,b){return a-b});
+  if(ages.length)$("sourceLine").textContent+=" · عمر العناصر المدارية من "+(ages[0]<1?n(ages[0]*24)+" ساعة":n(ages[0],1)+" يوم")+" إلى "+n(ages[ages.length-1],1)+" يوم"+(ages[0]>R.EPOCH_STALE_DAYS?" — كلها قديمة، فالمواقع تقريبية":"");
   var c=draw();
   status(r.satellites.length+" قمراً في المجموعة"+(r.rejected?" ("+r.rejected+" سجلاً غير صالح لم يُستخدم)":"")+" · "+c.up+" فوق أفق "+observer.name+" الآن.");
   tick=setInterval(function(){if(!document.hidden){var c2=draw();if(c2)status(data.satellites.length+" قمراً في المجموعة · "+c2.up+" فوق أفق "+observer.name+" الآن.")}},2000);
@@ -166,7 +171,7 @@ $("tabUp").addEventListener("click",function(){mode="up";$("tabUp").setAttribute
 $("tabAll").addEventListener("click",function(){mode="all";$("tabAll").setAttribute("aria-pressed","true");$("tabUp").setAttribute("aria-pressed","false");draw()});
 $("useMyLocation").addEventListener("click",function(){
  if(!navigator.geolocation){status("المتصفح لا يدعم تحديد الموقع.",true);return}
- navigator.geolocation.getCurrentPosition(function(pos){setObserver(Math.round(pos.coords.latitude*100)/100,Math.round(pos.coords.longitude*100)/100,"موقعك");if(selected)renderCard(true);draw()},function(){status("لم يُسمح بتحديد الموقع؛ اختر مدينة.",true)},{maximumAge:600000,timeout:10000});
+ navigator.geolocation.getCurrentPosition(function(pos){setObserver(Math.round(pos.coords.latitude*10)/10,Math.round(pos.coords.longitude*10)/10,"موقعك (مقرّب إلى 0.1°)");if(selected)renderCard(true);draw()},function(){status("لم يُسمح بتحديد الموقع؛ اختر مدينة.",true)},{maximumAge:600000,timeout:10000});
 });
 load(false);
 })();

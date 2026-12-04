@@ -86,7 +86,10 @@
   }
   // Stored calibrations expire: they belong to one session, place and way of holding the phone.
   function restoreCalibration(stored, now) {
-    if (!stored || !isFinite(stored.t) || (now || Date.now()) - stored.t > CAL_LIMITS.maxAgeMin * 60000) return null;
+    const age = (now || Date.now()) - (stored && stored.t);
+    // Policy: drop anything without a time, from the future (clock changed), older than maxAgeMin, or with non-numeric parts.
+    if (!stored || !isFinite(stored.t) || !(age >= -60000) || age > CAL_LIMITS.maxAgeMin * 60000) return null;
+    if (!["d_alt", "d_az", "d_roll"].every(function (k) { return stored[k] === undefined || isFinite(stored[k]); }) || !isFinite(stored.d_alt) || !isFinite(stored.d_az)) return null;
     return checkCalibration(stored, false).ok ? stored : null;
   }
 

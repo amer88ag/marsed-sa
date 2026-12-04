@@ -238,7 +238,7 @@ async function load(){
   SourceState.remember("today_view",id,payload);
   var aq=await aqP;if(!tok.isCurrent())return;
   render(TodayView.shape(payload,nowLocal),aq,nowLocal);
-  $("status").textContent="ناتج نموذج لـ"+p.name+" · آخر تحديث للنموذج "+hm(payload.current&&payload.current.time)+(aq?"":" · جودة الهواء غير متاحة الآن");
+  $("status").textContent="ناتج نموذج جوي (وليس رصد محطة) لـ"+p.name+" · القيم الحالية صالحة للفترة "+hm(payload.current&&payload.current.time)+" بتوقيت السعودية · جُلبت "+SaudiTime.saudiClock(new Date())+(aq?"":" · جودة الهواء غير متاحة الآن");
  }catch(err){
   if(!tok.isCurrent()||HttpClient.isAbortError(err))return;
   var f=SourceState.onFailure("today_view",id,err);

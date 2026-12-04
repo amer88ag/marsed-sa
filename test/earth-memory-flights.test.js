@@ -166,7 +166,7 @@ test('flights: 30 s polling stays within 500 requests/day for about 4 hours of o
 
 test('flights page: honest scope, attribution, pause when hidden, location rounding', () => {
   const html = fs.readFileSync('flights/index.html', 'utf8');
-  for (const s of ['flight-radar.js', 'adsb-v2/adapter.js', 'ODbL', 'airplanes.live', 'visibilitychange', 'غير متاحة</b> في هذه المرحلة', 'وليس رادار مراقبة جوية', 'لا تستخدم هذه الصفحة للملاحة', 'مقرّب لمنزلتين عشريتين', 'غياب طائرة لا يعني أنها غير موجودة']) assert.ok(html.includes(s), s);
+  for (const s of ['flight-radar.js', 'adsb-v2/adapter.js', 'ODbL', 'airplanes.live', 'visibilitychange', 'غير متاحة</b> في هذه المرحلة', 'وليس رادار مراقبة جوية', 'لا تستخدم هذه الصفحة للملاحة', 'مقرّب إلى 0.1°', 'pos.coords.latitude*10)/10', 'غياب طائرة لا يعني أنها غير موجودة']) assert.ok(html.includes(s), s);
   assert.doesNotMatch(html, /api[_-]?key|apikey|Authorization/i);
 });
 

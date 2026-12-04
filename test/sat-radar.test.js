@@ -169,3 +169,36 @@ test('visibility: daytime passes are never "visible"; each pass gets a reason wh
   }
   assert.ok(checked >= 4);
 });
+
+test('each satellite is computed from its own elements; identical values only for co-located (docked) objects, which are labelled', () => {
+  const iss = { ...OMM, OBJECT_NAME: 'ISS (ZARYA)', NORAD_CAT_ID: 25544 };
+  const docked = { ...OMM, OBJECT_NAME: 'SOYUZ-MS TEST', NORAD_CAT_ID: 90001 };           // same elements as the station
+  const other = { ...OMM, OBJECT_NAME: 'OTHER', NORAD_CAT_ID: 90002, MEAN_ANOMALY: (OMM.MEAN_ANOMALY + 40) % 360, MEAN_MOTION: 15.2 };
+  const sats = R.parseGroup([docked, iss, other], 'stations').satellites;
+  assert.notEqual(sats[0].satrec, sats[1].satrec, 'no shared propagator state');
+  const rows = sats.map(s => ({ s, p: R.positionAt(s, T, RIYADH) }));
+  const [d, i, o] = rows.map(x => x.p);
+  assert.ok(Math.abs(d.height_km - i.height_km) < 0.01 && Math.abs(d.azimuth_deg - i.azimuth_deg) < 0.01, 'docked = station');
+  assert.ok(Math.abs(o.lat - i.lat) > 1 || Math.abs(o.lon - i.lon) > 1, 'different elements give a different position');
+  const c = R.coLocated(rows);
+  assert.deepEqual(c[90001], { leader: 25544, leaderName: 'ISS (ZARYA)', members: 2 });
+  assert.equal(c[25544], undefined, 'the ISS itself is the leader, not a member');
+  assert.equal(c[90002], undefined);
+  assert.equal(R.isIss(sats[1]), true); assert.equal(R.isIss(sats[0]), false);
+});
+
+test('pass duration comes from rise/set and is plausible for a low orbit (< 15 min)', () => {
+  const s = item(), pass = R.nextPass(s, RIYADH, T, 24, 0);
+  assert.ok(pass && pass.set);
+  const d = R.passDurationMin(pass);
+  assert.ok(d > 0 && d < 15, 'duration ' + d);
+  assert.equal(R.passDurationMin(null), null); assert.equal(R.passDurationMin({ rise: pass.rise }), null);
+});
+
+test('sat radar page: ISS badge, co-located note, pass duration, element ages, location rounded to 0.1°', () => {
+  const html = fs.readFileSync('sat-radar/index.html', 'utf8');
+  assert.match(html, /R\.coLocated\(rows\)/); assert.match(html, /محطة الفضاء الدولية/);
+  assert.match(html, /مدة المرور فوق الأفق/); assert.match(html, /عمر العناصر المدارية/);
+  assert.match(html, /Math\.round\(pos\.coords\.latitude\*10\)\/10/);
+  assert.match(html, /لا يعني أن القمر مرئي بالعين/);
+});
