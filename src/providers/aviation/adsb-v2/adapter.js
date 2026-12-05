@@ -19,6 +19,9 @@
   });
 
   function finite(v) { return typeof v === "number" && Number.isFinite(v) ? v : null; }
+  // Schema/plausibility checks: an out-of-range value is dropped (null, shown as "غير متاح"), never guessed.
+  function inRange(v, lo, hi) { v = finite(v); return v !== null && v >= lo && v <= hi ? v : null; }
+  const MAX_POSITION_AGE_S = 120; // older fixes are not shown as current traffic
 
   function buildPointUrl(providerId, lat, lon, radiusNm) {
     const p = PROVIDERS[providerId];
@@ -40,15 +43,15 @@
   // One aircraft → normalized record, or null when it has no usable position.
   function normalizeAircraft(ac, nowMs) {
     if (!ac || typeof ac.hex !== "string") return null;
-    let lat = finite(ac.lat), lon = finite(ac.lon), posAge = finite(ac.seen_pos);
+    let lat = finite(ac.lat), lon = finite(ac.lon), posAge = inRange(ac.seen_pos, 0, 86400);
     let fromLast = false;
     if ((lat === null || lon === null) && ac.lastPosition && finite(ac.lastPosition.lat) !== null && finite(ac.lastPosition.lon) !== null) {
-      lat = ac.lastPosition.lat; lon = ac.lastPosition.lon; posAge = finite(ac.lastPosition.seen_pos); fromLast = true;
+      lat = ac.lastPosition.lat; lon = ac.lastPosition.lon; posAge = inRange(ac.lastPosition.seen_pos, 0, 86400); fromLast = true;
     }
     if (lat === null || lon === null || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
     const onGround = ac.alt_baro === "ground";
-    const altFt = onGround ? null : finite(ac.alt_baro);
-    const gsKn = finite(ac.gs);
+    const altFt = onGround ? null : inRange(ac.alt_baro, -1500, 60000);
+    const gsKn = inRange(ac.gs, 0, 1000);
     const callsign = typeof ac.flight === "string" && ac.flight.trim() ? ac.flight.trim() : null;
     return {
       hex: ac.hex.toLowerCase(),
@@ -63,9 +66,9 @@
       altitude_m: altFt === null ? null : Math.round(altFt * FT_TO_M),
       speed_kn: gsKn,
       speed_kmh: gsKn === null ? null : Math.round(gsKn * KN_TO_KMH),
-      track_deg: finite(ac.track),
+      track_deg: inRange(ac.track, 0, 360),
       squawk: typeof ac.squawk === "string" ? ac.squawk : null,
-      distance_km: finite(ac.dst) === null ? null : Math.round(ac.dst * NM_TO_KM * 10) / 10,
+      distance_km: inRange(ac.dst, 0, 300) === null ? null : Math.round(ac.dst * NM_TO_KM * 10) / 10,
       position_age_s: posAge,
       position_from_last_known: fromLast,
       position_time: Number.isFinite(nowMs) && posAge !== null ? new Date(nowMs - posAge * 1000).toISOString() : null
@@ -77,18 +80,20 @@
     if (!body || typeof body !== "object" || !Array.isArray(body.ac)) throw new TypeError("ADS-B response has no aircraft list");
     const nowMs = finite(body.now);
     const aircraft = [], seen = new Set();
-    let skipped = 0;
+    let skipped = 0, oldPos = 0;
     body.ac.forEach(function (ac) {
       const n = normalizeAircraft(ac, nowMs);
       if (!n || seen.has(n.hex)) { skipped++; return; }
+      // A last-known position older than 2 minutes is not current traffic: count it, do not draw it.
+      if (n.position_age_s !== null && n.position_age_s > MAX_POSITION_AGE_S) { oldPos++; seen.add(n.hex); return; }
       seen.add(n.hex); aircraft.push(n);
     });
     aircraft.sort(function (a, b) { return (a.distance_km === null) - (b.distance_km === null) || (a.distance_km || 0) - (b.distance_km || 0); });
     return {
-      provider: providerId, aircraft: aircraft, skipped_without_position: skipped,
+      provider: providerId, aircraft: aircraft, skipped_without_position: skipped, skipped_old_position: oldPos,
       total_reported: finite(body.total), generated_at: nowMs === null ? null : new Date(nowMs).toISOString()
     };
   }
 
-  return { PROVIDERS, buildPointUrl, buildCallsignUrl, normalizeAircraft, normalize, FT_TO_M, KN_TO_KMH, NM_TO_KM };
+  return { PROVIDERS, MAX_POSITION_AGE_S, buildPointUrl, buildCallsignUrl, normalizeAircraft, normalize, FT_TO_M, KN_TO_KMH, NM_TO_KM };
 });

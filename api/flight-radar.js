@@ -33,8 +33,9 @@ export default async function handler(req, res) {
     if (!upstream.ok) {
       const retryAfter = upstream.headers.get("Retry-After");
       if (retryAfter) res.setHeader("Retry-After", retryAfter);
-      const status = upstream.status === 429 ? 429 :
-        upstream.status >= 500 ? 502 : upstream.status;
+      // Any provider refusal other than 429 (403 blocked IP, 401, 404, 5xx…) is reported as 502 so the
+      // browser tries the next provider; a 4xx from this proxy itself always means our own bad request.
+      const status = upstream.status === 429 ? 429 : 502;
       return res.status(status).json({
         error: upstream.status === 429 ? "provider_rate_limited" : "provider_error",
         provider,
@@ -42,7 +43,10 @@ export default async function handler(req, res) {
       });
     }
 
-    const payload = await upstream.json();
+    let payload;
+    try { payload = await upstream.json(); } catch (e) {
+      return res.status(502).json({ error: "invalid_provider_payload", provider, detail: "not_json" });
+    }
     if (!payload || !Array.isArray(payload.ac)) {
       return res.status(502).json({ error: "invalid_provider_payload", provider });
     }

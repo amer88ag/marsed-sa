@@ -78,7 +78,7 @@ body.app-skin select,body.app-skin input:not([type=checkbox]):not([type=radio]):
 <div class="modes" role="group" aria-label="طريقة العرض"><button id="mCam" type="button" aria-pressed="true">التصوير</button><button id="mMap" type="button" aria-pressed="false">خريطة القمر</button><button id="mLog" type="button" aria-pressed="false">سجل الصور</button></div>
 
 <div id="camPane">
- <div class="camwrap" id="camwrap"><video id="video" playsinline muted autoplay></video><div class="mring" id="mRing" aria-hidden="true"></div><div class="marrow" id="mArrow" aria-hidden="true" hidden>➜</div><div class="hint" id="camHint">اضغط «تشغيل الكاميرا». سيطلب المتصفح إذن الكاميرا.</div><div class="mguide" id="mGuide" hidden></div></div>
+ <div class="camwrap" id="camwrap"><video id="video" playsinline webkit-playsinline muted autoplay disablepictureinpicture style="visibility:hidden"></video><div class="mring" id="mRing" aria-hidden="true"></div><div class="marrow" id="mArrow" aria-hidden="true" hidden>➜</div><div class="hint" id="camHint">اضغط «تشغيل الكاميرا». سيطلب المتصفح إذن الكاميرا.</div><div class="mguide" id="mGuide" hidden></div></div>
  <label class="sub-txt" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="guideOn" checked> دليل التوجيه إلى القمر (يستخدم بوصلة الجوال وحساسات الحركة)</label>
  <div class="row" style="margin-top:8px"><button id="camStart" class="pri" type="button">تشغيل الكاميرا</button><label>العدسة<select id="lens"><option value="">الكاميرا الخلفية الافتراضية</option></select></label></div>
  <div class="ctl card" id="controls" style="margin-top:8px"><p class="sub-txt">ستظهر عناصر التقريب والتركيز والتعريض التي يتيحها جهازك ومتصفحك بعد تشغيل الكاميرا.</p></div>
@@ -111,6 +111,7 @@ body.app-skin select,body.app-skin input:not([type=checkbox]):not([type=radio]):
 <script src="../src/services/moon/moon-astro.js"></script>
 <script src="../src/services/moon/moon-match.js"></script>
 <script src="../src/services/moon/photo-log.js"></script>
+<script src="../src/platform/media/camera-stream.js"></script>
 <script src="../src/services/moon/camera-controls.js"></script>
 <script src="../src/services/sky/device-pose.js"></script>
 <script src="../src/services/sky/magnetic-declination.js"></script>

@@ -158,21 +158,28 @@
 
   // ---------- camera ----------
   function startCam(deviceId) {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $("camHint").textContent = "المتصفح لا يدعم الكاميرا هنا. يمكنك اختيار صورة من جهازك أدناه."; return; }
     stopCam();
     var v = { width: { ideal: 4096 }, height: { ideal: 3072 } }; if (deviceId) v.deviceId = { exact: deviceId }; else v.facingMode = { ideal: "environment" };
-    navigator.mediaDevices.getUserMedia({ video: v, audio: false }).then(function (stream) {
-      S.stream = stream; S.track = stream.getVideoTracks()[0]; $("video").srcObject = stream; $("shoot").disabled = false; $("camStart").textContent = "إيقاف الكاميرا";
-      var st = S.track.getSettings ? S.track.getSettings() : {};
+    var video = $("video"); video.style.visibility = "hidden";
+    $("camHint").textContent = "جارٍ تشغيل الكاميرا…"; $("camStart").textContent = "جارٍ التشغيل…"; $("camStart").disabled = true;
+    // Shared starter: explicit play(), waits for real frames (8 s), clear messages, falls back to any camera.
+    CameraStream.start(video, { constraints: { video: v, audio: false }, fallback: { video: { facingMode: { ideal: "environment" } }, audio: false }, timeoutMs: 8000 }).then(function (r) {
+      S.stream = r.stream; S.track = r.track; video.style.visibility = "visible"; $("shoot").disabled = false; $("camStart").disabled = false; $("camStart").textContent = "إيقاف الكاميرا";
+      S.unwatch = CameraStream.watch(r.stream, function (c) { S.stream = null; S.track = null; video.style.visibility = "hidden"; $("shoot").disabled = true; $("camStart").textContent = "إعادة المحاولة"; $("camHint").textContent = c.ar + " يمكنك أيضاً اختيار صورة من جهازك أدناه."; });
+      var st = S.track && S.track.getSettings ? S.track.getSettings() : {};
       $("camHint").textContent = "وجّه الكاميرا إلى القمر. الدقة الحالية: " + (st.width || "?") + "×" + (st.height || "?") + ". خفّض التعريض إن ظهر القمر أبيض بلا تفاصيل.";
-      return navigator.mediaDevices.enumerateDevices();
+      return navigator.mediaDevices.enumerateDevices ? navigator.mediaDevices.enumerateDevices() : null;
     }).then(function (devs) {
       if (!devs) return; var sel = $("lens"), cur = sel.value; sel.innerHTML = "<option value=\"\">الكاميرا الخلفية الافتراضية</option>";
       CameraControls.lenses(devs).forEach(function (l) { var o = document.createElement("option"); o.value = l.deviceId; o.textContent = l.label + (l.kind !== "main" ? " (" + (l.kind === "tele" ? "مقرّبة" : "واسعة") + ")" : ""); sel.appendChild(o); });
       sel.value = cur; renderControls();
-    }).catch(function (err) { $("camHint").textContent = err && err.name === "NotAllowedError" ? "لم يُسمح بالوصول إلى الكاميرا. يمكنك اختيار صورة من جهازك أدناه." : "تعذّر تشغيل الكاميرا: " + (err && err.message ? err.message : err); });
+    }).catch(function (c) {
+      $("camStart").disabled = false; $("camStart").textContent = c && c.retry === false ? "تشغيل الكاميرا" : "إعادة المحاولة";
+      $("camHint").textContent = (c && c.ar ? c.ar : "تعذّر تشغيل الكاميرا.") + " يمكنك أيضاً اختيار صورة من جهازك أدناه.";
+      stopGuide();
+    });
   }
-  function stopCam() { if (S.stream) { S.stream.getTracks().forEach(function (tr) { tr.stop(); }); S.stream = null; S.track = null; $("shoot").disabled = true; $("camStart").textContent = "تشغيل الكاميرا"; } }
+  function stopCam() { if (S.unwatch) { S.unwatch(); S.unwatch = null; } if (S.stream) { CameraStream.stop(S.stream); S.stream = null; S.track = null; $("shoot").disabled = true; $("camStart").textContent = "تشغيل الكاميرا"; } }
   $("camStart").onclick = function () { if (S.stream) { stopCam(); stopGuide(); } else { startGuide(); startCam($("lens").value); } };
 
   // ---------- guide towards the Moon (compass + motion sensors) ----------

@@ -58,6 +58,34 @@
     e.kind = allBad ? "source_error" : "unavailable"; e.errors = errors; throw e;
   }
 
+  // How old is what the page shows? Uses the later of: time since the last successful fetch, and the
+  // provider's own snapshot age (body.now) at fetch time. live < STALE_S ≤ stale < EXPIRE_S ≤ expired.
+  const STALE_S = 90, EXPIRE_S = 600;
+  function freshness(lastSuccessMs, generatedAtIso, nowMs) {
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    if (!Number.isFinite(lastSuccessMs)) return { level: "none", ageSec: null };
+    const gen = generatedAtIso ? Date.parse(generatedAtIso) : NaN;
+    const snapshotLag = Number.isFinite(gen) ? Math.max(0, (lastSuccessMs - gen) / 1000) : 0;
+    const age = Math.max(0, (now - lastSuccessMs) / 1000) + snapshotLag;
+    return { level: age < STALE_S ? "live" : age < EXPIRE_S ? "stale" : "expired", ageSec: Math.round(age), snapshotLagSec: Math.round(snapshotLag), generatedKnown: Number.isFinite(gen) };
+  }
+  const PROVIDER_NAMES = { adsbfi: "adsb.fi", adsblol: "ADSB.lol", airplaneslive: "airplanes.live" };
+  // One short Arabic phrase per failed provider, e.g. "ADSB.lol: تجاوز حد الطلبات (429)".
+  function describeErrors(errors) {
+    return (errors || []).map(function (x) {
+      const n = PROVIDER_NAMES[x.provider] || x.provider;
+      let why = "خطأ غير معروف";
+      if (x.kind === "timeout") why = "لم يستجب في الوقت المحدد";
+      else if (x.kind === "network") why = "تعذر الاتصال";
+      else if (x.kind === "json") why = "رد ببيانات غير صالحة";
+      else if (x.kind === "http" && x.status === 429) why = "تجاوز حد الطلبات (429)";
+      else if (x.kind === "http" && x.status === 502) why = "المصدر رفض الطلب أو تعطل (502)";
+      else if (x.kind === "http" && x.status === 404) why = "خدمة الجلب غير موجودة على هذا النشر (404)";
+      else if (x.kind === "http") why = "رد بالحالة " + x.status;
+      return n + ": " + why;
+    }).join("، ");
+  }
+
   // Great-circle destination after `distanceKm` along `bearingDeg`.
   function destination(lat, lon, bearingDeg, distanceKm) {
     const r = Math.PI / 180, d = distanceKm / R_KM, b = bearingDeg * r, p1 = lat * r, l1 = lon * r;
@@ -99,5 +127,5 @@
   // Rough count of requests a visible tab makes per hour at the poll interval.
   function requestsPerHour(pollSeconds) { return Math.ceil(3600 / (pollSeconds || POLL_SECONDS)); }
 
-  return { ORDER, POLL_SECONDS, MAX_ESTIMATE_SECONDS, TRAIL_MAX_MINUTES, fetchAround, estimatePosition, destination, createTrailStore, requestsPerHour, isFallbackWorthy };
+  return { ORDER, POLL_SECONDS, STALE_S, EXPIRE_S, freshness, describeErrors, MAX_ESTIMATE_SECONDS, TRAIL_MAX_MINUTES, fetchAround, estimatePosition, destination, createTrailStore, requestsPerHour, isFallbackWorthy };
 });

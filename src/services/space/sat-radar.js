@@ -75,6 +75,36 @@
     return out;
   }
 
+  const ISS_ID = 25544;
+  // Objects whose computed positions coincide (within 5 km on the ground and 3 km in height).
+  // In the "stations" group this is normal: vehicles docked to the ISS (Soyuz, Progress, Dragon…)
+  // are published with elements that track the station, so they show the same height and direction.
+  // rows: [{ s:{id,name}, p:{lat,lon,height_km} }] → { [id]: { leader, leaderName, members } } for members only.
+  function coLocated(rows) {
+    const out = {}, used = new Set();
+    const ground = function (a, b) {
+      const R1 = Math.PI / 180, dLat = (b.lat - a.lat) * R1, dLon = (b.lon - a.lon) * R1;
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * R1) * Math.cos(b.lat * R1) * Math.sin(dLon / 2) ** 2;
+      return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+    };
+    rows.forEach(function (x, i) {
+      if (used.has(i) || !x || !x.p) return;
+      const grp = [i];
+      for (let j = i + 1; j < rows.length; j++) {
+        const y = rows[j]; if (used.has(j) || !y || !y.p) continue;
+        if (Math.abs(x.p.height_km - y.p.height_km) < 3 && ground(x.p, y.p) < 5) grp.push(j);
+      }
+      if (grp.length < 2) return;
+      grp.forEach(function (k) { used.add(k); });
+      const items = grp.map(function (k) { return rows[k].s; });
+      const lead = items.find(function (t) { return t.id === ISS_ID; }) || items.slice().sort(function (a, b) { return a.id - b.id; })[0];
+      items.forEach(function (t) { if (t.id !== lead.id) out[t.id] = { leader: lead.id, leaderName: lead.name, members: items.length }; });
+    });
+    return out;
+  }
+  function isIss(item) { return !!item && Number(item.id) === ISS_ID; }
+  function passDurationMin(pass) { return pass && pass.rise && pass.set ? (Date.parse(pass.set) - Date.parse(pass.rise)) / 60000 : null; }
+
   // Direction of motion over the ground (degrees from north), from two positions 10 s apart.
   function headingAt(item, date) {
     const a = positionAt(item, date), b = positionAt(item, new Date(date.getTime() + 10000));
@@ -217,5 +247,5 @@
     }
   }
 
-  return { GROUPS, BASE, REFRESH_MINUTES, EPOCH_STALE_DAYS, DARK_SKY_SUN_DEG, groupUrl, parseGroup, epochAgeDays, positionAt, headingAt, groundTrack, nextPass, sunEci, sunDeclinationDeg, sunElevation, inSunlight, visibilityAt, passVisibility, loadGroup };
+  return { ISS_ID, coLocated, isIss, passDurationMin, GROUPS, BASE, REFRESH_MINUTES, EPOCH_STALE_DAYS, DARK_SKY_SUN_DEG, groupUrl, parseGroup, epochAgeDays, positionAt, headingAt, groundTrack, nextPass, sunEci, sunDeclinationDeg, sunElevation, inSunlight, visibilityAt, passVisibility, loadGroup };
 });

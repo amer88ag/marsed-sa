@@ -37,12 +37,15 @@
   //  ambiguous — another object is almost as close to the centre
   //  approx    — compass/gyro only (can be off by several degrees)
   // match: { ageSec, errDeg } from the last successful plate solve, or null.
+  // match: { ageSec, errDeg, inliers }.
   function confidence(result, match) {
     if (!result || !result.best) return null;
     const b = result.best, o = result.others[0];
-    const tight = match && match.ageSec <= 120 && b.separation <= Math.max(1, 3 * (match.errDeg || 0));
+    // A plate solve counts only if it is recent, used enough stars and has a small residual.
+    const goodMatch = match && match.ageSec <= 120 && (match.inliers === undefined || match.inliers >= 6) && isFinite(match.errDeg) && match.errDeg <= 0.6;
+    const tight = goodMatch && b.separation <= Math.max(1, 3 * match.errDeg);
     const rival = o && (o.separation - b.separation) < 0.7 && b.kind !== "moon";
-    if (tight && !(o && o.separation <= 1)) return { level: "high", ar: "عالية — بعد مطابقة صورة النجوم", note: "طابقنا صورة الكاميرا بفهرس النجوم قبل " + Math.round(match.ageSec) + " ث (خطأ الاتجاه ≈ " + (match.errDeg || 0).toFixed(2) + "°)." };
+    if (tight && !(o && o.separation <= 1)) return { level: "high", ar: "عالية — بعد مطابقة صورة النجوم", note: "طابقنا صورة الكاميرا بفهرس النجوم قبل " + Math.round(match.ageSec) + " ث" + (match.inliers ? " باستخدام " + match.inliers + " نجوم" : "") + " (خطأ المطابقة ≈ " + match.errDeg.toFixed(2) + "°)." };
     if (rival) return { level: "ambiguous", ar: "غير مؤكد — أكثر من جرم قريب", note: "يوجد جرم آخر قريب جداً من الدائرة؛ قرّب الدائرة أو اضغط «تأكيد بالصورة»." };
     return { level: "approx", ar: "تقريبي — من بوصلة الجوال", note: "يعتمد على البوصلة والحساسات وقد يخطئ بضع درجات. للتأكيد اضغط «تأكيد بالصورة» في سماء مظلمة." };
   }
