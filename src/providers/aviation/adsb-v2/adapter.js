@@ -13,6 +13,7 @@
   const PROVIDERS = Object.freeze({
     // adsb.fi terms (github.com/adsbfi/opendata, checked 2026-12-03): personal, non-commercial use only;
     // 1 request/s on public endpoints; cite adsb.fi with a link to its home page; no warranty.
+    flyitalyadsb: { id: "flyitalyadsb", name: "FlyItalyADSB", base: "https://api.flyitalyadsb.com/api/aircraft/v2/", license: "CC BY-SA 4.0", terms: "مفتاح مجاني على الخادم: 30 طلباً في الدقيقة و300 ألف شهرياً؛ يجب ذكر «Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0»", home: "https://flyitalyadsb.com/" },
     adsbfi: { id: "adsbfi", name: "adsb.fi", base: "https://opendata.adsb.fi/api/v3/", license: "للاستخدام الشخصي غير التجاري فقط", terms: "طلب واحد في الثانية كحد أقصى؛ يجب ذكر adsb.fi مع رابط لموقعه؛ دون ضمان", home: "https://adsb.fi/" },
     adsblol: { id: "adsblol", name: "ADSB.lol", base: "https://api.adsb.lol/v2/", license: "ODbL 1.0", terms: "مجاني؛ دون مفتاح حتى 500 طلب يومياً لكل عنوان IP؛ الرد 429 عند تجاوز الحد", url: "https://adsb.lol" },
     airplaneslive: { id: "airplaneslive", name: "airplanes.live", base: "https://api.airplanes.live/v2/", license: "استخدام غير تجاري", terms: "طلب واحد في الثانية كحد أقصى؛ بلا ضمان توفر", url: "https://airplanes.live" }

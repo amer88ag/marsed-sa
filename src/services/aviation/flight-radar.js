@@ -69,7 +69,9 @@
     const age = Math.max(0, (now - lastSuccessMs) / 1000) + snapshotLag;
     return { level: age < STALE_S ? "live" : age < EXPIRE_S ? "stale" : "expired", ageSec: Math.round(age), snapshotLagSec: Math.round(snapshotLag), generatedKnown: Number.isFinite(gen) };
   }
-  const PROVIDER_NAMES = { adsbfi: "adsb.fi", adsblol: "ADSB.lol", airplaneslive: "airplanes.live" };
+  // Arabic count agreement for aircraft.
+  function planesAr(n) { return n === 0 ? "لا توجد طائرات" : n === 1 ? "طائرة واحدة" : n === 2 ? "طائرتان" : n <= 10 ? n + " طائرات" : n + " طائرة"; }
+  const PROVIDER_NAMES = { flyitalyadsb: "FlyItalyADSB", adsbfi: "adsb.fi", adsblol: "ADSB.lol", airplaneslive: "airplanes.live" };
   // One short Arabic phrase per failed provider, e.g. "ADSB.lol: تجاوز حد الطلبات (429)".
   function describeErrors(errors) {
     return (errors || []).map(function (x) {
@@ -80,10 +82,50 @@
       else if (x.kind === "json") why = "رد ببيانات غير صالحة";
       else if (x.kind === "http" && x.status === 429) why = "تجاوز حد الطلبات (429)";
       else if (x.kind === "http" && x.status === 502) why = "المصدر رفض الطلب أو تعطل (502)";
+      else if (x.kind === "http" && x.status === 503 && x.provider === "flyitalyadsb") why = "غير مفعّل (يحتاج مفتاحاً في إعدادات الخادم)";
       else if (x.kind === "http" && x.status === 404) why = "خدمة الجلب غير موجودة على هذا النشر (404)";
       else if (x.kind === "http") why = "رد بالحالة " + x.status;
       return n + ": " + why;
     }).join("، ");
+  }
+
+  // Supplementary keyed source (FlyItalyADSB, key held on the server). Fetched next to fetchAround and merged;
+  // when it is not configured or fails, the page simply keeps the primary result and says so.
+  async function fetchSupplement(lat, lon, radiusNm, options) {
+    const o = options || {};
+    const url = "/api/flight-radar-keyed?provider=flyitalyadsb&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&radius=" + encodeURIComponent(radiusNm);
+    try {
+      const body = await http.request(url, { fetch: o.fetch, signal: o.signal, timeoutMs: o.timeoutMs || 15000 });
+      return A.normalize(body, "flyitalyadsb");
+    } catch (error) {
+      if (error && error.kind === "aborted") throw error;
+      return { failed: true, provider: "flyitalyadsb", notConfigured: error && error.status === 503, error: { provider: "flyitalyadsb", kind: error && error.kind || "error", status: error && error.status } };
+    }
+  }
+  // Merge two normalized results by ICAO hex. For an aircraft seen by both, keep the fresher position;
+  // nothing is averaged or invented. counts.both tells how many came from both networks.
+  function mergeResults(primary, extra) {
+    if (!extra || extra.failed) return primary;
+    if (!primary) { const r = Object.assign({}, extra); r.sources = [extra.provider]; r.errors = []; r.fallback_used = false; r.counts = { primary: 0, extra: extra.aircraft.length, both: 0 }; return r; }
+    const byHex = {}; let both = 0;
+    primary.aircraft.forEach(function (a) { byHex[a.hex] = a; });
+    extra.aircraft.forEach(function (b) {
+      const a = byHex[b.hex];
+      if (!a) { byHex[b.hex] = b; return; }
+      both++;
+      const ageA = Number.isFinite(a.position_age_s) ? a.position_age_s : Infinity, ageB = Number.isFinite(b.position_age_s) ? b.position_age_s : Infinity;
+      if (ageB < ageA) byHex[b.hex] = b;
+    });
+    const r = Object.assign({}, primary);
+    r.aircraft = Object.keys(byHex).map(function (h) { return byHex[h]; });
+    r.sources = [primary.provider, extra.provider];
+    r.skipped_without_position = (primary.skipped_without_position || 0) + (extra.skipped_without_position || 0);
+    r.skipped_old_position = (primary.skipped_old_position || 0) + (extra.skipped_old_position || 0);
+    // the older of the two snapshots decides the freshness label
+    const g1 = Date.parse(primary.generated_at), g2 = Date.parse(extra.generated_at);
+    if (Number.isFinite(g1) && Number.isFinite(g2)) r.generated_at = new Date(Math.min(g1, g2)).toISOString();
+    r.counts = { primary: primary.aircraft.length, extra: extra.aircraft.length, both: both };
+    return r;
   }
 
   // Great-circle destination after `distanceKm` along `bearingDeg`.
@@ -127,5 +169,5 @@
   // Rough count of requests a visible tab makes per hour at the poll interval.
   function requestsPerHour(pollSeconds) { return Math.ceil(3600 / (pollSeconds || POLL_SECONDS)); }
 
-  return { ORDER, POLL_SECONDS, STALE_S, EXPIRE_S, freshness, describeErrors, MAX_ESTIMATE_SECONDS, TRAIL_MAX_MINUTES, fetchAround, estimatePosition, destination, createTrailStore, requestsPerHour, isFallbackWorthy };
+  return { ORDER, POLL_SECONDS, planesAr, fetchSupplement, mergeResults, STALE_S, EXPIRE_S, freshness, describeErrors, MAX_ESTIMATE_SECONDS, TRAIL_MAX_MINUTES, fetchAround, estimatePosition, destination, createTrailStore, requestsPerHour, isFallbackWorthy };
 });

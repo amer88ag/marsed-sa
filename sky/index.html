@@ -47,6 +47,8 @@ button:disabled{opacity:.5}
 #arWrap{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000;height:min(72svh,680px);min-height:min(380px,calc(100svh - 16px));scroll-margin-top:6px}
 #arWrap video,#arWrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .arbar{position:absolute;inset-inline:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.arbar button{background:rgba(6,13,31,.8);font-size:13px;min-height:40px}
+/* small phones: one swipeable row so the bar never grows over the identification circle */
+@media (max-width:480px),(max-height:480px){.arbar{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}.arbar::-webkit-scrollbar{display:none}.arbar button{flex:0 0 auto;white-space:nowrap}}
 .arinfo{position:absolute;top:8px;inset-inline:8px;font-size:12px;background:rgba(6,13,31,.7);border-radius:12px;padding:6px 10px;line-height:1.7;color:var(--sub)}
 .arinfo b{color:var(--txt)}
 .search{position:relative}.results{display:grid;gap:4px;margin-top:6px}.results button{text-align:start;display:flex;justify-content:space-between;gap:8px;font-size:13px}
@@ -103,7 +105,7 @@ body.app-skin select,body.app-skin input:not([type=checkbox]):not([type=radio]):
 <div id="arPane" hidden>
  <div id="arWrap"><video id="cam" playsinline webkit-playsinline muted autoplay disablepictureinpicture style="visibility:hidden"></video><canvas id="ar"></canvas><div class="cross" aria-hidden="true"></div>
   <div class="arinfo" id="arInfo">اضغط «تشغيل الكاميرا والحساسات». سيطلب المتصفح إذن الكاميرا والحركة.</div>
-  <div class="arbar"><button id="arStart" class="pri" type="button">تشغيل الكاميرا والحساسات</button><button id="arRetry" type="button" class="pri" hidden>إعادة المحاولة</button><button id="arCal" type="button" disabled>معايرة على نجم</button><button id="arMatch" type="button" disabled>مطابقة صورة النجوم</button><button id="arSats" type="button" aria-pressed="false" title="يُحمّل عناصر مدارية من CelesTrak">إظهار الأقمار الصناعية</button><button id="arIdToggle" type="button" aria-pressed="false">دائرة التعريف</button><button id="arGuideToggle" type="button" aria-pressed="true">الدليل الإرشادي</button></div>
+  <div class="arbar"><button id="arStart" class="pri" type="button">تشغيل الكاميرا والحساسات</button><button id="arRetry" type="button" class="pri" hidden>إعادة المحاولة</button><button id="arSeen" type="button" class="pri" disabled>تعرّف على ما تراه</button><button id="arCal" type="button" disabled>معايرة على نجم</button><button id="arMatch" type="button" disabled>مطابقة صورة النجوم</button><button id="arSats" type="button" aria-pressed="false" title="يُحمّل عناصر مدارية من CelesTrak">إظهار الأقمار الصناعية</button><button id="arIdToggle" type="button" aria-pressed="false">دائرة التعريف</button><button id="arGuideToggle" type="button" aria-pressed="true">الدليل الإرشادي</button></div>
   <div class="arguide" id="arGuide" hidden></div>
   <div class="idpanel" id="arId" role="status" aria-live="polite" hidden></div>
  </div>
@@ -136,6 +138,7 @@ body.app-skin select,body.app-skin input:not([type=checkbox]):not([type=radio]):
 <script src="../src/services/sky/star-match.js"></script>
 <script src="../src/services/sky/ar-view.js"></script>
 <script src="../src/services/sky/point-identify.js"></script>
+<script src="../src/services/sky/seen-stars.js"></script>
 <script src="../src/services/sky/ar-guide.js"></script>
 <script src="../vendor/satellite.js/6.0.1/satellite.min.js"></script>
 <script src="../src/platform/data/source-state.js"></script>

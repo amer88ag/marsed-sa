@@ -426,7 +426,7 @@
     });
   }
   function stopAr() {
-    AR.active = false; window.removeEventListener("deviceorientationabsolute", onOrient); window.removeEventListener("deviceorientation", onOrient);
+    AR.active = false; AR.seen = null; window.removeEventListener("deviceorientationabsolute", onOrient); window.removeEventListener("deviceorientation", onOrient);
     if (AR.unwatch) AR.unwatch(); CameraStream.stop(AR.stream); AR.stream = null; $("arRetry").hidden = true;
     $("arStart").hidden = false; $("arGuide").hidden = true; $("arWrap").classList.remove("gon");
   }
@@ -443,18 +443,28 @@
     var M = AR.lastMatch && AR.lastMatch.ok ? AR.lastMatch : null;
     // Focus mode (guide aiming at a target): hide lines and names so the target stands out.
     var F = !!AR.focus;
+    if (AR.seen && !SeenStars.isFresh(AR.seen, Date.now())) { AR.seen = null; AR.msg = { t: Date.now(), text: "مرّ أكثر من 10 دقائق على الصورة؛ عادت الخريطة لعرض كل النجوم. اضغط «تعرّف» من جديد." }; }
+    var labels = [], SEEN = AR.seen, seenSet = SEEN ? SEEN.starIds.reduce(function (o, k) { o[k] = 1; return o; }, {}) : null, seenOn = 0;
+    $("arSeen").disabled = $("arMatch").disabled && !SEEN; $("arSeen").textContent = SEEN ? "عرض كل النجوم" : "تعرّف على ما تراه";
     // Constellation lines.
     ax.strokeStyle = "rgba(124,196,255,.55)"; ax.lineWidth = 1.2 * d;
-    if (!F) S.cons.forEach(function (c) { c.lines.forEach(function (seg) { ax.beginPath(); var f = true; seg.forEach(function (pt) { var h = E.horizontalFromVector(S.frame, E.raDecVector(pt[0], pt[1])), q = arProject(h.alt, h.az, W, H, pose, fov); if (!q) { f = true; return; } if (f) { ax.moveTo(q.x, q.y); f = false; } else ax.lineTo(q.x, q.y); }); ax.stroke(); }); });
+    if (!F) S.cons.forEach(function (c) { if (SEEN) return; c.lines.forEach(function (seg) { ax.beginPath(); var f = true; seg.forEach(function (pt) { var h = E.horizontalFromVector(S.frame, E.raDecVector(pt[0], pt[1])), q = arProject(h.alt, h.az, W, H, pose, fov); if (!q) { f = true; return; } if (f) { ax.moveTo(q.x, q.y); f = false; } else ax.lineTo(q.x, q.y); }); ax.stroke(); }); });
     // Stars.
     for (var i = 0; i < S.stars.length; i++) {
-      var s = S.stars[i]; if (s.mag > (F ? 2.5 : 4.5)) break; var h = S.hor[i]; if (h.alt < -2) continue;
+      var s = S.stars[i]; if (s.mag > (F ? 2.5 : 4.5)) break; if (SEEN && !seenSet[i]) continue; var h = S.hor[i]; if (h.alt < -2) continue;
       var q = arProject(h.alt, h.az, W, H, pose, fov); if (!q || q.x < 0 || q.y < 0 || q.x > W || q.y > H) continue;
+      if (SEEN) {
+        seenOn++; ax.strokeStyle = "#7fd1ae"; ax.lineWidth = 2 * d; ax.beginPath(); ax.arc(q.x, q.y, 11 * d, 0, 7); ax.stroke();
+        // Stars come brightest first; a name that would overlap an earlier one is skipped (the circle stays).
+        ax.font = "bold " + (14 * d) + "px sans-serif"; ax.textAlign = "center"; var nm = E.arabicName(s, S.names).text, tw = ax.measureText(nm).width, box = { l: q.x - tw / 2 - 2 * d, r: q.x + tw / 2 + 2 * d, t: q.y - 32 * d, b: q.y - 12 * d };
+        if (!labels.some(function (o) { return box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t; })) { labels.push(box); ax.lineWidth = 4 * d; ax.strokeStyle = "rgba(0,0,0,.8)"; ax.strokeText(nm, q.x, q.y - 16 * d); ax.fillStyle = "#fff"; ax.fillText(nm, q.x, q.y - 16 * d); }
+        continue;
+      }
       ax.strokeStyle = F ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.85)"; ax.lineWidth = 1.2 * d; ax.beginPath(); ax.arc(q.x, q.y, Math.max(3, 9 - s.mag * 1.4) * d * (F ? 0.6 : 1), 0, 7); ax.stroke();
       if (!F && (s.name_ar || s.mag < 2)) { ax.fillStyle = "#fff"; ax.font = (13 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText(E.arabicName(s, S.names).text, q.x, q.y - 12 * d); }
     }
-    S.planets.forEach(function (p) { var q = arProject(p.alt, p.az, W, H, pose, fov); if (!q) return; ax.fillStyle = F ? "rgba(255,207,90,.45)" : "#ffcf5a"; ax.font = "bold " + (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText(F ? "◆" : "◆ " + p.name_ar, q.x, q.y + 5 * d); });
-    var mq = arProject(S.moon.alt, S.moon.az, W, H, pose, fov); if (mq && !F) { ax.fillStyle = "#f3ead2"; ax.font = (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText("القمر", mq.x, mq.y + 28 * d); }
+    S.planets.forEach(function (p) { if (SEEN && SEEN.planetIds.indexOf(p.id) < 0) return; var q = arProject(p.alt, p.az, W, H, pose, fov); if (!q) return; if (SEEN) seenOn++; ax.fillStyle = F ? "rgba(255,207,90,.45)" : "#ffcf5a"; ax.font = "bold " + (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText(F ? "◆" : "◆ " + p.name_ar, q.x, q.y + 5 * d); });
+    var mq = arProject(S.moon.alt, S.moon.az, W, H, pose, fov); if (mq && !F && !SEEN) { ax.fillStyle = "#f3ead2"; ax.font = (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText("القمر", mq.x, mq.y + 28 * d); }
     // Horizon line.
     ax.strokeStyle = "rgba(127,209,174,.8)"; ax.lineWidth = 2 * d; ax.beginPath(); var fh = true;
     for (var a = 0; a <= 360; a += 2) { var hq = arProject(0, a, W, H, pose, fov); if (!hq) { fh = true; continue; } if (fh) { ax.moveTo(hq.x, hq.y); fh = false; } else ax.lineTo(hq.x, hq.y); }
@@ -479,7 +489,8 @@
     identifyCentre(W, H, d, fov, pose);
     guideStep(W, H, d, fov, pose);
     if (AR.msg && Date.now() - AR.msg.t < 8000) info += "<br><b>" + esc(AR.msg.text) + "</b>";
-    if (M) info += "<br>آخر مطابقة صورة: " + M.inliers + " نجوم متطابقة · خطأ ≈ " + f1(M.err_deg, 2) + "°";
+    if (SEEN) info += "<br><b>" + esc(SeenStars.summary(SEEN, Date.now(), seenOn)) + "</b>";
+    else if (M) info += "<br>آخر مطابقة صورة: " + M.inliers + " نجوم متطابقة · خطأ ≈ " + f1(M.err_deg, 2) + "°";
     $("arInfo").innerHTML = info;
     requestAnimationFrame(loop);
   }
@@ -641,7 +652,7 @@
   $("calClose").onclick = function () { $("calModal").hidden = true; };
 
   // Plate solve on the current camera frame.
-  $("arMatch").onclick = function () {
+  function runMatch() {
     var v = $("cam"); if (!v.videoWidth) { AR.msg = { t: Date.now(), text: "لا توجد صورة كاميرا للمطابقة." }; return; }
     var r = arc.getBoundingClientRect(), scale = 480 / r.width, W = 480, H = Math.round(r.height * scale);
     var off = document.createElement("canvas"); off.width = W; off.height = H; var oc = off.getContext("2d");
@@ -677,8 +688,20 @@
     AR.calib = cand; AR.smoothAz = null; AR.gStamp = null;
     $("fov").value = Math.round(fov); $("fovVal").textContent = Math.round(fov) + "°";
     AR.lastMatch = { ok: true, t: Date.now(), inliers: res.inliers, err_deg: res.rms_px * fov / W };
-    AR.msg = { t: Date.now(), text: "تمت المطابقة: " + res.inliers + " نجوم، خطأ المطابقة ≈ " + AR.lastMatch.err_deg.toFixed(2) + "°" + (AR.lastMatch.err_deg > 0.6 ? " (كبير؛ الثقة تبقى تقريبية)" : "") + "، وصُحّح الاتجاه ومجال الرؤية." };
+    AR.msg = { t: Date.now(), text: "تمت المطابقة: " + SeenStars.starsAr(res.inliers) + "، خطأ المطابقة ≈ " + AR.lastMatch.err_deg.toFixed(2) + "°" + (AR.lastMatch.err_deg > 0.6 ? " (كبير؛ الثقة تبقى تقريبية)" : "") + "، وصُحّح الاتجاه ومجال الرؤية." };
     try { localStorage.setItem("marsed.sky.calib", JSON.stringify(AR.calib)); localStorage.setItem("marsed.sky.fov", $("fov").value); } catch (e) {}
+    return { res: res, det: det, pose: pose, fov: fov, W: W, H: H };
+  }
+  $("arMatch").onclick = function () { runMatch(); };
+  // «تعرّف على ما تراه الكاميرا»: one photo → plate solve → name only what was found in it.
+  $("arSeen").onclick = function () {
+    if (AR.seen) { AR.seen = null; AR.msg = { t: Date.now(), text: "عادت الخريطة لعرض كل النجوم المتوقعة في هذا الاتجاه." }; return; }
+    var ctx = runMatch();
+    if (!ctx) { AR.seen = null; return; } // runMatch already explained why (bright sky, too few stars, no pattern…)
+    var pl = [];
+    S.planets.forEach(function (p) { if (p.alt <= 0) return; var q = arProject(p.alt, p.az, ctx.W, ctx.H, ctx.pose, ctx.fov); if (q) pl.push({ id: p.id, x: q.x, y: q.y }); });
+    AR.seen = SeenStars.build(ctx.res, ctx.det.sources.length, SeenStars.planetHits(pl, ctx.det.sources, ctx.res.matches, 6), AR.lastMatch && AR.lastMatch.err_deg, Date.now());
+    AR.msg = AR.seen ? { t: Date.now(), text: "تُعرض الآن الأجرام التي ظهرت في صورتك فقط." } : AR.msg;
   };
 
   // ---------- boot ----------

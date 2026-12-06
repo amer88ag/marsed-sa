@@ -43,9 +43,13 @@
 .controls .btn.primary{box-shadow:0 4px 10px #1769aa26}
 #status{margin:0 14px 12px;border:1px solid #e3ebf2;border-radius:12px;background:#f7fafc;padding:12px 14px;font-size:13px}
 #status.error{background:#fff7f5;border-color:#f2d5d0}
+/* light boxes on the dark app skin: dark text so it stays readable */
+body.app-skin #status{color:#22384f}body.app-skin #status.error{color:#8a1f12!important}body.app-skin #liveMaps{color:#22384f}body.app-skin #liveMaps small{color:#4a6078}
 #liveMaps{margin:0 14px 14px;border:1px solid #e3ebf2;border-radius:12px;background:#fbfdff;padding:12px 14px}
 #liveMapLinks{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
-#liveMapLinks .btn{padding:7px 11px;font-size:11px;border-radius:9px}
+#liveMapLinks .btn{padding:7px 11px;font-size:12px;border-radius:9px}
+body.app-skin #liveMapLinks .btn{background:#e6f0fb;color:#0b4f8a;border:1px solid #9fc0e3;font-weight:700}
+body.app-skin #liveMapLinks .btn:active{background:#cfe2f6}
 .layout{grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);align-items:start;padding:0 14px 14px}
 #flightMap{height:min(68vh,680px);min-height:390px;border:1px solid #dbe4eb;border-radius:14px;overflow:hidden}
 .layout>div:last-child{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -78,7 +82,7 @@ footer.status{max-width:1380px;margin:0 auto;padding:16px}
  .controls label{min-width:0;font-size:11px}
  .controls .btn{padding:0 10px;font-size:12px}
  #status,#liveMaps{margin-inline:10px;font-size:12px}
- #liveMapLinks .btn{font-size:10px}
+ #liveMapLinks .btn{font-size:12px}
  .layout{padding-inline:10px;gap:10px}
  #flightMap{height:48vh;min-height:300px;border-radius:12px}
  #card{padding:11px;font-size:12px}
@@ -112,7 +116,7 @@ footer.status{max-width:1380px;margin:0 auto;padding:16px}
 </div>
 <div class="legend">الموقع من بث الطائرة نفسها (ADS-B/MLAT) كما التقطته مستقبلات تطوعية، وليس رادار مراقبة جوية. التغطية ناقصة وتضعف فوق الصحارى والبحار، فغياب طائرة لا يعني أنها غير موجودة. يُحدَّث كل 30 ثانية والصفحة ظاهرة، ويتوقف عند إخفائها حفاظاً على حصة المصدر. بين التحديثين يُقدَّر الموقع من السرعة والاتجاه لمدة لا تزيد على 60 ثانية، ويظهر الرمز باهتاً. المسار المرسوم هو ما رُصد منذ فتح الصفحة (حتى 30 دقيقة). جهة الإقلاع والوجهة والجداول والتأخير والبوابات <b>غير متاحة</b> في هذه المرحلة لأنها ليست ضمن بث ADS-B. لا تستخدم هذه الصفحة للملاحة أو السلامة.</div>
 </section>
-<footer class="status">بيانات الطيران: <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a> (للاستخدام الشخصي غير التجاري)، ثم <a href="https://adsb.lol" target="_blank" rel="noopener">ADSB.lol</a> (ODbL)، والبديل الأخير عند تعطلهما <a href="https://airplanes.live" target="_blank" rel="noopener">airplanes.live</a> (استخدام غير تجاري). الخريطة © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</footer>
+<footer class="status">بيانات الطيران: <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a> (للاستخدام الشخصي غير التجاري)، ومعه عند تفعيله Flight data: <a href="https://flyitalyadsb.com/" target="_blank" rel="noopener">FlyItalyADSB (flyitalyadsb.com)</a>، <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>، ثم <a href="https://adsb.lol" target="_blank" rel="noopener">ADSB.lol</a> (ODbL)، والبديل الأخير عند تعطلهما <a href="https://airplanes.live" target="_blank" rel="noopener">airplanes.live</a> (استخدام غير تجاري). الخريطة © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</footer>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="../src/platform/http/client.js"></script>
@@ -122,7 +126,7 @@ footer.status{max-width:1380px;margin:0 auto;padding:16px}
 <script>
 (function(){
 "use strict";
-var F=FlightRadar,A=AdsbV2Adapter,places=CityRegistry.placesFor("dashboard"),center=null,lastFail=null,map=null,markers={},trailLine=null,result=null,receivedAt=0,selected=null,timer=null,animTimer=null,reqId=0,abort=null,blockedUntil=0;
+var supplementNote=null,F=FlightRadar,A=AdsbV2Adapter,places=CityRegistry.placesFor("dashboard"),center=null,lastFail=null,map=null,markers={},trailLine=null,result=null,receivedAt=0,selected=null,timer=null,animTimer=null,reqId=0,abort=null,blockedUntil=0;
 var trails=F.createTrailStore();
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -187,8 +191,14 @@ async function poll(){
  if(abort)abort.abort();abort=typeof AbortController==="function"?new AbortController():null;
  if(!result&&!lastFail)renderStatus();
  try{
-  var r=await F.fetchAround(center.lat,center.lon,radius,{signal:abort?abort.signal:undefined});
+  // Primary chain (adsb.fi → fallbacks) and the keyed supplement run together; results are merged by aircraft hex.
+  var opt={signal:abort?abort.signal:undefined},both=await Promise.all([F.fetchAround(center.lat,center.lon,radius,opt).then(function(x){return{ok:x}},function(e){return{err:e}}),F.fetchSupplement(center.lat,center.lon,radius,opt).catch(function(e){return{failed:true,error:e}})]);
   if(id!==reqId)return;
+  var extra=both[1];supplementNote=extra&&extra.failed?(extra.notConfigured?"FlyItalyADSB غير مفعّل بعد (يحتاج مفتاحاً مجانياً في إعدادات الخادم).":"FlyItalyADSB: "+F.describeErrors([extra.error])):null;
+  if(both[0].err&&(both[0].err.kind==="aborted"||(extra&&extra.error&&extra.error.kind==="aborted")))return;
+  if(both[0].err&&(!extra||extra.failed))throw both[0].err;
+  var r=F.mergeResults(both[0].ok||null,extra);
+  if(both[0].err)r.errors=both[0].err.errors||[];
   result=r;receivedAt=Date.now();lastFail=null;trails.add(r,receivedAt);
   renderStatus();drawMarkers();renderList();if(selected)select(selected);
  }catch(error){
@@ -205,16 +215,18 @@ function renderStatus(){
  var parts=[];
  if(result){
   var r=result;var p=A.PROVIDERS[r.provider]||{name:r.provider};
-  $("sourceLine").textContent="المصدر: "+p.name+(result.fallback_used?" (بديل)":"");
+  $("sourceLine").textContent="المصدر: "+(result.sources?result.sources.map(function(id){return(A.PROVIDERS[id]||{name:id}).name}).join(" + "):p.name+(result.fallback_used?" (بديل)":""));
   var gen=result.generated_at?new Date(result.generated_at):null;
-  parts.push((fr.level==="expired"?"لا تُعرض طائرات: آخر بيانات ناجحة أقدم من 10 دقائق.":result.aircraft.length+" طائرة بموقع حديث ضمن "+radiusKm+" كم حول "+center.name+(result.skipped_without_position?" ("+result.skipped_without_position+" دون موقع لم تُعرض)":"")+(result.skipped_old_position?" ("+result.skipped_old_position+" بموقع أقدم من دقيقتين لم تُعرض)":"")+"."));
+  parts.push((fr.level==="expired"?"لا تُعرض طائرات: آخر بيانات ناجحة أقدم من 10 دقائق.":F.planesAr(result.aircraft.length)+" بموقع حديث ضمن "+radiusKm+" كم حول "+center.name+(result.skipped_without_position?" ("+result.skipped_without_position+" دون موقع لم تُعرض)":"")+(result.skipped_old_position?" ("+result.skipped_old_position+" بموقع أقدم من دقيقتين لم تُعرض)":"")+"."));
   parts.push("آخر تحديث ناجح "+new Date(receivedAt).toLocaleTimeString("ar-SA-u-nu-latn",{timeZone:"Asia/Riyadh"})+" بتوقيت السعودية · عمر البيانات "+(fr.ageSec<120?fr.ageSec+" ث":Math.round(fr.ageSec/60)+" د")+(gen?"":" (وقت لقطة المصدر غير معروف)"));
-  if(result.fallback_used)parts.push("المصدر الأساسي لم يستجب: "+F.describeErrors(result.errors));
+  if(!lastFail&&(result.fallback_used||(result.sources&&result.errors&&result.errors.length)))parts.push("المصدر الأساسي لم يستجب: "+F.describeErrors(result.errors));
+  if(result.counts&&result.counts.extra&&result.sources&&result.sources.length===2)parts.push("من الشبكتين: "+result.counts.primary+" من "+(A.PROVIDERS[result.sources[0]]||{name:""}).name+" و"+result.counts.extra+" من FlyItalyADSB، منها "+result.counts.both+" مشتركة (حُذف التكرار).");
+  if(supplementNote&&!lastFail)parts.push(supplementNote);
   if(!result.aircraft.length&&fr.level!=="expired")parts.push("غياب الطائرات هنا يعني غالباً ضعف تغطية المستقبلات التطوعية في هذه المنطقة، لا خلو الأجواء.");
  }else if(!lastFail)parts.push("جارٍ جلب الطائرات حول "+center.name+"…");
  if(lastFail){
-  var head=lastFail.kind==="rate_limited"?"المصادر رفضت الطلب مؤقتاً لتجاوز حد الطلبات؛ إعادة المحاولة تلقائياً بعد "+Math.max(0,Math.ceil((blockedUntil-Date.now())/1000))+" ث.":lastFail.kind==="unavailable"?"تعذر الوصول إلى مصادر بيانات الطيران الثلاثة الآن.":"تعذر استخدام رد مصدر الطيران.";
-  parts.unshift(head+(lastFail.detail?" ("+lastFail.detail+")":"")+(result&&fr.level!=="expired"?" المعروض أدناه من آخر تحديث ناجح وليس حركة مباشرة.":result?"":" لا تُعرض أي طائرات مفترضة؛ يمكنك فتح إحدى الخرائط الخارجية أعلاه."));
+  var head=lastFail.kind==="rate_limited"?"المصادر رفضت الطلب مؤقتاً لتجاوز حد الطلبات؛ إعادة المحاولة تلقائياً بعد "+Math.max(0,Math.ceil((blockedUntil-Date.now())/1000))+" ث.":lastFail.kind==="unavailable"?"تعذر الوصول إلى مصادر بيانات الطيران الآن.":"تعذر استخدام رد مصدر الطيران.";
+  parts.unshift(head+(lastFail.detail?" ("+lastFail.detail+(supplementNote?"؛ "+supplementNote.replace(/\.$/,""):"")+")":"")+(result&&fr.level!=="expired"?" المعروض أدناه من آخر تحديث ناجح وليس حركة مباشرة.":result?"":" لا تُعرض أي طائرات مفترضة؛ يمكنك فتح إحدى الخرائط الخارجية أعلاه."));
  }
  var st=!result?(lastFail?(lastFail.kind==="unavailable"||lastFail.kind==="rate_limited"?"unavailable":"source_error"):"not_loaded"):fr.level==="live"&&!lastFail?(result.fallback_used?"partial":"fresh"):"stale";
  setState(st,{not_loaded:"جارٍ الجلب",fresh:"مباشرة",partial:"مباشرة (مصدر بديل)",stale:fr.level==="expired"?"منتهية":"قديمة",unavailable:"المصدر غير متاح",source_error:"خطأ في المصدر"}[st]);
