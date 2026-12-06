@@ -35,7 +35,7 @@ test("Arabic number agreement for star counts", () => {
 
 test("sky page: button starts from a tap, draws only seen objects, hides lines/moon, and is cached offline", () => {
   const app = fs.readFileSync("sky/sky-app.js", "utf8"), html = fs.readFileSync("sky/index.html", "utf8"), sw = fs.readFileSync("sky/sw.js", "utf8");
-  assert.match(html, /id="arSeen"[^>]*disabled>تعرّف على ما تراه</);
+  assert.match(html, /id="arSeen" type="button" class="pri">تعرّف على ما تراه</, "always tappable: explains why when the camera is not ready");
   assert.match(html, /src\/services\/sky\/seen-stars\.js/); assert.match(sw, /seen-stars\.js/);
   assert.match(app, /\$\("arSeen"\)\.onclick = function/);
   assert.match(app, /if \(SEEN && !seenSet\[i\]\) continue;/);
@@ -49,4 +49,15 @@ test("small phones: the camera button bar stays one swipeable row so it never co
   const html = fs.readFileSync("sky/index.html", "utf8");
   assert.match(html, /@media \(max-width:480px\),\(max-height:480px\)\{\.arbar\{flex-wrap:nowrap;[^}]*overflow-x:auto/);
   assert.match(html, /\.arbar button\{[^}]*min-height:40px/, "touch targets unchanged");
+});
+
+test("iPhone: the camera video is never hidden (WebKit pauses muted videos it treats as invisible → black screen)", () => {
+  for (const f of ["sky/sky-app.js", "moon/moon-app.js", "sky/index.html", "moon/index.html"]) {
+    const t = fs.readFileSync(f, "utf8");
+    assert.doesNotMatch(t, /video\.style\.visibility|v\.style\.visibility|<video[^>]*visibility:hidden/, f);
+  }
+  const app = fs.readFileSync("sky/sky-app.js", "utf8"), html = fs.readFileSync("sky/index.html", "utf8");
+  assert.match(html, /<p class="status" id="arCamState" role="status"/, "camera state is shown under the box too");
+  assert.match(html, /scroll-margin-top:calc\(env\(safe-area-inset-top,0px\) \+ 8px\)/);
+  assert.match(app, /try \{ drawFrame\(\); \} catch \(e\)/, "one bad frame does not stop the overlay");
 });

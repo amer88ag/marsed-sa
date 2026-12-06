@@ -160,12 +160,12 @@
   function startCam(deviceId) {
     stopCam();
     var v = { width: { ideal: 4096 }, height: { ideal: 3072 } }; if (deviceId) v.deviceId = { exact: deviceId }; else v.facingMode = { ideal: "environment" };
-    var video = $("video"); video.style.visibility = "hidden";
+    var video = $("video");
     $("camHint").textContent = "جارٍ تشغيل الكاميرا…"; $("camStart").textContent = "جارٍ التشغيل…"; $("camStart").disabled = true;
     // Shared starter: explicit play(), waits for real frames (8 s), clear messages, falls back to any camera.
     CameraStream.start(video, { constraints: { video: v, audio: false }, fallback: { video: { facingMode: { ideal: "environment" } }, audio: false }, timeoutMs: 8000 }).then(function (r) {
-      S.stream = r.stream; S.track = r.track; video.style.visibility = "visible"; $("shoot").disabled = false; $("camStart").disabled = false; $("camStart").textContent = "إيقاف الكاميرا";
-      S.unwatch = CameraStream.watch(r.stream, function (c) { S.stream = null; S.track = null; video.style.visibility = "hidden"; $("shoot").disabled = true; $("camStart").textContent = "إعادة المحاولة"; $("camHint").textContent = c.ar + " يمكنك أيضاً اختيار صورة من جهازك أدناه."; });
+      S.stream = r.stream; S.track = r.track; $("shoot").disabled = false; $("camStart").disabled = false; $("camStart").textContent = "إيقاف الكاميرا";
+      S.unwatch = CameraStream.watch(r.stream, function (c) { S.stream = null; S.track = null; $("shoot").disabled = true; $("camStart").textContent = "إعادة المحاولة"; $("camHint").textContent = c.ar + " يمكنك أيضاً اختيار صورة من جهازك أدناه."; });
       var st = S.track && S.track.getSettings ? S.track.getSettings() : {};
       $("camHint").textContent = "وجّه الكاميرا إلى القمر. الدقة الحالية: " + (st.width || "?") + "×" + (st.height || "?") + ". خفّض التعريض إن ظهر القمر أبيض بلا تفاصيل.";
       return navigator.mediaDevices.enumerateDevices ? navigator.mediaDevices.enumerateDevices() : null;

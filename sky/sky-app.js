@@ -406,27 +406,29 @@
     });
     function begin() {
       AR.active = true; $("arStart").hidden = true; $("arCal").disabled = !AR.motion; loop();
-      try { $("arWrap").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} // keep the guide panel on screen
+      try { $("arWrap").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} // scroll-margin keeps it below the iPhone status bar // keep the guide panel on screen
     }
   }
   // Camera start/retry (user taps only). The overlay keeps working on black if the camera is unavailable.
   function startCamera() {
     var v = $("cam");
-    AR.camErr = "جارٍ تشغيل الكاميرا…"; AR.camState = "starting"; $("arRetry").hidden = true; v.style.visibility = "hidden";
+    AR.camErr = "جارٍ تشغيل الكاميرا…"; AR.camState = "starting"; $("arRetry").hidden = true; camState("جارٍ تشغيل الكاميرا… إن ظهر طلب إذن فاضغط «سماح».", false);
     if (AR.unwatch) AR.unwatch(); CameraStream.stop(AR.stream); AR.stream = null; $("arMatch").disabled = true;
     CameraStream.start(v, {
       constraints: { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
       fallback: { video: true, audio: false }, timeoutMs: 8000
     }).then(function (r) {
       if (!AR.active) { CameraStream.stop(r.stream); return; }
-      AR.stream = r.stream; AR.camErr = null; AR.camState = "on"; v.style.visibility = "visible"; $("arMatch").disabled = false;
-      AR.unwatch = CameraStream.watch(r.stream, function (c) { AR.stream = null; AR.camErr = c.ar; AR.camState = "ended"; v.style.visibility = "hidden"; $("arMatch").disabled = true; $("arRetry").hidden = !AR.active; AR.gStamp = null; });
+      AR.stream = r.stream; AR.camErr = null; AR.camState = "on"; camState("الكاميرا تعمل.", false); $("arMatch").disabled = false;
+      AR.unwatch = CameraStream.watch(r.stream, function (c) { AR.stream = null; AR.camErr = c.ar; AR.camState = "ended"; camState(c.ar, true); $("arMatch").disabled = true; $("arRetry").hidden = !AR.active; AR.gStamp = null; });
     }).catch(function (c) {
-      AR.camErr = c.ar + " تُعرض الأسماء على خلفية سوداء."; AR.camState = "failed"; $("arRetry").hidden = !c.retry; AR.gStamp = null;
+      AR.camErr = c.ar + " تُعرض الأسماء على خلفية سوداء."; AR.camState = "failed"; camState(AR.camErr, true); $("arRetry").hidden = !c.retry; AR.gStamp = null;
     });
   }
+  // Camera state is also written under the camera box, so it stays readable whatever part of the box is on screen.
+  function camState(text, bad) { var el = $("arCamState"); el.textContent = text ? "الكاميرا: " + text : ""; el.classList.toggle("error", !!bad); }
   function stopAr() {
-    AR.active = false; AR.seen = null; window.removeEventListener("deviceorientationabsolute", onOrient); window.removeEventListener("deviceorientation", onOrient);
+    AR.active = false; AR.seen = null; camState("", false); window.removeEventListener("deviceorientationabsolute", onOrient); window.removeEventListener("deviceorientation", onOrient);
     if (AR.unwatch) AR.unwatch(); CameraStream.stop(AR.stream); AR.stream = null; $("arRetry").hidden = true;
     $("arStart").hidden = false; $("arGuide").hidden = true; $("arWrap").classList.remove("gon");
   }
@@ -434,8 +436,13 @@
   $("arRetry").onclick = startCamera;
   var arc = $("ar"), ax = arc.getContext("2d");
   var arProject = ArView.project;
+  // One failing frame must not stop the overlay for good: report it and keep drawing.
   function loop() {
     if (!AR.active) return;
+    try { drawFrame(); } catch (e) { try { $("arInfo").textContent = "خطأ في رسم الطبقة: " + (e && e.message ? e.message : e); } catch (e2) {} }
+    requestAnimationFrame(loop);
+  }
+  function drawFrame() {
     var d = window.devicePixelRatio || 1, r = arc.getBoundingClientRect(); arc.width = r.width * d; arc.height = r.height * d;
     var W = arc.width, H = arc.height, fov = Number($("fov").value), pose = AR.pose;
     ax.clearRect(0, 0, W, H);
@@ -445,7 +452,7 @@
     var F = !!AR.focus;
     if (AR.seen && !SeenStars.isFresh(AR.seen, Date.now())) { AR.seen = null; AR.msg = { t: Date.now(), text: "مرّ أكثر من 10 دقائق على الصورة؛ عادت الخريطة لعرض كل النجوم. اضغط «تعرّف» من جديد." }; }
     var labels = [], SEEN = AR.seen, seenSet = SEEN ? SEEN.starIds.reduce(function (o, k) { o[k] = 1; return o; }, {}) : null, seenOn = 0;
-    $("arSeen").disabled = $("arMatch").disabled && !SEEN; $("arSeen").textContent = SEEN ? "عرض كل النجوم" : "تعرّف على ما تراه";
+    $("arSeen").textContent = SEEN ? "عرض كل النجوم" : "تعرّف على ما تراه";
     // Constellation lines.
     ax.strokeStyle = "rgba(124,196,255,.55)"; ax.lineWidth = 1.2 * d;
     if (!F) S.cons.forEach(function (c) { if (SEEN) return; c.lines.forEach(function (seg) { ax.beginPath(); var f = true; seg.forEach(function (pt) { var h = E.horizontalFromVector(S.frame, E.raDecVector(pt[0], pt[1])), q = arProject(h.alt, h.az, W, H, pose, fov); if (!q) { f = true; return; } if (f) { ax.moveTo(q.x, q.y); f = false; } else ax.lineTo(q.x, q.y); }); ax.stroke(); }); });
@@ -492,7 +499,6 @@
     if (SEEN) info += "<br><b>" + esc(SeenStars.summary(SEEN, Date.now(), seenOn)) + "</b>";
     else if (M) info += "<br>آخر مطابقة صورة: " + M.inliers + " نجوم متطابقة · خطأ ≈ " + f1(M.err_deg, 2) + "°";
     $("arInfo").innerHTML = info;
-    requestAnimationFrame(loop);
   }
 
   // ---------- «وجّه لتعرف»: what is at the centre of the view ----------
@@ -695,6 +701,11 @@
   $("arMatch").onclick = function () { runMatch(); };
   // «تعرّف على ما تراه الكاميرا»: one photo → plate solve → name only what was found in it.
   $("arSeen").onclick = function () {
+    if (!AR.active || AR.camState !== "on") {
+      // The button is always tappable: say why it cannot work yet instead of ignoring the tap.
+      var why = !AR.active ? "اضغط «تشغيل الكاميرا والحساسات» أولاً." : AR.camState === "starting" ? "الكاميرا لم تبدأ بعد؛ انتظر ثوانيَ." : "الكاميرا لا تعمل: " + (AR.camErr || "") ;
+      AR.msg = { t: Date.now(), text: why }; camState(why, true); return;
+    }
     if (AR.seen) { AR.seen = null; AR.msg = { t: Date.now(), text: "عادت الخريطة لعرض كل النجوم المتوقعة في هذا الاتجاه." }; return; }
     var ctx = runMatch();
     if (!ctx) { AR.seen = null; return; } // runMatch already explained why (bright sky, too few stars, no pattern…)
