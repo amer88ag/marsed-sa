@@ -39,7 +39,7 @@ test("sky page: button starts from a tap, draws only seen objects, hides lines/m
   assert.match(html, /src\/services\/sky\/seen-stars\.js/); assert.match(sw, /seen-stars\.js/);
   assert.match(app, /\$\("arSeen"\)\.onclick = function/);
   assert.match(app, /if \(SEEN && !seenSet\[i\]\) continue;/);
-  assert.match(app, /if \(!F\) S\.cons\.forEach\(function \(c\) \{ if \(SEEN\) return;/);
+  assert.match(app, /if \(!F\) S\.cons\.forEach\(function \(c\) \{ if \(SEEN \|\| !AR\.showLines\) return;/);
   assert.match(app, /if \(SEEN && SEEN\.planetIds\.indexOf\(p\.id\) < 0\) return;/);
   assert.match(app, /if \(!ctx\) \{ AR\.seen = null; return; \}/, "a failed solve never shows guessed names");
   assert.match(app, /AR\.active = false; AR\.seen = null;/);
@@ -60,4 +60,14 @@ test("iPhone: the camera video is never hidden (WebKit pauses muted videos it tr
   assert.match(html, /<p class="status" id="arCamState" role="status"/, "camera state is shown under the box too");
   assert.match(html, /scroll-margin-top:calc\(env\(safe-area-inset-top,0px\) \+ 8px\)/);
   assert.match(app, /try \{ drawFrame\(\); \} catch \(e\)/, "one bad frame does not stop the overlay");
+});
+
+test("camera layers: lines and stars can each be switched off, the choice is remembered, «تعرّف» results still show", () => {
+  const app = fs.readFileSync("sky/sky-app.js", "utf8"), html = fs.readFileSync("sky/index.html", "utf8");
+  assert.match(html, /<button id="arStars" type="button" aria-pressed="true">النجوم: تعمل<\/button><button id="arLines" type="button" aria-pressed="true">الخطوط: تعمل<\/button>/);
+  assert.match(app, /if \(SEEN \|\| !AR\.showLines\) return;/);
+  assert.match(app, /if \(!SEEN && !AR\.showStars\) break;/, "stars hidden only outside «تعرّف» mode");
+  assert.match(app, /if \(!SEEN && !AR\.showStars\) return;/, "planets follow the stars switch");
+  assert.match(app, /if \(mq && !F && !SEEN && AR\.showStars\)/, "Moon follows the stars switch");
+  assert.match(app, /localStorage\.setItem\("marsed\.sky\.arLayers"/);
 });

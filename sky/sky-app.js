@@ -455,10 +455,10 @@
     $("arSeen").textContent = SEEN ? "عرض كل النجوم" : "تعرّف على ما تراه";
     // Constellation lines.
     ax.strokeStyle = "rgba(124,196,255,.55)"; ax.lineWidth = 1.2 * d;
-    if (!F) S.cons.forEach(function (c) { if (SEEN) return; c.lines.forEach(function (seg) { ax.beginPath(); var f = true; seg.forEach(function (pt) { var h = E.horizontalFromVector(S.frame, E.raDecVector(pt[0], pt[1])), q = arProject(h.alt, h.az, W, H, pose, fov); if (!q) { f = true; return; } if (f) { ax.moveTo(q.x, q.y); f = false; } else ax.lineTo(q.x, q.y); }); ax.stroke(); }); });
+    if (!F) S.cons.forEach(function (c) { if (SEEN || !AR.showLines) return; c.lines.forEach(function (seg) { ax.beginPath(); var f = true; seg.forEach(function (pt) { var h = E.horizontalFromVector(S.frame, E.raDecVector(pt[0], pt[1])), q = arProject(h.alt, h.az, W, H, pose, fov); if (!q) { f = true; return; } if (f) { ax.moveTo(q.x, q.y); f = false; } else ax.lineTo(q.x, q.y); }); ax.stroke(); }); });
     // Stars.
     for (var i = 0; i < S.stars.length; i++) {
-      var s = S.stars[i]; if (s.mag > (F ? 2.5 : 4.5)) break; if (SEEN && !seenSet[i]) continue; var h = S.hor[i]; if (h.alt < -2) continue;
+      var s = S.stars[i]; if (s.mag > (F ? 2.5 : 4.5)) break; if (SEEN && !seenSet[i]) continue; if (!SEEN && !AR.showStars) break; var h = S.hor[i]; if (h.alt < -2) continue;
       var q = arProject(h.alt, h.az, W, H, pose, fov); if (!q || q.x < 0 || q.y < 0 || q.x > W || q.y > H) continue;
       if (SEEN) {
         seenOn++; ax.strokeStyle = "#7fd1ae"; ax.lineWidth = 2 * d; ax.beginPath(); ax.arc(q.x, q.y, 11 * d, 0, 7); ax.stroke();
@@ -470,8 +470,8 @@
       ax.strokeStyle = F ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.85)"; ax.lineWidth = 1.2 * d; ax.beginPath(); ax.arc(q.x, q.y, Math.max(3, 9 - s.mag * 1.4) * d * (F ? 0.6 : 1), 0, 7); ax.stroke();
       if (!F && (s.name_ar || s.mag < 2)) { ax.fillStyle = "#fff"; ax.font = (13 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText(E.arabicName(s, S.names).text, q.x, q.y - 12 * d); }
     }
-    S.planets.forEach(function (p) { if (SEEN && SEEN.planetIds.indexOf(p.id) < 0) return; var q = arProject(p.alt, p.az, W, H, pose, fov); if (!q) return; if (SEEN) seenOn++; ax.fillStyle = F ? "rgba(255,207,90,.45)" : "#ffcf5a"; ax.font = "bold " + (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText(F ? "◆" : "◆ " + p.name_ar, q.x, q.y + 5 * d); });
-    var mq = arProject(S.moon.alt, S.moon.az, W, H, pose, fov); if (mq && !F && !SEEN) { ax.fillStyle = "#f3ead2"; ax.font = (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText("القمر", mq.x, mq.y + 28 * d); }
+    S.planets.forEach(function (p) { if (SEEN && SEEN.planetIds.indexOf(p.id) < 0) return; if (!SEEN && !AR.showStars) return; var q = arProject(p.alt, p.az, W, H, pose, fov); if (!q) return; if (SEEN) seenOn++; ax.fillStyle = F ? "rgba(255,207,90,.45)" : "#ffcf5a"; ax.font = "bold " + (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText(F ? "◆" : "◆ " + p.name_ar, q.x, q.y + 5 * d); });
+    var mq = arProject(S.moon.alt, S.moon.az, W, H, pose, fov); if (mq && !F && !SEEN && AR.showStars) { ax.fillStyle = "#f3ead2"; ax.font = (14 * d) + "px sans-serif"; ax.textAlign = "center"; ax.fillText("القمر", mq.x, mq.y + 28 * d); }
     // Horizon line.
     ax.strokeStyle = "rgba(127,209,174,.8)"; ax.lineWidth = 2 * d; ax.beginPath(); var fh = true;
     for (var a = 0; a <= 360; a += 2) { var hq = arProject(0, a, W, H, pose, fov); if (!hq) { fh = true; continue; } if (fh) { ax.moveTo(hq.x, hq.y); fh = false; } else ax.lineTo(hq.x, hq.y); }
@@ -561,6 +561,19 @@
     function set(v) { AR.idOn = v; AR.idShown = null; AR.idClosed = null; $("arIdToggle").setAttribute("aria-pressed", v); $("arIdToggle").textContent = v ? "إيقاف دائرة التعريف" : "دائرة التعريف"; $("arWrap").classList.toggle("idon", v); if (!v) $("arId").hidden = true; try { localStorage.setItem("marsed.sky.idcircle", v ? "1" : "0"); } catch (e) {} }
     $("arIdToggle").onclick = function () { set(!AR.idOn); };
     set(on);
+  })();
+  // Optional overlay layers (camera mode): constellation lines, and stars/planets/Moon with their names.
+  // Off = the bare camera picture (the circle, the guide and «تعرّف» results still work). Remembered on this device.
+  (function () {
+    var st = { lines: true, stars: true }; try { var j = JSON.parse(localStorage.getItem("marsed.sky.arLayers") || "null"); if (j) { st.lines = j.lines !== false; st.stars = j.stars !== false; } } catch (e) {}
+    function set(k, v) {
+      st[k] = v; AR.showLines = st.lines; AR.showStars = st.stars;
+      var b = $(k === "lines" ? "arLines" : "arStars"); b.setAttribute("aria-pressed", v); b.textContent = (k === "lines" ? "الخطوط" : "النجوم") + (v ? ": تعمل" : ": متوقفة");
+      try { localStorage.setItem("marsed.sky.arLayers", JSON.stringify(st)); } catch (e) {}
+    }
+    $("arLines").onclick = function () { set("lines", !st.lines); };
+    $("arStars").onclick = function () { set("stars", !st.stars); };
+    set("lines", st.lines); set("stars", st.stars);
   })();
   // ---------- الدليل الإرشادي: one instruction at a time + mini compass ----------
   function spread(list) { if (!list || list.length < 5) return null; var sx = 0, cy = 0; list.forEach(function (a) { sx += Math.sin(a * Math.PI / 180); cy += Math.cos(a * Math.PI / 180); }); var R = Math.hypot(sx, cy) / list.length; return R >= 1 ? 0 : Math.sqrt(-2 * Math.log(R)) * 180 / Math.PI; }
