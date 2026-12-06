@@ -60,7 +60,7 @@ const DATA_HOSTS = {
   "gibs.earthdata.nasa.gov": "nasa-gibs", "router.project-osrm.org": "osrm-demo",
   "tile.openstreetmap.org": "openstreetmap", "data.chc.ucsb.edu": "chirps-v3", "data.source.coop": "chirps-v3",
   "api.adsb.lol": "adsb-lol",
-  "opendata.adsb.fi": "adsb-fi", "api.airplanes.live": "airplanes-live", "celestrak.org": "celestrak",
+  "opendata.adsb.fi": "adsb-fi", "api.flyitalyadsb.com": "flyitalyadsb", "api.airplanes.live": "airplanes-live", "celestrak.org": "celestrak",
   "earthquake.usgs.gov": "usgs-earthquakes", "eonet.gsfc.nasa.gov": "nasa-eonet"
 };
 // Hosts that are not data sources. Every entry needs a reason, must actually occur
@@ -100,6 +100,7 @@ const NON_DATA_HOSTS = {
   "globe.airplanes.live": "outbound link to the free airplanes.live live map (no data fetched)",
   "globe.adsb.fi": "outbound link to the free adsb.fi live map (no data fetched)",
   "adsb.fi": "attribution link required by the adsb.fi open-data terms (no data fetched)",
+  "flyitalyadsb.com": "attribution link required by the FlyItalyADSB CC BY-SA 4.0 terms (no data fetched)",
   "globe.adsbexchange.com": "outbound link to the free ADS-B Exchange live map (no data fetched)",
   "www.lightningmaps.org": "outbound link to the LightningMaps live map (no data fetched; Blitzortung data not redistributed)",
   "www.windy.com": "outbound link to Windy (no embed, no data fetched)",

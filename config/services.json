@@ -247,6 +247,7 @@
       "ui_entry": "flights/index.html",
       "provider_ids": [
         "adsb-fi",
+        "flyitalyadsb",
         "adsb-lol",
         "airplanes-live",
         "openstreetmap"

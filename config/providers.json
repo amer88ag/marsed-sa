@@ -187,6 +187,23 @@
       "notes": "Primary source of the flight radar through the same-origin proxy api/flight-radar.js (added 2026-11-27). Live check 2026-12-03: proxy returns HTTP 200 with the ac/now format. Non-commercial terms apply to this project's use."
     },
     {
+      "id": "flyitalyadsb",
+      "name": "FlyItalyADSB",
+      "official_url": "https://flyitalyadsb.com/en/dati/api/",
+      "domain": "aviation",
+      "products": [
+        "api/aircraft/v2/lat/{lat}/lon/{lon}/dist/{nm}"
+      ],
+      "auth_mode": "api_key_server_env",
+      "license_status": "approved_with_conditions",
+      "license": "CC BY-SA 4.0 (data); commercial use allowed within the free limit",
+      "attribution": "Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0",
+      "coverage": "Global community network (~3,200 receivers) also aggregating adsb.lol and theairtraffic.com; still incomplete over deserts",
+      "rate_limit": "Free key: 30 requests/minute, 300,000/month, max radius 500 km (llms.txt, checked 2026-12-06)",
+      "health_status": "not_monitored",
+      "notes": "Supplementary source merged with adsb.fi by ICAO hex (added 2026-12-06) through api/flight-radar-keyed.js. Key only in the Vercel env var FLYITALYADSB_API_KEY; without it the endpoint answers 503 provider_not_configured and the page says so."
+    },
+    {
       "id": "adsb-lol",
       "name": "ADSB.lol",
       "official_url": "https://api.adsb.lol/docs",
